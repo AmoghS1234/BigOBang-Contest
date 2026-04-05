@@ -1,17 +1,15 @@
 import { createContext, useState, useContext, useCallback, useEffect } from 'react';
 import { STAGES } from '../data/problems';
+import { supabase } from '../services/supabaseClient';
+import { useAuth } from './AuthContext';
 
 const GameContext = createContext();
-const STORAGE_KEY = 'odyssey-contest-state';
 
 const buildInitialProgress = () => {
   const p = {};
   STAGES.forEach(s => { p[s.id] = { solved: [], total: s.problems.length }; });
   return p;
 };
-
-const load = () => { try { const r = localStorage.getItem(STORAGE_KEY); return r ? JSON.parse(r) : null; } catch { return null; } };
-const save = (s) => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch {} };
 
 // Prerequisite messages when a stage is accessed without prior completion
 const PREREQ_MESSAGES = {
@@ -20,25 +18,78 @@ const PREREQ_MESSAGES = {
 };
 
 export const GameProvider = ({ children }) => {
-  const saved = load();
-
-  const [currentLevel, setCurrentLevel] = useState(saved?.currentLevel || 1);
-  const [teamName] = useState(saved?.teamName || 'ODYSSEY-7');
-  const [levelProgress, setLevelProgress] = useState(saved?.levelProgress || buildInitialProgress());
-  const [hints, setHints] = useState(saved?.hints || { available: 0, used: 0, bonusPoints: 0 });
-  const [events, setEvents] = useState(saved?.events || []);
+  const { session, userRole } = useAuth();
+  
+  const [currentLevel, setCurrentLevel] = useState(1);
+  const [teamName, setTeamName] = useState('UNASSIGNED');
+  const [teamId, setTeamId] = useState(null);
+  const [levelProgress, setLevelProgress] = useState(buildInitialProgress());
+  const [hints, setHints] = useState({ available: 2, used: 0, bonusPoints: 0 });
+  const [events, setEvents] = useState([]);
+  const [globalPhase, setGlobalPhase] = useState('pre_launch');
+  const [isDisqualified, setIsDisqualified] = useState(false);
 
   useEffect(() => {
-    save({ currentLevel, teamName, levelProgress, hints, events });
-  }, [currentLevel, teamName, levelProgress, hints, events]);
+    if (!session?.user?.email || userRole === 'admin') return;
 
-  const solveProblem = useCallback((stageId, problemId) => {
+    const loadData = async () => {
+      const { data: user } = await supabase.from('users').select('team_id').eq('email', session.user.email).single();
+      if (user && user.team_id) {
+          setTeamId(user.team_id);
+          
+          const { data: team } = await supabase.from('teams').select('*').eq('id', user.team_id).single();
+          if (team) {
+              setTeamName(team.name);
+              setHints({ available: team.hints_available, used: team.hints_used, bonusPoints: team.bonus_score });
+          }
+
+          const { data: prog } = await supabase.from('problem_progress').select('*').eq('team_id', user.team_id);
+          if (prog) {
+              const newProg = buildInitialProgress();
+              prog.forEach(p => {
+                 if (p.status === 'solved' && newProg[p.stage_id]) {
+                     newProg[p.stage_id].solved.push(p.problem_id);
+                 }
+              });
+              setLevelProgress(newProg);
+          }
+      }
+    };
+    loadData();
+  }, [session, userRole]);
+
+  useEffect(() => {
+    if (!teamId) return;
+    const pollStates = async () => {
+      const { data: globalData } = await supabase.from('global_settings').select('current_phase').eq('id', 1).single();
+      if (globalData) setGlobalPhase(globalData.current_phase);
+
+      const { data: teamData } = await supabase.from('teams').select('is_disqualified').eq('id', teamId).single();
+      if (teamData) setIsDisqualified(teamData.is_disqualified);
+    };
+    
+    pollStates(); // Immediate
+    const interval = setInterval(pollStates, 5000); // Poll every 5s to avoid heavy connections
+    return () => clearInterval(interval);
+  }, [teamId]);
+
+  const solveProblem = useCallback(async (stageId, problemId, code = '') => {
+    if (teamId) {
+       await supabase.from('problem_progress').upsert({
+           team_id: teamId,
+           stage_id: stageId,
+           problem_id: problemId,
+           status: 'solved',
+           submitted_code: code
+       }, { onConflict: 'team_id,problem_id' });
+    }
+
     setLevelProgress(prev => {
       const stage = prev[stageId];
       if (stage.solved.includes(problemId)) return prev;
       return { ...prev, [stageId]: { ...stage, solved: [...stage.solved, problemId] } };
     });
-  }, []);
+  }, [teamId]);
 
   // Check if a stage's prerequisites are met
   const getStageWarning = useCallback((stageId) => {
@@ -52,20 +103,19 @@ export const GameProvider = ({ children }) => {
   }, [levelProgress]);
 
   const grantHint = useCallback(() => {
-    setHints(prev => {
-      const carrying = prev.available - prev.used;
-      if (carrying >= 2) return { ...prev, bonusPoints: prev.bonusPoints + 50 };
-      return { ...prev, available: prev.available + 1 };
-    });
-    setEvents(prev => [...prev, { type: 'hint', time: Date.now(), msg: 'Hint charge granted' }]);
+    // Only admins call this globally, no local state override needed here for general players
   }, []);
 
-  const useHint = useCallback(() => {
+  const useHint = useCallback(async () => {
     setHints(prev => {
       if (prev.available - prev.used <= 0) return prev;
-      return { ...prev, used: prev.used + 1 };
+      const nU = prev.used + 1;
+      if (teamId) {
+        supabase.from('teams').update({ hints_used: nU }).eq('id', teamId);
+      }
+      return { ...prev, used: nU };
     });
-  }, []);
+  }, [teamId]);
 
   const hintsRemaining = Math.max(0, hints.available - hints.used);
 
@@ -82,8 +132,8 @@ export const GameProvider = ({ children }) => {
   const resetGame = useCallback(() => {
     setCurrentLevel(1);
     setLevelProgress(buildInitialProgress());
-    setHints({ available: 0, used: 0, bonusPoints: 0 });
-    setEvents([]); localStorage.removeItem(STORAGE_KEY);
+    setHints({ available: 2, used: 0, bonusPoints: 0 });
+    setEvents([]); 
   }, []);
 
   return (
@@ -91,6 +141,7 @@ export const GameProvider = ({ children }) => {
       currentLevel, setCurrentLevel, levelProgress, solveProblem, isProblemSolved,
       teamName, hints, hintsRemaining, useHint, grantHint, events,
       totalSolved, totalProblems, resetGame, getStageWarning,
+      globalPhase, isDisqualified
     }}>
       {children}
     </GameContext.Provider>

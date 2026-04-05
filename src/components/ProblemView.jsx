@@ -18,7 +18,10 @@ const ProblemView = () => {
   const problem = stage?.problems.find(p => p.id === problemId);
 
   useEffect(() => {
-    if (problem) setCode(problem.code);
+    if (problem) {
+      const draft = localStorage.getItem(`draft_${problemId}`);
+      setCode(draft !== null ? draft : problem.code);
+    }
   }, [problemId, problem]);
 
   if (!stage || !problem) return <div className="flex-1 flex items-center justify-center" style={{ color: '#6a7488' }}>Not found</div>;
@@ -31,7 +34,10 @@ const ProblemView = () => {
   const submit = () => {
     if (compiling || solved) return;
     setCompiling(true);
-    setTimeout(() => { solveProblem(sid, problemId); setCompiling(false); }, 2000);
+    setTimeout(() => { 
+        solveProblem(sid, problemId, code); 
+        setCompiling(false); 
+    }, 2000);
   };
 
   const hint = () => {
@@ -98,7 +104,10 @@ const ProblemView = () => {
               defaultLanguage="python"
               theme="vs-dark"
               value={code}
-              onChange={(val) => setCode(val)}
+              onChange={(val) => {
+                setCode(val);
+                if (!solved) localStorage.setItem(`draft_${problemId}`, val);
+              }}
               options={{
                 minimap: { enabled: false },
                 scrollBeyondLastLine: false,
