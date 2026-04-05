@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+@theme {
+  --color-space-dark: #0B0D17;
+  --color-space-panel: #1A1D2D;
+  --color-space-neon: #00F0FF;
+  --color-space-alert: #FF2A2A;
+  --color-space-success: #39FF14;
+  --font-mono: "Fira Code", monospace;
+  --font-sans: "Inter", sans-serif;
+}
+
+body {
+  @apply bg-space-dark text-white font-sans;
+}
