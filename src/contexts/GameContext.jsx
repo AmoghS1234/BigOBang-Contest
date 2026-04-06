@@ -27,6 +27,8 @@ export const GameProvider = ({ children }) => {
   const [hints, setHints] = useState({ available: 2, used: 0, bonusPoints: 0 });
   const [events, setEvents] = useState([]);
   const [globalPhase, setGlobalPhase] = useState('pre_launch');
+  const [isGlobalPaused, setIsGlobalPaused] = useState(false);
+  const [globalMessage, setGlobalMessage] = useState(null);
   const [isDisqualified, setIsDisqualified] = useState(false);
 
   useEffect(() => {
@@ -59,13 +61,26 @@ export const GameProvider = ({ children }) => {
   }, [session, userRole]);
 
   useEffect(() => {
-    if (!teamId) return;
     const pollStates = async () => {
-      const { data: globalData } = await supabase.from('global_settings').select('current_phase').eq('id', 1).single();
-      if (globalData) setGlobalPhase(globalData.current_phase);
+      const { data: globalData } = await supabase.from('global_settings').select('current_phase, global_message, is_paused').eq('id', 1).single();
+      if (globalData) {
+         setGlobalPhase(globalData.current_phase);
+         setIsGlobalPaused(globalData.is_paused);
+         if (globalData.global_message) {
+            try {
+               setGlobalMessage(JSON.parse(globalData.global_message));
+            } catch(e) { 
+               setGlobalMessage(null);
+            }
+         } else {
+            setGlobalMessage(null);
+         }
+      }
 
-      const { data: teamData } = await supabase.from('teams').select('is_disqualified').eq('id', teamId).single();
-      if (teamData) setIsDisqualified(teamData.is_disqualified);
+      if (teamId) {
+          const { data: teamData } = await supabase.from('teams').select('is_disqualified, ship_health').eq('id', teamId).single();
+          if (teamData) setIsDisqualified(teamData.is_disqualified);
+      }
     };
     
     pollStates(); // Immediate
@@ -141,7 +156,7 @@ export const GameProvider = ({ children }) => {
       currentLevel, setCurrentLevel, levelProgress, solveProblem, isProblemSolved,
       teamName, hints, hintsRemaining, useHint, grantHint, events,
       totalSolved, totalProblems, resetGame, getStageWarning,
-      globalPhase, isDisqualified
+      globalPhase, isGlobalPaused, globalMessage, isDisqualified
     }}>
       {children}
     </GameContext.Provider>

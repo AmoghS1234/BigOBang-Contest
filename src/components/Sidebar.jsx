@@ -1,16 +1,28 @@
 import { useGame } from '../contexts/GameContext';
+import { useAuth } from '../contexts/AuthContext';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { STAGES } from '../data/problems';
-import { Home, ChevronRight, Check, Lightbulb, PanelLeftClose, PanelLeft, Rocket } from 'lucide-react';
-import { useState } from 'react';
+import { Home, ChevronRight, Check, Lightbulb, PanelLeftClose, PanelLeft, Rocket, LogOut, Radio } from 'lucide-react';
+import { useState, useEffect } from 'react';
 
 const Sidebar = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { levelProgress, hintsRemaining, grantHint } = useGame();
+  const { levelProgress, hintsRemaining, globalMessage } = useGame();
+  const { logout } = useAuth();
   const isHome = location.pathname === '/';
   
   const [collapsed, setCollapsed] = useState(false);
+  const [time, setTime] = useState(Date.now());
+
+  useEffect(() => {
+     if (globalMessage?.expiresAt) {
+        const inv = setInterval(() => setTime(Date.now()), 1000);
+        return () => clearInterval(inv);
+     }
+  }, [globalMessage]);
+
+  const activeBroadcast = globalMessage?.type === 'HINT' && globalMessage.expiresAt > time;
 
   return (
     <aside className={`h-full flex flex-col shrink-0 transition-all duration-300 ${collapsed ? 'w-[70px]' : 'w-[220px]'}`}
@@ -44,6 +56,24 @@ const Sidebar = () => {
           <Home size={16} strokeWidth={1.5} className="shrink-0" />
           {!collapsed && <span>Overview</span>}
         </button>
+
+        {!collapsed && activeBroadcast && (
+            <div className="mt-4 mb-2">
+               <button 
+                 onClick={() => navigate(`/stage/1/problem/${globalMessage.id}`)}
+                 className="w-full relative overflow-hidden p-3 rounded-xl border flex flex-col items-start text-left cursor-pointer transition-all hover:scale-[1.02]"
+                 style={{ background: 'rgba(74,222,128,0.05)', borderColor: 'rgba(74,222,128,0.2)' }}
+               >
+                  <div className="flex items-center gap-2 mb-1 w-full text-xs font-bold uppercase tracking-wider" style={{ color: '#4ade80' }}>
+                     <Radio size={14} className="animate-pulse" /> Comm Intercepted
+                  </div>
+                  <p className="text-xs mb-1" style={{ color: '#eef0f4' }}>Hint Signal: {globalMessage.id}</p>
+                  <div className="w-full bg-black/50 h-1 mt-1 rounded-full overflow-hidden">
+                     <div className="h-full rounded-full" style={{ background: '#4ade80', width: `${Math.max(0, (globalMessage.expiresAt - time) / (5 * 60 * 1000)) * 100}%` }} />
+                  </div>
+               </button>
+            </div>
+        )}
 
         {!collapsed && (
           <div className="mt-5 mb-2 px-1 transition-opacity duration-200 whitespace-nowrap">
@@ -110,9 +140,9 @@ const Sidebar = () => {
         </div>
 
         {!collapsed && (
-          <button onClick={grantHint} className="mt-3 w-full rounded-lg px-3 py-1.5 text-[11px] transition-colors whitespace-nowrap"
-            style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', color: '#6a7488', cursor: 'pointer' }}>
-            + Grant hint
+          <button onClick={logout} className="mt-8 w-full rounded-lg px-3 py-2 text-[11px] font-semibold transition-colors flex items-center justify-center gap-2"
+            style={{ background: 'rgba(248,113,113,0.05)', border: '1px solid rgba(248,113,113,0.1)', color: '#f87171', cursor: 'pointer' }}>
+            <LogOut size={12} /> Sever Connection
           </button>
         )}
       </div>

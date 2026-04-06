@@ -27,7 +27,7 @@ const Honeypot = () => (
 
 const ProtectedContest = () => {
     const { session, userRole, loading } = useAuth();
-    const { globalPhase, isDisqualified } = useGame();
+    const { globalPhase, isGlobalPaused, isDisqualified } = useGame();
     
     if (loading) return null;
     if (!session) return <Navigate to="/login" replace />;
@@ -62,8 +62,8 @@ const ProtectedContest = () => {
           <ShipVisualizer />
           <SpaceAnomaly />
           
-          {userRole !== 'admin' && (isDisqualified || globalPhase === 'paused') && (
-            <LockdownOverlay type={isDisqualified ? 'disqualified' : globalPhase} />
+          {userRole !== 'admin' && (isDisqualified || isGlobalPaused || ['completed', 'phase_1_complete'].includes(globalPhase)) && (
+            <LockdownOverlay type={isDisqualified ? 'disqualified' : (isGlobalPaused ? 'paused' : globalPhase)} />
           )}
         </div>
     );
@@ -77,7 +77,9 @@ const ProtectedAdmin = () => {
     return (
         <div className="h-screen w-screen text-white flex flex-col overflow-hidden relative" style={{ background: 'transparent' }}>
             <SpaceBackground />
-            {userRole === 'admin' ? <AdminDashboard /> : <Honeypot />}
+            <div className="flex-1 flex flex-col overflow-hidden relative" style={{ zIndex: 1 }}>
+                {userRole === 'admin' ? <AdminDashboard /> : <Honeypot />}
+            </div>
         </div>
     );
 };

@@ -2,18 +2,7 @@ import { Link } from 'react-router-dom';
 import { useGame } from '../contexts/GameContext';
 import { STAGES } from '../data/problems';
 import { ArrowRight, Check, Activity, Shield, Cpu } from 'lucide-react';
-import { useState, useEffect } from 'react';
-
-const Timer = () => {
-  const [s, setS] = useState(0);
-  useEffect(() => {
-    const t0 = Date.now();
-    const i = setInterval(() => setS(Math.floor((Date.now() - t0) / 1000)), 1000);
-    return () => clearInterval(i);
-  }, []);
-  const fmt = n => String(n).padStart(2, '0');
-  return `${fmt(Math.floor(s / 3600))}:${fmt(Math.floor((s % 3600) / 60))}:${fmt(s % 60)}`;
-};
+import NetworkTimer from './NetworkTimer';
 
 const HomePage = () => {
   const { teamName, totalSolved, totalProblems, levelProgress, hints } = useGame();
@@ -57,7 +46,7 @@ const HomePage = () => {
           </div>
           <div className="p-6 rounded-2xl flex flex-col items-center justify-center text-center" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
             <Shield className="mb-3" style={{ color: '#fbbf24' }} size={24} />
-            <div className="text-3xl font-bold mb-1" style={{ color: '#eef0f4' }}><Timer /></div>
+            <div className="text-3xl font-bold mb-1" style={{ color: '#eef0f4' }}><NetworkTimer /></div>
             <div className="text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>Mission Time</div>
           </div>
         </div>
