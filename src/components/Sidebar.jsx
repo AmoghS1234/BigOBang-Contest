@@ -15,6 +15,16 @@ const Sidebar = () => {
   const [collapsed, setCollapsed] = useState(false);
   const [time, setTime] = useState(Date.now());
 
+  const totalTasksDone = STAGES.reduce((acc, stage) => {
+    const solved = levelProgress[stage.id]?.solved || [];
+    return acc + solved.filter(id => !id.startsWith('hint-')).length;
+  }, 0);
+  const totalTasks = STAGES.reduce((acc, stage) => {
+    return acc + stage.problems.filter(p => !p.isHidden).length;
+  }, 0);
+  const MathPercentage = totalTasks === 0 ? 0 : Math.round((totalTasksDone / totalTasks) * 100);
+  const percentage = Math.min(100, MathPercentage);
+
   useEffect(() => {
      if (globalMessage?.expiresAt) {
         const inv = setInterval(() => setTime(Date.now()), 1000);
@@ -60,7 +70,7 @@ const Sidebar = () => {
         {!collapsed && activeBroadcast && (
             <div className="mt-4 mb-2">
                <button 
-                 onClick={() => navigate(`/stage/1/problem/${globalMessage.id}`)}
+                 onClick={() => navigate(`/stage/${globalMessage.stage || 1}/problem/${globalMessage.id}`)}
                  className="w-full relative overflow-hidden p-3 rounded-xl border flex flex-col items-start text-left cursor-pointer transition-all hover:scale-[1.02]"
                  style={{ background: 'rgba(74,222,128,0.05)', borderColor: 'rgba(74,222,128,0.2)' }}
                >
@@ -85,7 +95,8 @@ const Sidebar = () => {
           {STAGES.map(stage => {
             const prog = levelProgress[stage.id];
             const active = location.pathname.startsWith(`/stage/${stage.id}`);
-            const done = prog.solved.length >= prog.total;
+            const visibleSolved = prog.solved.filter(id => !id.startsWith('hint-')).length;
+            const done = visibleSolved >= prog.total;
 
             return (
               <button key={stage.id} onClick={() => navigate(`/stage/${stage.id}`)} title={stage.name}
@@ -111,7 +122,7 @@ const Sidebar = () => {
                     <div className="flex gap-[3px]">
                       {Array.from({ length: prog.total }).map((_, i) => (
                         <div key={i} className="h-[2px] rounded-full flex-1 transition-all duration-500"
-                          style={{ background: i < prog.solved.length ? '#4ade80' : 'rgba(255,255,255,0.08)' }} />
+                          style={{ background: i < visibleSolved ? '#4ade80' : 'rgba(255,255,255,0.08)' }} />
                       ))}
                     </div>
                   </>
@@ -138,11 +149,36 @@ const Sidebar = () => {
             </div>
           ))}
         </div>
+        </div>
+
+      {/* Bottom Footer Section (Pinned to absolute bottom) */}
+      <div className="px-4 pb-6 mt-auto">
+        {/* Circular Progress Bar */}
+        {!collapsed && totalTasks > 0 && (
+          <div className="mt-4 pt-6 border-t flex flex-col items-center" style={{ borderColor: 'rgba(255,255,255,0.05)' }}>
+            <div className="relative w-24 h-24 flex items-center justify-center mb-3">
+              <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="42" stroke="rgba(255,255,255,0.05)" strokeWidth="6" fill="none" />
+                <circle cx="50" cy="50" r="42" stroke="#5aadff" strokeWidth="6" fill="none"
+                  strokeDasharray={`${2 * Math.PI * 42} ${2 * Math.PI * 42}`}
+                  strokeDashoffset={(2 * Math.PI * 42) - (percentage / 100) * (2 * Math.PI * 42)}
+                  strokeLinecap="round"
+                  className="transition-all duration-1000 ease-out" />
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="text-xl font-bold tracking-tight" style={{ color: '#eef0f4' }}>{percentage}%</span>
+              </div>
+            </div>
+            <span className="text-[10px] font-semibold uppercase tracking-[0.1em]" style={{ color: '#8a94a8' }}>
+              {totalTasksDone} / {totalTasks} Tasks
+            </span>
+          </div>
+        )}
 
         {!collapsed && (
-          <button onClick={logout} className="mt-8 w-full rounded-lg px-3 py-2 text-[11px] font-semibold transition-colors flex items-center justify-center gap-2"
+          <button onClick={logout} className="mt-6 w-full rounded-lg px-3 py-2 text-[11px] font-semibold transition-colors flex items-center justify-center gap-2"
             style={{ background: 'rgba(248,113,113,0.05)', border: '1px solid rgba(248,113,113,0.1)', color: '#f87171', cursor: 'pointer' }}>
-            <LogOut size={12} /> Sever Connection
+            <LogOut size={12} /> Logout
           </button>
         )}
       </div>

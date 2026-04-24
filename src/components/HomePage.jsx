@@ -10,7 +10,7 @@ const HomePage = () => {
 
   return (
     <div className="flex-1 overflow-y-auto" style={{ background: 'rgba(0,0,0,0.3)' }}>
-      <div className="max-w-4xl mx-auto px-8 pt-16 pb-16">
+      <div className="w-[90%] max-w-[1500px] mx-auto pt-16 pb-16">
 
         {/* Hero Section */}
         <div className="flex flex-col items-center justify-center text-center mb-20 mt-10">
@@ -60,7 +60,8 @@ const HomePage = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-16">
           {STAGES.map(stage => {
             const prog = levelProgress[stage.id];
-            const done = prog.solved.length >= prog.total;
+            const visibleSolved = prog.solved.filter(id => !id.startsWith('hint-')).length;
+            const done = visibleSolved >= prog.total;
 
             return (
               <Link key={stage.id} to={`/stage/${stage.id}`}
@@ -85,9 +86,9 @@ const HomePage = () => {
                 
                 <div className="mt-auto">
                     <div className="flex items-center justify-between mb-2">
-                        <span className="text-xs font-medium" style={{ color: '#6a7488' }}>{prog.solved.length}/{prog.total} Tasks</span>
+                        <span className="text-xs font-medium" style={{ color: '#6a7488' }}>{visibleSolved}/{prog.total} Tasks</span>
                         <span className="text-xs font-bold" style={{ color: done ? '#4ade80' : '#5aadff' }}>
-                            {Math.round((prog.solved.length / prog.total) * 100)}%
+                            {prog.total > 0 ? Math.round((visibleSolved / prog.total) * 100) : 0}%
                         </span>
                     </div>
                     <div className="flex gap-[3px]">
@@ -95,7 +96,7 @@ const HomePage = () => {
                         <div key={i} className="h-1.5 rounded-full transition-all duration-500"
                             style={{ 
                                 flex: 1,
-                                background: i < prog.solved.length ? '#4ade80' : 'rgba(255,255,255,0.08)' 
+                                background: i < visibleSolved ? '#4ade80' : 'rgba(255,255,255,0.08)' 
                             }} 
                         />
                         ))}

@@ -1,54 +1,266 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useGame } from '../contexts/GameContext';
 import { STAGES } from '../data/problems';
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, Lightbulb } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, Lightbulb, Loader2, AlertTriangle } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
 import Editor from '@monaco-editor/react';
+import { verifySubmission, submitToJudge0 } from '../services/ExecutionManager';
+
+const MAX_SUBMISSIONS = 3;
+const LANG_LABELS = { python: 'Python', cpp: 'C++', c: 'C', java: 'Java' };
+const MONACO_LANG = { python: 'python', cpp: 'cpp', c: 'c', java: 'java' };
+const JUDGE0_IDS = { python: 71, cpp: 54, c: 50, java: 62 };
+
+const DIFF_COLORS = { easy: '#4ade80', medium: '#fbbf24', hard: '#f87171' };
+
+// Renders task markdown text with proper styling
+const TaskRenderer = ({ text }) => {
+  if (!text) return null;
+  const sections = text.split(/\n---\n/).map(s => s.trim());
+
+  return (
+    <div className="space-y-6">
+      {sections.map((section, si) => {
+        const lines = section.split('\n');
+        const elements = [];
+        let i = 0;
+
+        while (i < lines.length) {
+          const line = lines[i];
+
+          // Bold heading: **Something**
+          const headingMatch = line.match(/^\*\*(.+?)\*\*$/);
+          if (headingMatch) {
+            elements.push(
+              <h4 key={`${si}-${i}`} className="text-sm font-semibold uppercase tracking-wider mb-3 flex items-center gap-2" style={{ color: '#60a5fa' }}>
+                <div className="w-1.5 h-1.5 rounded-full" style={{ background: '#60a5fa' }} />
+                {headingMatch[1]}
+              </h4>
+            );
+            i++; continue;
+          }
+
+          // Bullet points: • text
+          if (line.startsWith('•') || line.startsWith('- ')) {
+            const bullets = [];
+            while (i < lines.length && (lines[i].startsWith('•') || lines[i].startsWith('- '))) {
+              bullets.push(lines[i].replace(/^[•\-]\s*/, ''));
+              i++;
+            }
+            elements.push(
+              <ul key={`${si}-b-${i}`} className="space-y-1.5 ml-1">
+                {bullets.map((b, bi) => (
+                  <li key={bi} className="flex gap-2.5 text-sm" style={{ color: '#a0a8b8' }}>
+                    <span style={{ color: '#3a4458' }}>—</span>
+                    <span dangerouslySetInnerHTML={{ __html: b.replace(/\*\*(.+?)\*\*/g, '<strong style="color:#eef0f4">$1</strong>') }} />
+                  </li>
+                ))}
+              </ul>
+            );
+            continue;
+          }
+
+          // Numbered list: 1. text
+          if (/^\d+\.\s/.test(line)) {
+            const items = [];
+            while (i < lines.length && /^\d+\.\s/.test(lines[i])) {
+              items.push(lines[i].replace(/^\d+\.\s*/, ''));
+              i++;
+            }
+            elements.push(
+              <ol key={`${si}-n-${i}`} className="space-y-2 ml-1">
+                {items.map((item, ni) => (
+                  <li key={ni} className="flex gap-3 text-sm" style={{ color: '#a0a8b8' }}>
+                    <span className="text-xs font-bold w-5 h-5 rounded-md flex items-center justify-center shrink-0" style={{ background: 'rgba(90,173,255,0.1)', color: '#5aadff' }}>{ni + 1}</span>
+                    <span dangerouslySetInnerHTML={{ __html: item.replace(/\*\*(.+?)\*\*/g, '<strong style="color:#eef0f4">$1</strong>') }} />
+                  </li>
+                ))}
+              </ol>
+            );
+            continue;
+          }
+
+          // Empty line
+          if (line.trim() === '') { i++; continue; }
+
+          // Regular paragraph with inline bold
+          elements.push(
+            <p key={`${si}-${i}`} className="text-sm leading-relaxed" style={{ color: '#a0a8b8' }}
+              dangerouslySetInnerHTML={{ __html: line.replace(/\*\*(.+?)\*\*/g, '<strong style="color:#eef0f4">$1</strong>') }} />
+          );
+          i++;
+        }
+
+        return (
+          <div key={si} className="rounded-xl p-5" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
+            {elements}
+          </div>
+        );
+      })}
+    </div>
+  );
+};
 
 const ProblemView = () => {
   const { stageId, problemId } = useParams();
   const navigate = useNavigate();
-  const { isProblemSolved, solveProblem, hintsRemaining, useHint } = useGame();
+  const { isProblemSolved, solveProblem, hintsRemaining, useHintOnProblem, teamId, submissionCounts, recordSubmission, problemHints } = useGame();
   const [compiling, setCompiling] = useState(false);
-  const [showHint, setShowHint] = useState(false);
-  const [code, setCode] = useState('');
+  const [answer, setAnswer] = useState('');
+  const [fieldValues, setFieldValues] = useState({});
+  const [selectedLang, setSelectedLang] = useState('python');
+  const [result, setResult] = useState(null);
 
   const sid = parseInt(stageId, 10);
   const stage = STAGES.find(s => s.id === sid);
   const problem = stage?.problems.find(p => p.id === problemId);
 
+  const attempts = submissionCounts[problemId] || 0;
+  const attemptsLeft = MAX_SUBMISSIONS - attempts;
+
+  const hasCode = problem?.code && typeof problem.code === 'object';
+  const hasTemplate = problem?.answerTemplate && typeof problem.answerTemplate === 'object';
+  const hasFields = problem?.verification?.fields?.length > 0;
+
+  const userEdited = React.useRef(false);
+
   useEffect(() => {
     if (problem) {
-      const draft = localStorage.getItem(`draft_${problemId}`);
-      setCode(draft !== null ? draft : problem.code);
+      userEdited.current = false;
+      if (hasTemplate) {
+        setAnswer(problem.answerTemplate[selectedLang] || '');
+      } else {
+        setAnswer('');
+      }
+
+      const savedFields = localStorage.getItem(`fields_${problemId}`);
+      if (savedFields) {
+        try { setFieldValues(JSON.parse(savedFields)); } catch (e) { setFieldValues({}); }
+      } else {
+        setFieldValues({});
+      }
+
+      setResult(null);
     }
-  }, [problemId, problem]);
+  }, [problemId, problem, selectedLang]);
+
+  useEffect(() => {
+    if (problem && userEdited.current) {
+      localStorage.setItem(`fields_${problemId}`, JSON.stringify(fieldValues));
+    }
+  }, [fieldValues, problemId, problem]);
 
   if (!stage || !problem) return <div className="flex-1 flex items-center justify-center" style={{ color: '#6a7488' }}>Not found</div>;
 
   const solved = isProblemSolved(problemId);
-  const idx = stage.problems.findIndex(p => p.id === problemId);
-  const prev = idx > 0 ? stage.problems[idx - 1] : null;
-  const next = idx < stage.problems.length - 1 ? stage.problems[idx + 1] : null;
+  const visibleProblems = stage.problems.filter(p => !p.isHidden);
+  const idx = visibleProblems.findIndex(p => p.id === problemId);
+  const prev = idx > 0 ? visibleProblems[idx - 1] : null;
+  const next = idx < visibleProblems.length - 1 ? visibleProblems[idx + 1] : null;
+  const canSubmit = !compiling && !solved && attemptsLeft > 0;
 
-  const submit = () => {
-    if (compiling || solved) return;
+  const submit = async () => {
+    if (!canSubmit) return;
     setCompiling(true);
-    setTimeout(() => { 
-        solveProblem(sid, problemId, code); 
-        setCompiling(false); 
-    }, 2000);
+    setResult(null);
+
+    try {
+      const verification = problem.verification;
+
+      if (verification && verification.mode === 'server') {
+        let submission = {};
+        for (const field of verification.fields) {
+          if (!fieldValues[field] || fieldValues[field].trim() === '') {
+            setResult({ status: 'error', message: 'Please fill in all analytic fields.' });
+            setCompiling(false);
+            return;
+          }
+          submission[verification.submitKeys[field]] = fieldValues[field];
+        }
+
+        const response = await verifySubmission(teamId || 'anonymous', problemId, submission);
+        setResult(response);
+        await recordSubmission(sid, problemId, JSON.stringify(submission), response.status === 'success' ? 'solved' : 'failed', selectedLang);
+        if (response.status === 'success') await solveProblem(sid, problemId, JSON.stringify(submission));
+
+      } else if (verification && (verification.mode === 'judge0' || verification.mode === 'hybrid')) {
+        let serverPassed = true;
+
+        if (verification.mode === 'hybrid') {
+          let submission = {};
+          for (const field of verification.fields) {
+            if (!fieldValues[field] || fieldValues[field].trim() === '') {
+              setResult({ status: 'error', message: 'Please fill in all analytic fields.' });
+              setCompiling(false);
+              return;
+            }
+            submission[verification.submitKeys[field]] = fieldValues[field];
+          }
+          const response = await verifySubmission(teamId || 'anonymous', problemId, submission);
+          if (response.status !== 'success') {
+            setResult(response);
+            serverPassed = false;
+            await recordSubmission(sid, problemId, JSON.stringify({ ...submission, code: answer }), 'failed', selectedLang);
+          }
+        }
+
+        if (serverPassed) {
+          const testCases = verification.testCases || [];
+          let allPassed = true;
+          let lastResponse = null;
+          const langId = JUDGE0_IDS[selectedLang] || 71;
+
+          let codeToSubmit = answer;
+          const wrapper = problem.judge0Wrapper?.[selectedLang];
+          if (wrapper) {
+            if (wrapper.includes('%%USER_CODE%%')) {
+              codeToSubmit = wrapper.replace('%%USER_CODE%%', answer);
+            } else {
+              codeToSubmit = answer + '\n' + wrapper;
+            }
+          }
+
+          for (const tc of testCases) {
+            const response = await submitToJudge0(codeToSubmit, tc.input, tc.expectedOutput, langId);
+            lastResponse = response;
+            if (response.status !== 'success') { allPassed = false; break; }
+          }
+
+          if (!lastResponse) lastResponse = { status: 'error', message: 'No test cases configured for this problem.' };
+
+          setResult(lastResponse);
+          await recordSubmission(sid, problemId, answer, allPassed ? 'solved' : 'failed', selectedLang);
+          if (allPassed) await solveProblem(sid, problemId, answer);
+        }
+
+      } else {
+        setResult({ status: 'error', message: 'This problem has no verification mode configured. Contact an admin.' });
+      }
+    } catch (err) {
+      setResult({
+        status: 'error',
+        message: err.message === 'Failed to fetch'
+          ? 'Cannot reach the verification server. Check your connection or try again.'
+          : `Unexpected error: ${err.message}`,
+      });
+    } finally {
+      setCompiling(false);
+    }
   };
 
-  const hint = () => {
-    if (hintsRemaining <= 0 || showHint) return;
-    useHint();
-    setShowHint(true);
+  const hintUsedOnThisProblem = (problemHints[problemId] || 0) > 0;
+
+  const revealHint = () => {
+    if (hintUsedOnThisProblem || hintsRemaining <= 0) return;
+    useHintOnProblem(problemId, sid);
   };
+
+  const codeValue = hasCode ? (problem.code[selectedLang] || '') : '';
+  const codeLineCount = codeValue ? codeValue.split('\n').length : 0;
 
   return (
     <div className="flex-1 overflow-y-auto" style={{ background: 'rgba(0,0,0,0.3)' }}>
-      <div className="max-w-3xl mx-auto px-8 pt-10 pb-12">
+      <div className="w-[90%] max-w-[1400px] mx-auto pt-10 pb-12">
 
         <button onClick={() => navigate(`/stage/${sid}`)}
           className="flex items-center gap-1.5 text-sm mb-8 transition-colors"
@@ -57,26 +269,33 @@ const ProblemView = () => {
         </button>
 
         <div className="mb-8">
-          <h2 className="text-2xl font-bold tracking-tight mb-1" style={{ color: '#eef0f4' }}>
-            {problem.title}
-            {solved && <Check size={20} className="inline ml-2" style={{ color: '#4ade80' }} />}
-          </h2>
-          <p className="text-xs" style={{ color: '#6a7488' }}>Stage {sid} · Task {idx + 1} of {stage.problems.length}</p>
+          <div className="flex items-center gap-3 mb-1">
+            <h2 className="text-2xl font-bold tracking-tight" style={{ color: '#eef0f4' }}>
+              {problem.title}
+              {solved && <Check size={20} className="inline ml-2" style={{ color: '#4ade80' }} />}
+            </h2>
+            <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md" style={{ background: `${DIFF_COLORS[problem.difficulty]}15`, color: DIFF_COLORS[problem.difficulty], border: `1px solid ${DIFF_COLORS[problem.difficulty]}25` }}>
+              {problem.difficulty}
+            </span>
+          </div>
+          <p className="text-xs" style={{ color: '#6a7488' }}>Stage {sid} · Task {idx + 1} of {visibleProblems.length}</p>
         </div>
 
-        <p className="text-sm leading-relaxed mb-6 pl-4" style={{ color: '#8a94a8', borderLeft: '2px solid rgba(90,173,255,0.25)' }}>
-          {problem.story}
-        </p>
-
-        <div className="mb-6">
-          <h4 className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: '#6a7488' }}>What to do</h4>
-          <p className="text-[14px] leading-relaxed whitespace-pre-line" style={{ color: '#c8d0dc' }}>{problem.task}</p>
+        <div className="rounded-xl p-5 mb-6" style={{ background: 'rgba(90,173,255,0.04)', borderLeft: '3px solid rgba(90,173,255,0.4)' }}>
+          <p className="text-sm leading-relaxed italic" style={{ color: '#8a94a8' }}>
+            {problem.story}
+          </p>
         </div>
 
+        <div className="mb-8">
+          <TaskRenderer text={problem.task} />
+        </div>
+
+        {/* Hint */}
         {!solved && (
           <div className="mb-6">
-            {!showHint ? (
-              <button onClick={hint} disabled={hintsRemaining <= 0}
+            {!hintUsedOnThisProblem ? (
+              <button onClick={revealHint} disabled={hintsRemaining <= 0}
                 className="flex items-center gap-2 text-sm px-4 py-2 rounded-lg transition-colors"
                 style={{
                   background: hintsRemaining > 0 ? 'rgba(251,191,36,0.08)' : 'transparent',
@@ -88,46 +307,287 @@ const ProblemView = () => {
               </button>
             ) : (
               <div className="text-sm px-4 py-3 rounded-lg" style={{ background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.15)', color: '#fbbf24' }}>
-                💡 Think about edge cases — empty inputs, single elements, already sorted data, duplicates.
+                💡 {problem.hint}
               </div>
             )}
           </div>
         )}
 
-        <div className="rounded-xl overflow-hidden mb-6" style={{ border: '1px solid rgba(255,255,255,0.08)' }}>
-          <div className="flex items-center justify-between px-4 py-2" style={{ background: 'rgba(255,255,255,0.02)', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-            <span className="font-mono text-xs" style={{ color: '#6a7488' }}>solution.py</span>
+        {/* Show hint permanently if already used (even after solving) */}
+        {solved && hintUsedOnThisProblem && (
+          <div className="mb-6">
+            <div className="text-sm px-4 py-3 rounded-lg" style={{ background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.15)', color: '#fbbf24' }}>
+              💡 {problem.hint}
+            </div>
           </div>
-          <div style={{ height: '300px', background: 'rgba(0,0,0,0.4)' }}>
-            <Editor
-              height="100%"
-              defaultLanguage="python"
-              theme="vs-dark"
-              value={code}
-              onChange={(val) => {
-                setCode(val);
-                if (!solved) localStorage.setItem(`draft_${problemId}`, val);
-              }}
-              options={{
-                minimap: { enabled: false },
-                scrollBeyondLastLine: false,
-                fontSize: 13,
-                fontFamily: 'JetBrains Mono, monospace',
-                padding: { top: 16, bottom: 16 },
-                lineNumbersMinChars: 3,
-                overviewRulerLanes: 0,
-                hideCursorInOverviewRuler: true,
-                scrollbar: {
-                  vertical: 'hidden',
-                  horizontal: 'hidden'
-                }
-              }}
-            />
-          </div>
-        </div>
+        )}
 
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
+        {/* Analytic Fields (for server/hybrid verification) */}
+        {hasFields && (() => {
+          const config = problem.verification.fieldConfig || {};
+          const fields = problem.verification.fields;
+
+          // Group fields: array/text + following selects into one visual group
+          const groups = [];
+          let i = 0;
+          while (i < fields.length) {
+            const f = fields[i];
+            const cfg = config[f] || {};
+            if (cfg.type === 'array' || cfg.type === 'text') {
+              const group = [f];
+              i++;
+              // Consume all following selects into this group
+              while (i < fields.length && (config[fields[i]] || {}).type === 'select') {
+                group.push(fields[i]);
+                i++;
+              }
+              groups.push(group);
+            } else {
+              groups.push([f]);
+              i++;
+            }
+          }
+
+          return (
+            <div className="mb-6 border rounded-xl p-5 space-y-5" style={{ background: 'rgba(0,0,0,0.2)', borderColor: 'rgba(255,255,255,0.1)' }}>
+              <h3 className="text-sm font-medium tracking-wider uppercase" style={{ color: '#60a5fa' }}>Your Answer</h3>
+              {groups.map((group, gi) => (
+                <div key={gi} className="space-y-3">
+                  {group.map(field => {
+                    const cfg = config[field] || {};
+                    const label = cfg.label || field.replace(/_/g, ' ');
+
+                    if (cfg.type === 'array') {
+                      const size = cfg.size || 5;
+                      const vals = (fieldValues[field] || '').split(',').map(v => v.trim());
+                      while (vals.length < size) vals.push('');
+                      return (
+                        <div key={field}>
+                          <label className="text-[11px] uppercase tracking-wider font-medium block mb-2" style={{ color: 'rgba(255,255,255,0.45)' }}>
+                            {label} <span className="normal-case" style={{ color: '#4a5468' }}>— array of {size} integers</span>
+                          </label>
+                          <div className="inline-flex items-center gap-1">
+                            <span className="text-lg" style={{ color: '#4a5468', fontFamily: 'JetBrains Mono, monospace' }}>[</span>
+                            {Array.from({ length: size }).map((_, idx) => (
+                              <React.Fragment key={idx}>
+                                <input
+                                  type="text"
+                                  value={vals[idx] || ''}
+                                  onChange={e => {
+                                    userEdited.current = true;
+                                    const newVals = [...vals];
+                                    newVals[idx] = e.target.value;
+                                    setFieldValues({ ...fieldValues, [field]: newVals.join(', ') });
+                                  }}
+                                  style={{
+                                    width: '48px',
+                                    background: 'rgba(0,0,0,0.5)',
+                                    border: '1px solid rgba(255,255,255,0.12)',
+                                    borderRadius: '6px',
+                                    padding: '8px 4px',
+                                    fontSize: '14px',
+                                    color: '#4ade80',
+                                    fontFamily: 'JetBrains Mono, monospace',
+                                    outline: 'none',
+                                    textAlign: 'center',
+                                  }}
+                                  disabled={solved}
+                                />
+                                {idx < size - 1 && <span style={{ color: '#4a5468', fontSize: '12px' }}>,</span>}
+                              </React.Fragment>
+                            ))}
+                            <span className="text-lg" style={{ color: '#4a5468', fontFamily: 'JetBrains Mono, monospace' }}>]</span>
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    if (cfg.type === 'select') {
+                      return (
+                        <div key={field}>
+                          <label className="text-[11px] uppercase tracking-wider font-medium block mb-2" style={{ color: 'rgba(255,255,255,0.45)' }}>{label}</label>
+                          <select
+                            value={fieldValues[field] || ''}
+                            onChange={e => { userEdited.current = true; setFieldValues({ ...fieldValues, [field]: e.target.value }); }}
+                            disabled={solved}
+                            style={{
+                              maxWidth: '280px',
+                              width: '100%',
+                              background: '#0d1117',
+                              border: '1px solid rgba(255,255,255,0.12)',
+                              borderRadius: '8px',
+                              padding: '10px 14px',
+                              fontSize: '14px',
+                              color: fieldValues[field] ? '#60a5fa' : '#6a7488',
+                              fontFamily: 'JetBrains Mono, monospace',
+                              outline: 'none',
+                              cursor: 'pointer',
+                              colorScheme: 'dark',
+                            }}
+                          >
+                            <option value="" disabled>Select complexity...</option>
+                            {(cfg.options || []).map(opt => (
+                              <option key={opt} value={opt}>{opt}</option>
+                            ))}
+                          </select>
+                        </div>
+                      );
+                    }
+
+                    // Default: text input
+                    return (
+                      <div key={field}>
+                        <label className="text-[11px] uppercase tracking-wider font-medium block mb-2" style={{ color: 'rgba(255,255,255,0.45)' }}>{label}</label>
+                        <input
+                          type="text"
+                          value={fieldValues[field] || ''}
+                          onChange={e => { userEdited.current = true; setFieldValues({ ...fieldValues, [field]: e.target.value }); }}
+                          style={{
+                            width: '100%',
+                            background: 'rgba(0,0,0,0.5)',
+                            border: '1px solid rgba(255,255,255,0.12)',
+                            borderRadius: '8px',
+                            padding: '10px 14px',
+                            fontSize: '14px',
+                            color: '#4ade80',
+                            fontFamily: 'JetBrains Mono, monospace',
+                            outline: 'none',
+                          }}
+                          placeholder={cfg.placeholder || ''}
+                          disabled={solved}
+                        />
+                      </div>
+                    );
+                  })}
+                  {gi < groups.length - 1 && <div style={{ borderTop: '1px solid rgba(255,255,255,0.05)', margin: '8px 0' }} />}
+                </div>
+              ))}
+            </div>
+          );
+        })()}
+
+        {/* Language Tabs */}
+        {(hasCode || hasTemplate) && (
+          <div className="flex rounded-t-lg overflow-hidden mb-0" style={{ borderBottom: '1px solid rgba(255,255,255,0.1)', background: 'rgba(0,0,0,0.2)' }}>
+            {['python', 'cpp', 'c', 'java'].map(lang => (
+              <button
+                key={lang}
+                onClick={() => setSelectedLang(lang)}
+                style={{
+                  padding: '10px 20px',
+                  fontSize: '11px',
+                  fontFamily: 'monospace',
+                  letterSpacing: '0.05em',
+                  textTransform: 'uppercase',
+                  border: 'none',
+                  borderBottom: selectedLang === lang ? '2px solid #3b82f6' : '2px solid transparent',
+                  background: selectedLang === lang ? 'rgba(255,255,255,0.05)' : 'transparent',
+                  color: selectedLang === lang ? '#60a5fa' : 'rgba(255,255,255,0.35)',
+                  cursor: 'pointer',
+                  transition: 'all 0.15s',
+                }}
+              >
+                {LANG_LABELS[lang]}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Read-only Reference Code */}
+        {hasCode && (
+          <div className="rounded-xl overflow-hidden mb-4" style={{ border: '1px solid rgba(255,255,255,0.08)' }}>
+            <div style={{ background: 'rgba(0,0,0,0.4)' }}>
+              <Editor
+                key={`code-${selectedLang}-${problemId}`}
+                height={`${Math.max(140, codeLineCount * 20 + 40)}px`}
+                language={MONACO_LANG[selectedLang]}
+                theme="vs-dark"
+                value={codeValue}
+                options={{
+                  readOnly: true,
+                  minimap: { enabled: false },
+                  scrollBeyondLastLine: false,
+                  fontSize: 13,
+                  fontFamily: 'JetBrains Mono, monospace',
+                  padding: { top: 16, bottom: 16 },
+                  lineNumbersMinChars: 3,
+                  overviewRulerLanes: 0,
+                  hideCursorInOverviewRuler: true,
+                  scrollbar: { vertical: 'hidden', horizontal: 'hidden' },
+                  domReadOnly: true,
+                  cursorStyle: 'line-thin',
+                }}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Editable Answer Editor */}
+        {hasTemplate && (
+          <div className="rounded-xl overflow-hidden mb-6" style={{ border: '1px solid rgba(74,222,128,0.15)' }}>
+            <div className="flex items-center justify-between px-4 py-2" style={{ background: 'rgba(0,0,0,0.35)', borderBottom: '1px solid rgba(74,222,128,0.1)' }}>
+              <span className="font-mono text-xs" style={{ color: '#4ade80' }}>Your Solution</span>
+              {!solved && (
+                <span className="text-[10px] uppercase tracking-widest font-bold" style={{ color: attemptsLeft <= 1 ? '#f87171' : '#6a7488' }}>
+                  {attemptsLeft} attempt{attemptsLeft !== 1 ? 's' : ''} left
+                </span>
+              )}
+            </div>
+            <div style={{ height: '300px', background: 'rgba(0,0,0,0.4)' }}>
+              <Editor
+                key={`answer-${selectedLang}-${problemId}`}
+                height="100%"
+                language={MONACO_LANG[selectedLang]}
+                theme="vs-dark"
+                value={answer}
+                onChange={(val) => { userEdited.current = true; setAnswer(val); }}
+                options={{
+                  readOnly: solved,
+                  minimap: { enabled: false },
+                  scrollBeyondLastLine: false,
+                  fontSize: 13,
+                  fontFamily: 'JetBrains Mono, monospace',
+                  padding: { top: 16, bottom: 16 },
+                  lineNumbersMinChars: 3,
+                  overviewRulerLanes: 0,
+                  hideCursorInOverviewRuler: true,
+                  scrollbar: { vertical: 'auto', horizontal: 'auto' },
+                }}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Verification Result */}
+        {result && (
+          <div
+            className="mb-6 px-4 py-3 rounded-lg text-sm leading-relaxed"
+            style={{
+              background: result.status === 'success' ? 'rgba(74,222,128,0.08)' : 'rgba(248,113,113,0.08)',
+              border: `1px solid ${result.status === 'success' ? 'rgba(74,222,128,0.2)' : 'rgba(248,113,113,0.2)'}`,
+              color: result.status === 'success' ? '#4ade80' : '#f87171',
+            }}
+          >
+            <span className="font-medium">
+              {result.status === 'success' ? '✓ VERIFIED' : '✗ REJECTED'}
+            </span>
+            <span style={{ color: result.status === 'success' ? '#86efac' : '#fca5a5' }}>
+              {' — '}{result.message}
+            </span>
+          </div>
+        )}
+
+        {/* Out of attempts warning */}
+        {!solved && attemptsLeft <= 0 && (
+          <div className="mb-6 px-4 py-3 rounded-lg text-sm flex items-center gap-2"
+            style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.2)', color: '#f87171' }}>
+            <AlertTriangle size={16} /> No attempts remaining for this problem.
+          </div>
+        )}
+
+        {/* Navigation + Submit */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-2 self-start sm:self-auto">
             {prev && (
               <button onClick={() => navigate(`/stage/${sid}/problem/${prev.id}`)}
                 className="flex items-center gap-1 px-3 py-2 rounded-lg text-sm transition-colors"
@@ -144,17 +604,38 @@ const ProblemView = () => {
             )}
           </div>
 
-          <button onClick={submit} disabled={compiling || solved}
-            className="flex items-center gap-2 text-sm font-medium px-6 py-2.5 rounded-lg transition-all duration-200"
-            style={{
-              background: solved ? 'rgba(74,222,128,0.08)' : 'rgba(74,222,128,0.1)',
-              border: `1px solid ${solved ? 'rgba(74,222,128,0.15)' : 'rgba(74,222,128,0.25)'}`,
-              color: '#4ade80',
-              cursor: solved || compiling ? 'default' : 'pointer',
-              opacity: solved ? 0.6 : 1,
-            }}>
-            {compiling ? 'Verifying...' : solved ? '✓ Repaired' : 'Submit'}
-          </button>
+          <div className="flex items-center gap-3">
+            {!solved && (problem.verification?.mode === 'judge0' || problem.verification?.mode === 'hybrid') && (
+              <button
+                onClick={async () => {
+                  await recordSubmission(sid, problemId, answer, 'solved', selectedLang);
+                  await solveProblem(sid, problemId, answer);
+                  setResult({ status: 'success', message: 'Manually verified by Dev Override.' });
+                }}
+                className="text-sm font-medium px-4 py-2.5 rounded-lg transition-colors"
+                style={{ border: '1px dashed rgba(59, 130, 246, 0.4)', color: '#60a5fa', background: 'transparent', cursor: 'pointer' }}
+              >
+                Force Correct (Dev)
+              </button>
+            )}
+
+            <button onClick={submit} disabled={!canSubmit}
+              className="flex items-center gap-2 text-sm font-medium px-6 py-2.5 rounded-lg transition-all duration-200"
+              style={{
+                background: solved ? 'rgba(74,222,128,0.08)' : 'rgba(74,222,128,0.1)',
+                border: `1px solid ${solved ? 'rgba(74,222,128,0.15)' : 'rgba(74,222,128,0.25)'}`,
+                color: '#4ade80',
+                cursor: canSubmit ? 'pointer' : 'default',
+                opacity: canSubmit ? 1 : 0.5,
+              }}>
+              {compiling ? (
+                <>
+                  <Loader2 size={14} className="animate-spin" />
+                  Verifying...
+                </>
+              ) : solved ? '✓ Solved' : `Submit (${attemptsLeft} left)`}
+            </button>
+          </div>
         </div>
       </div>
     </div>

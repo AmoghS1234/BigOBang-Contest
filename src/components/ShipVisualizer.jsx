@@ -2,67 +2,94 @@ import { useGame } from '../contexts/GameContext';
 import { useMemo } from 'react';
 import { STAGES } from '../data/problems';
 
-const PARTS = [
-  { key: 'NAV' }, { key: 'COM' }, { key: 'ENG' }, { key: 'SHD' },
-  { key: 'FUE' }, { key: 'CPU' }, { key: 'HUL' },
-];
-
 const ShipVisualizer = () => {
   const { levelProgress, totalSolved, totalProblems } = useGame();
   const pct = totalProblems > 0 ? Math.min((totalSolved / totalProblems) * 100, 100) : 0;
 
-  const online = useMemo(() => {
-    const s = new Set();
-    let idx = 0;
+  const systemsOnline = useMemo(() => {
+    let on = 0;
+    let total = 0;
     for (const stage of STAGES) {
-      stage.problems.forEach(prob => {
-        if (levelProgress[stage.id]?.solved.includes(prob.id)) s.add(idx);
-        idx++;
+      const vis = stage.problems.filter(p => !p.isHidden);
+      vis.forEach(prob => {
+        total++;
+        if (levelProgress[stage.id]?.solved.includes(prob.id)) on++;
       });
     }
-    return s;
+    return { on, total };
   }, [levelProgress]);
 
   const on = '#5aadff';
   const off = '#1e2438';
-  const onFill = 'rgba(90,173,255,0.08)';
+  const glow = pct === 100;
 
   return (
-    <div className="fixed bottom-5 right-5 z-30" style={{ width: '140px' }}>
-      <div className="flex justify-center mb-2">
-        <svg viewBox="0 0 80 140" width="80" height="130" fill="none">
-          {/* Nose */}
-          <path d="M 40 4 L 52 22 L 28 22 Z"
-            fill={online.has(0) ? onFill : 'none'} stroke={online.has(0) ? on : off} strokeWidth="0.8" />
-          {/* Hull */}
-          {[[26,24,28,14],[24,40,32,14],[22,56,36,14],[22,72,36,14],[24,88,32,14]].map(([x,y,w,h], i) => (
-            <rect key={i+1} x={x} y={y} width={w} height={h} rx="1"
-              fill={online.has(i+1) ? onFill : 'none'} stroke={online.has(i+1) ? on : off} strokeWidth="0.8" />
-          ))}
-          {/* Nozzle */}
-          <path d="M 28 104 L 26 120 L 32 126 L 40 128 L 48 126 L 54 120 L 52 104"
-            fill={online.has(6) ? onFill : 'none'} stroke={online.has(6) ? on : off} strokeWidth="0.8" />
-          {/* Fins */}
-          <path d="M 22 64 L 10 92 L 14 94 L 22 78" fill="none" stroke={online.has(3) ? on : off} strokeWidth="0.6" />
-          <path d="M 58 64 L 70 92 L 66 94 L 58 78" fill="none" stroke={online.has(3) ? on : off} strokeWidth="0.6" />
-          {/* Antenna */}
-          <line x1="40" y1="0" x2="40" y2="4" stroke={online.has(0) ? on : off} strokeWidth="0.5" />
-          {/* Flame */}
+    <div className="fixed bottom-4 right-4 z-30 hidden md:block" style={{ width: '120px' }}>
+      <div className="flex flex-col items-center p-3 rounded-2xl" style={{ background: 'rgba(10,14,24,0.85)', border: '1px solid rgba(90,173,255,0.1)', backdropFilter: 'blur(12px)' }}>
+        {/* Ship SVG */}
+        <svg viewBox="0 0 80 120" width="60" height="90" fill="none" className="mb-2">
+          {/* Glow effect when complete */}
+          {glow && (
+            <defs>
+              <filter id="shipGlow">
+                <feGaussianBlur stdDeviation="3" result="blur" />
+                <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+              </filter>
+            </defs>
+          )}
+          <g filter={glow ? 'url(#shipGlow)' : undefined}>
+            {/* Nose cone */}
+            <path d="M 40 6 Q 40 2 40 0 L 40 6 L 52 24 L 28 24 Z"
+              fill={pct > 0 ? 'rgba(90,173,255,0.06)' : 'none'} stroke={pct > 0 ? on : off} strokeWidth="1" strokeLinejoin="round" />
+            {/* Upper hull */}
+            <rect x="26" y="26" width="28" height="16" rx="2"
+              fill={systemsOnline.on >= 1 ? 'rgba(90,173,255,0.08)' : 'none'} stroke={systemsOnline.on >= 1 ? on : off} strokeWidth="1" />
+            {/* Mid hull */}
+            <rect x="24" y="44" width="32" height="16" rx="2"
+              fill={systemsOnline.on >= 3 ? 'rgba(90,173,255,0.08)' : 'none'} stroke={systemsOnline.on >= 3 ? on : off} strokeWidth="1" />
+            {/* Lower hull */}
+            <rect x="24" y="62" width="32" height="16" rx="2"
+              fill={systemsOnline.on >= 5 ? 'rgba(90,173,255,0.08)' : 'none'} stroke={systemsOnline.on >= 5 ? on : off} strokeWidth="1" />
+            {/* Engine block */}
+            <rect x="26" y="80" width="28" height="12" rx="2"
+              fill={systemsOnline.on >= 6 ? 'rgba(90,173,255,0.08)' : 'none'} stroke={systemsOnline.on >= 6 ? on : off} strokeWidth="1" />
+            {/* Nozzle */}
+            <path d="M 30 94 L 28 108 Q 40 114 52 108 L 50 94"
+              fill={pct === 100 ? 'rgba(90,173,255,0.1)' : 'none'} stroke={pct === 100 ? on : off} strokeWidth="1" strokeLinejoin="round" />
+            {/* Left fin */}
+            <path d="M 24 56 L 12 82 L 16 84 L 24 68" fill="none" stroke={systemsOnline.on >= 2 ? on : off} strokeWidth="0.8" />
+            {/* Right fin */}
+            <path d="M 56 56 L 68 82 L 64 84 L 56 68" fill="none" stroke={systemsOnline.on >= 4 ? on : off} strokeWidth="0.8" />
+            {/* Window */}
+            <circle cx="40" cy="34" r="3" fill="none" stroke={systemsOnline.on >= 1 ? on : off} strokeWidth="0.6" />
+            {systemsOnline.on >= 1 && <circle cx="40" cy="34" r="1.5" fill={on} opacity="0.4" />}
+            {/* Panel lines */}
+            <line x1="30" y1="52" x2="50" y2="52" stroke={systemsOnline.on >= 3 ? 'rgba(90,173,255,0.2)' : 'rgba(255,255,255,0.03)'} strokeWidth="0.5" />
+            <line x1="30" y1="70" x2="50" y2="70" stroke={systemsOnline.on >= 5 ? 'rgba(90,173,255,0.2)' : 'rgba(255,255,255,0.03)'} strokeWidth="0.5" />
+          </g>
+          {/* Thrust flame when 100% */}
           {pct === 100 && (
-            <ellipse cx="40" cy="132" rx="6" ry="4" fill="rgba(90,173,255,0.15)">
-              <animate attributeName="ry" values="3;6;3" dur="0.4s" repeatCount="indefinite" />
-            </ellipse>
+            <g>
+              <ellipse cx="40" cy="114" rx="8" ry="5" fill="rgba(90,173,255,0.15)">
+                <animate attributeName="ry" values="4;7;4" dur="0.5s" repeatCount="indefinite" />
+                <animate attributeName="opacity" values="0.3;0.6;0.3" dur="0.5s" repeatCount="indefinite" />
+              </ellipse>
+              <ellipse cx="40" cy="114" rx="4" ry="3" fill="rgba(255,255,255,0.1)">
+                <animate attributeName="ry" values="2;5;2" dur="0.4s" repeatCount="indefinite" />
+              </ellipse>
+            </g>
           )}
         </svg>
-      </div>
-      <div className="flex gap-[2px] mb-1.5 px-2">
-        {PARTS.map((_, i) => (
-          <div key={i} className="flex-1 h-[2px] rounded-full transition-all duration-500"
-            style={{ background: online.has(i) ? on : 'rgba(255,255,255,0.06)' }} />
-        ))}
-      </div>
-      <div className="text-center">
-        <span className="font-mono text-[10px]" style={{ color: '#6a7488' }}>{Math.round(pct)}%</span>
+
+        {/* Status text */}
+        <div className="text-center w-full">
+          <div className="font-mono text-xs font-bold mb-1" style={{ color: pct === 100 ? '#4ade80' : on }}>
+            {systemsOnline.on}/{systemsOnline.total}
+          </div>
+          <div className="font-mono text-[9px] uppercase tracking-widest" style={{ color: '#4a5468' }}>
+            {pct === 100 ? 'Launch Ready' : 'Systems'}
+          </div>
+        </div>
       </div>
     </div>
   );

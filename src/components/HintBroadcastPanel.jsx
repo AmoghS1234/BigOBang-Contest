@@ -3,8 +3,8 @@ import { ArrowLeft, Radio, Play, Square, Clock } from 'lucide-react';
 import { supabase } from '../services/supabaseClient';
 
 const HINT_PROBLEMS = [
-  { id: 'hint-1', name: 'Alien Encryptor', stage: 1, difficulty: 'Easy' },
-  { id: 'hint-2', name: 'Navigational Drift', stage: 2, difficulty: 'Medium' },
+  { id: 'hint-1', name: 'Shield Harmonics', stage: 1, difficulty: 'Easy' },
+  { id: 'hint-2', name: 'Gravimetric Cycles', stage: 2, difficulty: 'Medium' },
   { id: 'hint-3', name: 'Core Cascade', stage: 3, difficulty: 'Hard' }
 ];
 
@@ -43,8 +43,11 @@ const HintBroadcastPanel = ({ onClose }) => {
     let currentMsg = {};
     if (data?.global_message) { try { currentMsg = JSON.parse(data.global_message); } catch {} }
     
+    const hintObj = HINT_PROBLEMS.find(h => h.id === selectedHint);
+    
     currentMsg.type = 'HINT';
     currentMsg.id = selectedHint;
+    currentMsg.stage = hintObj.stage;
     currentMsg.expiresAt = expiresAt;
 
     await supabase.from('global_settings').update({ global_message: JSON.stringify(currentMsg) }).eq('id', 1);
@@ -66,7 +69,7 @@ const HintBroadcastPanel = ({ onClose }) => {
 
   return (
     <div className="flex-1 overflow-y-auto" style={{ background: 'rgba(0,0,0,0.3)' }}>
-      <div className="max-w-5xl mx-auto px-8 pt-12 pb-24">
+      <div className="max-w-7xl mx-auto px-8 pt-12 pb-24">
         
         <button onClick={onClose} className="flex items-center gap-2 mb-8 text-sm transition-colors hover:text-white" style={{ color: '#8a94a8' }}>
           <ArrowLeft size={16} /> Back to Dashboard

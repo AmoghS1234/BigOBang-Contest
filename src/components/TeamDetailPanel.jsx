@@ -31,7 +31,7 @@ const TeamDetailPanel = ({ team, onClose, onRefresh }) => {
 
   return (
     <div className="flex-1 overflow-y-auto" style={{ background: 'rgba(0,0,0,0.3)' }}>
-      <div className="max-w-5xl mx-auto px-8 pt-12 pb-24">
+      <div className="max-w-7xl mx-auto px-8 pt-12 pb-24">
         
         <button onClick={onClose} className="flex items-center gap-2 mb-8 text-sm transition-colors hover:text-white" style={{ color: '#8a94a8', cursor: 'pointer', background: 'none', border: 'none' }}>
           <ArrowLeft size={16} /> Back to Radar
@@ -74,7 +74,7 @@ const TeamDetailPanel = ({ team, onClose, onRefresh }) => {
                            <User size={18} style={{ color: '#5aadff' }} />
                            <div>
                               <p className="font-semibold text-sm" style={{ color: '#eef0f4' }}>{m.full_name || 'Anonymous'}</p>
-                              <p className="text-xs" style={{ color: '#8a94a8' }}>{m.email}</p>
+                              <p className="text-xs" style={{ color: '#8a94a8' }}>{m.usn}</p>
                            </div>
                        </div>
                    ))}

@@ -1,12 +1,12 @@
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, BookOpen, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, BookOpen, AlertTriangle, ShieldCheck, Lightbulb, Code2, Swords } from 'lucide-react';
 
 const ManualPage = () => {
   const navigate = useNavigate();
 
   return (
     <div className="flex-1 overflow-y-auto" style={{ background: 'rgba(0,0,0,0.3)' }}>
-      <div className="max-w-3xl mx-auto px-8 pt-12 pb-24">
+      <div className="w-[90%] max-w-[900px] mx-auto pt-12 pb-24">
         
         <button onClick={() => navigate(-1)} 
           className="flex items-center gap-1.5 text-sm mb-8 transition-colors"
@@ -24,23 +24,28 @@ const ManualPage = () => {
           </p>
         </div>
 
-        <div className="space-y-12">
+        <div className="space-y-10">
           
           {/* Section 1 */}
           <section>
-            <h2 className="text-xl font-semibold mb-4 flex items-center gap-2" style={{ color: '#eef0f4' }}>
+            <h2 className="text-lg font-semibold mb-4 flex items-center gap-2" style={{ color: '#eef0f4' }}>
                <div className="w-1 h-4 rounded-full" style={{ background: '#5aadff' }} />
                1. Diagnostic Protocols (Stage 1)
             </h2>
-            <div className="p-5 rounded-2xl" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
-              <p className="text-sm leading-relaxed mb-4" style={{ color: '#8a94a8' }}>
-                Before altering core systems, engineers must understand the runtime bounds of failing functions. You will be provided with raw algorithmic logic. 
-                Your task is to identify the inputs that trigger the absolute best-case and worst-case scenarios, and report their Big-O time complexity.
+            <div className="p-5 rounded-2xl space-y-4" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
+              <p className="text-sm leading-relaxed" style={{ color: '#8a94a8' }}>
+                Before altering core systems, engineers must understand the runtime bounds of failing functions. You will be provided with algorithmic logic and must identify the inputs that trigger best-case and worst-case scenarios.
               </p>
+              <div className="space-y-2 text-sm pl-2" style={{ color: '#a8b0c0' }}>
+                <p>• Provide specific arrays of integers that demonstrate each case.</p>
+                <p>• Select the Big-O <strong style={{ color: '#eef0f4' }}>time complexity</strong> for each case from a dropdown menu.</p>
+                <p>• Both the input arrays and complexity selections are verified server-side.</p>
+                <p>• You have <strong style={{ color: '#fbbf24' }}>3 submission attempts</strong> per problem.</p>
+              </div>
               <div className="p-3 rounded-lg flex items-start gap-3" style={{ background: 'rgba(90,173,255,0.05)', border: '1px solid rgba(90,173,255,0.1)' }}>
                 <ShieldCheck size={16} className="mt-0.5 shrink-0" style={{ color: '#5aadff' }} />
                 <p className="text-xs leading-relaxed" style={{ color: '#a8b0c0' }}>
-                  <strong style={{ color: '#eef0f4' }}>Requirement:</strong> 100% completion (2/2 tasks) is required to unlock Stage 2.
+                  <strong style={{ color: '#eef0f4' }}>Unlock Requirement:</strong> 100% completion (2/2 tasks) to unlock Stage 2.
                 </p>
               </div>
             </div>
@@ -48,39 +53,41 @@ const ManualPage = () => {
 
           {/* Section 2 */}
           <section>
-            <h2 className="text-xl font-semibold mb-4 flex items-center gap-2" style={{ color: '#eef0f4' }}>
+            <h2 className="text-lg font-semibold mb-4 flex items-center gap-2" style={{ color: '#eef0f4' }}>
                <div className="w-1 h-4 rounded-full" style={{ background: '#4ade80' }} />
                2. Core Reboot Sequences (Stage 2)
             </h2>
-            <div className="p-5 rounded-2xl" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
-              <p className="text-sm leading-relaxed mb-4" style={{ color: '#8a94a8' }}>
-                Total system failure requires rewriting sub-routines from scratch. You must write robust functions to handle inputs varying in size from a few elements to tens of thousands.
+            <div className="p-5 rounded-2xl space-y-4" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
+              <p className="text-sm leading-relaxed" style={{ color: '#8a94a8' }}>
+                Total system failure requires rewriting sub-routines from scratch. Write working solutions in <strong style={{ color: '#eef0f4' }}>Python, C++, C, or Java</strong>.
               </p>
-              <ul className="space-y-2 text-sm pl-2 mb-4" style={{ color: '#a8b0c0' }}>
-                <li>• Solutions are tested against a private suite of edge cases.</li>
-                <li>• Memory limits are strict. If your solution yields an OutOfMemory panic, it fails.</li>
-                <li>• At least 50% of systems must be restored to run debugging scans (Stage 3).</li>
-              </ul>
+              <div className="space-y-2 text-sm pl-2" style={{ color: '#a8b0c0' }}>
+                <p>• Solutions are tested against a private suite of edge cases on Judge0.</p>
+                <p>• <strong style={{ color: '#eef0f4' }}>Time limit:</strong> 5 seconds. <strong style={{ color: '#eef0f4' }}>Memory limit:</strong> 256 MB.</p>
+                <p>• At least <strong style={{ color: '#fbbf24' }}>50% completion</strong> to unlock Stage 3.</p>
+              </div>
             </div>
           </section>
 
           {/* Section 3 */}
           <section>
-            <h2 className="text-xl font-semibold mb-4 flex items-center gap-2" style={{ color: '#eef0f4' }}>
-               <div className="w-1 h-4 rounded-full" style={{ background: '#fbbf24' }} />
-               3. Sabotage Phase (Contingency)
+            <h2 className="text-lg font-semibold mb-4 flex items-center gap-2" style={{ color: '#eef0f4' }}>
+               <div className="w-1 h-4 rounded-full" style={{ background: '#f87171' }} />
+               3. Debugging Phase (Stage 3)
             </h2>
-            <div className="p-5 rounded-2xl" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
-              <p className="text-sm leading-relaxed mb-4" style={{ color: '#8a94a8' }}>
-                If multiple engineering teams are active during a crisis, Ground Control will initiate a cross-validation period. You will be provided with snippets of logic written by other teams for the Core Reboot sequences.
+            <div className="p-5 rounded-2xl space-y-4" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
+              <p className="text-sm leading-relaxed" style={{ color: '#8a94a8' }}>
+                You will be given <strong style={{ color: '#eef0f4' }}>buggy implementations</strong> of known algorithms. Your mission has three parts:
               </p>
-              <div className="p-4 rounded-xl mb-4" style={{ background: 'rgba(251,191,36,0.04)', border: '1px dashed rgba(251,191,36,0.2)' }}>
-                <div className="flex items-center gap-2 mb-2">
-                  <AlertTriangle size={14} style={{ color: '#fbbf24' }} />
-                  <span className="text-xs font-bold uppercase tracking-wider" style={{ color: '#fbbf24' }}>Objective</span>
-                </div>
-                <p className="text-sm leading-relaxed" style={{ color: '#a8b0c0' }}>
-                  Submit adversarial test cases (edge cases) designed to break other teams' code. If their code fails your test case (and your test case is valid), you gain bonus points.
+              <div className="space-y-2 text-sm pl-2" style={{ color: '#a8b0c0' }}>
+                <p><strong style={{ color: '#eef0f4' }}>1.</strong> Provide a test case (input) where the buggy code fails.</p>
+                <p><strong style={{ color: '#eef0f4' }}>2.</strong> Write a corrected version of the algorithm.</p>
+                <p><strong style={{ color: '#eef0f4' }}>3.</strong> Your corrected code is tested against hidden test cases via Judge0.</p>
+              </div>
+              <div className="p-3 rounded-lg flex items-start gap-3" style={{ background: 'rgba(248,113,113,0.05)', border: '1px solid rgba(248,113,113,0.1)' }}>
+                <Swords size={16} className="mt-0.5 shrink-0" style={{ color: '#f87171' }} />
+                <p className="text-xs leading-relaxed" style={{ color: '#a8b0c0' }}>
+                  <strong style={{ color: '#eef0f4' }}>Hybrid Verification:</strong> Both your test case inputs and your corrected code must pass for the problem to count as solved.
                 </p>
               </div>
             </div>
@@ -88,17 +95,44 @@ const ManualPage = () => {
 
           {/* Section 4 */}
           <section>
-            <h2 className="text-xl font-semibold mb-4 flex items-center gap-2" style={{ color: '#eef0f4' }}>
-               <div className="w-1 h-4 rounded-full" style={{ background: '#b8c0cc' }} />
+            <h2 className="text-lg font-semibold mb-4 flex items-center gap-2" style={{ color: '#eef0f4' }}>
+               <div className="w-1 h-4 rounded-full" style={{ background: '#fbbf24' }} />
                4. Tactical Reserves (Hints)
             </h2>
-            <div className="p-5 rounded-2xl" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
-              <p className="text-sm leading-relaxed mb-4" style={{ color: '#8a94a8' }}>
-                Ground Control may periodically transmit hint packages (Tactical Reserves) to teams. You can store a maximum of <strong>2</strong> hints at any given time.
+            <div className="p-5 rounded-2xl space-y-4" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
+              <p className="text-sm leading-relaxed" style={{ color: '#8a94a8' }}>
+                Ground Control may transmit tactical hint packages during the mission. Hints are a limited resource — use them wisely.
               </p>
-              <p className="text-sm leading-relaxed" style={{ color: '#a8b0c0' }}>
-                Hints can be consumed to reveal critical boundary conditions or algorithmic suggestions for any unsolved problem. Unused hints at the end of the mission convert into <span style={{ color: '#4ade80' }}>+50 bonus points</span>.
-              </p>
+              <div className="space-y-2 text-sm pl-2" style={{ color: '#a8b0c0' }}>
+                <p>• Maximum <strong style={{ color: '#eef0f4' }}>2 hints</strong> can be stored at any time.</p>
+                <p>• Hints are earned by solving <strong style={{ color: '#fbbf24' }}>timed broadcast challenges</strong> that appear in the sidebar.</p>
+                <p>• Using a hint on a problem <strong style={{ color: '#eef0f4' }}>permanently reveals</strong> a clue for that problem.</p>
+                <p>• Each hint can only be used once — it cannot be recovered.</p>
+                <p>• Unused hints at mission end convert to <span style={{ color: '#4ade80' }}>+50 bonus points each</span>.</p>
+              </div>
+              <div className="p-3 rounded-lg flex items-start gap-3" style={{ background: 'rgba(251,191,36,0.05)', border: '1px solid rgba(251,191,36,0.1)' }}>
+                <Lightbulb size={16} className="mt-0.5 shrink-0" style={{ color: '#fbbf24' }} />
+                <p className="text-xs leading-relaxed" style={{ color: '#a8b0c0' }}>
+                  <strong style={{ color: '#eef0f4' }}>Strategy:</strong> If your hints are full (2/2), solving a broadcast challenge gives <strong style={{ color: '#4ade80' }}>+50 points</strong> instead.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* Section 5 */}
+          <section>
+            <h2 className="text-lg font-semibold mb-4 flex items-center gap-2" style={{ color: '#eef0f4' }}>
+               <div className="w-1 h-4 rounded-full" style={{ background: '#b8c0cc' }} />
+               5. General Rules
+            </h2>
+            <div className="p-5 rounded-2xl space-y-4" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
+              <div className="space-y-2 text-sm pl-2" style={{ color: '#a8b0c0' }}>
+                <p>• All submissions are logged with timestamps — no takebacks.</p>
+                <p>• <strong style={{ color: '#fbbf24' }}>3 attempts maximum</strong> per problem. Manage them carefully.</p>
+                <p>• Code solutions support: <strong style={{ color: '#eef0f4' }}>Python, C++, C, and Java</strong>.</p>
+                <p>• Stages unlock progressively based on completion percentage.</p>
+                <p>• Speed bonus: faster teams earn more points.</p>
+              </div>
             </div>
           </section>
 

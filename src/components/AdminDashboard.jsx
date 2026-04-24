@@ -22,7 +22,7 @@ const AdminDashboard = () => {
 
   useEffect(() => {
     fetchTeams();
-    const interval = setInterval(fetchTeams, 5000);
+    const interval = setInterval(fetchTeams, 15000);
     fetchGlobalSettings();
     return () => clearInterval(interval);
   }, []);
@@ -114,7 +114,7 @@ const AdminDashboard = () => {
 
   return (
     <div className="flex-1 overflow-y-auto" style={{ background: 'rgba(0,0,0,0.3)' }}>
-      <div className="max-w-5xl mx-auto px-8 pt-12 pb-24">
+      <div className="max-w-7xl mx-auto px-8 pt-12 pb-24">
 
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
