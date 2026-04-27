@@ -17,7 +17,7 @@ const HintBroadcastPanel = ({ onClose }) => {
 
   const performAdminAction = async (action, payload = {}) => {
     try {
-      const res = await fetch(`${import.meta.env.VITE_BACKEND_URL || 'http://localhost:3001'}/api/admin/action`, {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}/api/admin/action`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password: session?.adminToken, action, payload })
