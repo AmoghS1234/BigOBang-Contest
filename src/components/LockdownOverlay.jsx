@@ -45,7 +45,7 @@ const LockdownOverlay = ({ type }) => {
           Initial Repairs Complete
         </h1>
         <p className="text-lg text-center max-w-2xl" style={{ color: '#8a94a8' }}>
-          The Odyssey's core systems have been stabilized. Stand by for the upcoming Sabotage Phase.
+          The Odyssey's core systems have been stabilized. Stand by for further operations.
         </p>
       </div>
     );

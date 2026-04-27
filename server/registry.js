@@ -9,11 +9,15 @@
  */
 
 const thermalGrid = require('./verifiers/thermalGrid');
-const cipherMesh = require('./verifiers/cipherMesh');
+const freqPartition = require('./verifiers/freqPartition');
+const stabilizeSystem = require('./verifiers/stabilizeSystem');
+const mergeEngine = require('./verifiers/mergeEngine');
 
 const VERIFIERS = {
   '1-1': thermalGrid,
-  '1-2': cipherMesh,
+  '1-2': freqPartition,
+  '1-3': stabilizeSystem,
+  '1-4': mergeEngine,
   // ─── Add future problems here ───────────────────────────
   // '2-1': require('./verifiers/oxygenRecycler'),
   // '2-2': require('./verifiers/shieldMatcher'),

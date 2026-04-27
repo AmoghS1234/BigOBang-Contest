@@ -24,7 +24,7 @@ const ShipVisualizer = () => {
   const glow = pct === 100;
 
   return (
-    <div className="fixed bottom-4 right-4 z-30 hidden md:block" style={{ width: '120px' }}>
+    <div className="fixed bottom-4 right-4 z-10 hidden md:block" style={{ width: '120px', pointerEvents: 'none' }}>
       <div className="flex flex-col items-center p-3 rounded-2xl" style={{ background: 'rgba(10,14,24,0.85)', border: '1px solid rgba(90,173,255,0.1)', backdropFilter: 'blur(12px)' }}>
         {/* Ship SVG */}
         <svg viewBox="0 0 80 120" width="60" height="90" fill="none" className="mb-2">

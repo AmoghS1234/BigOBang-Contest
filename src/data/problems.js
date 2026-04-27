@@ -10,7 +10,7 @@ export const STAGES = [
         id: '1-1',
         title: 'Thermal Grid Calibration',
         difficulty: 'easy',
-        hint: 'Consider what happens when the array is already sorted in descending order vs ascending order. Which one causes the inner while loop to execute more?',
+        hint: 'The inner `while` loop\'s exit condition depends on comparing consecutive elements. Think about which arrangement of values makes the condition `signatures[scan_idx] >= signatures[base_idx]` persist the longest vs. terminate the fastest.',
         story: "[URGENT] SCIENCE OFFICER VANCE: The primary thermal grid is overheating. Our cooling system scans the memory segmentation blocks to dissipate heat, but the monitoring loop is eating up all our CPU cycles. I need you to find the exact thermal signatures that are causing the loop to run perfectly, and the ones causing it to spiral into a worst-case scenario.",
         task: "Given the calibrate_thermal_grid subroutine, provide two arrays of exactly 5 integers and analyze the time & space complexity:\n\n• Best-Case Input: An array that causes the inner loop to skip execution as much as possible, resulting in absolute minimum cycles.\n\n• Worst-Case Input: An array that forces the inner loop to run to its absolute maximum limit.\n\nFor each case, select the Big-O time complexity and space complexity from the dropdowns.",
         code: {
@@ -66,7 +66,7 @@ void calibrate_thermal_grid(vector<int>& signatures) {
         difficulty: 'medium',
         hint: "Look at how reference_freq is chosen. It always picks the very first packet. What happens if the packets arrive perfectly sorted (ascending or descending)?",
         story: "[COMM LINK DEGRADED] FLIGHT ENGINEER RAMIREZ: We are trying to route distress signals through the ship's decentralized frequency network, but the alignment algorithm is hanging. It's using an isolation method that locks onto the very first frequency it reads in a sector. We need to know what specific packet arrival order is triggering a fatal bottleneck.",
-        task: "Given the align_comms_array algorithm, provide an array of exactly 5 unique integers (representing packet frequencies) that will force the algorithm into its absolute worst-case cycle time.\n\nFormat your answer as a comma-separated list like: 5, 4, 3, 2, 1",
+        task: "Given the align_comms_array algorithm, provide an array of exactly 5 unique integers (representing packet frequencies) that will force the algorithm into its absolute worst-case cycle time. Enter one frequency per input box below.",
         code: {
           python: `def align_comms_array(signals, start_node, end_node):
     if start_node < end_node:
@@ -148,6 +148,184 @@ void align_comms_array(vector<int>& signals, int start_node, int end_node) {
         },
       },
       {
+        id: '1-3',
+        title: 'Data Stabilization System',
+        difficulty: 'medium',
+        hint: "The inner `while` loop shifts elements right. Think about which arrangement of 5 unique values forces the maximum number of shifts per outer `for` iteration.",
+        story: "[SENSOR MALFUNCTION] FLIGHT ENGINEER RAMIREZ: The incoming telemetry data stream is occasionally corrupted. The data stabilization system uses a sequential shift algorithm to align the packets. However, under certain data patterns, the shifting mechanism requires maximum processing time. We need to identify the exact 5-packet sequence that causes the system to stall.",
+        task: "Given the `stabilize` algorithm, provide an array sequence of exactly 5 unique integers that forces the shifting loop into its absolute worst-case operation count.\n\nThen, determine the overall time and space complexity of the algorithm in this worst-case scenario.",
+        code: {
+          python: `def stabilize(data):
+    n = len(data)
+    for i in range(1, n):
+        key = data[i]
+        j = i - 1
+        while j >= 0 and data[j] > key:
+            data[j + 1] = data[j]
+            j -= 1
+        data[j + 1] = key`,
+          cpp: `#include <vector>
+using namespace std;
+
+void stabilize(vector<int>& data) {
+    int n = data.size();
+    for (int i = 1; i < n; i++) {
+        int key = data[i];
+        int j = i - 1;
+        while (j >= 0 && data[j] > key) {
+            data[j + 1] = data[j];
+            j--;
+        }
+        data[j + 1] = key;
+    }
+}`,
+          c: `#include <stdio.h>
+
+void stabilize(int* data, int n) {
+    for (int i = 1; i < n; i++) {
+        int key = data[i];
+        int j = i - 1;
+        while (j >= 0 && data[j] > key) {
+            data[j + 1] = data[j];
+            j--;
+        }
+        data[j + 1] = key;
+    }
+}`,
+          java: `public class Main {
+    public static void stabilize(int[] data) {
+        int n = data.length;
+        for (int i = 1; i < n; i++) {
+            int key = data[i];
+            int j = i - 1;
+            while (j >= 0 && data[j] > key) {
+                data[j + 1] = data[j];
+                j--;
+            }
+            data[j + 1] = key;
+        }
+    }
+}`
+        },
+        answerTemplate: null,
+        verification: {
+          mode: 'server',
+          fields: ['worst_case', 'worst_complexity', 'worst_space'],
+          submitKeys: { worst_case: 'worstCase', worst_complexity: 'worstComplexity', worst_space: 'worstSpace' },
+          fieldConfig: {
+            worst_case: { type: 'array', size: 5, label: 'Worst-Case Input', placeholder: 'Enter 5 integers separated by commas' },
+            worst_complexity: { type: 'select', label: 'Worst-Case Time Complexity', options: ['O(1)', 'O(log n)', 'O(√n)', 'O(n)', 'O(n log n)', 'O(n²)', 'O(n³)', 'O(2ⁿ)', 'O(n!)'] },
+            worst_space: { type: 'select', label: 'Worst-Case Space Complexity', options: ['O(1)', 'O(log n)', 'O(√n)', 'O(n)', 'O(n log n)', 'O(n²)', 'O(n³)', 'O(2ⁿ)', 'O(n!)'] },
+          },
+        },
+      },
+      {
+        id: '1-4',
+        title: 'Dual Signal Merge Engine',
+        difficulty: 'medium',
+        hint: "The main `while` loop exits when either pointer reaches the end of its array. What relationship between the ranges of values in A and B would cause one pointer to advance much faster than the other?",
+        story: "[SIGNAL DESYNC] SCIENCE OFFICER VANCE: The communications arrays are receiving two sorted signal streams simultaneously. The `mergeSignals` engine combines them. However, we're trying to figure out which exact signal pairs cause it to process the streams most efficiently (the best case), where the primary comparison loop terminates as early as possible.",
+        task: "Given the `mergeSignals` engine, provide two sorted arrays `A` and `B` of 3 integers each that result in the absolute best-case execution (minimum number of main loop comparisons).\n\nThen identify the overall time and space complexity of the entire merge operation (where n is the combined length of A and B).",
+        code: {
+          python: `def mergeSignals(A, B):
+    i = 0
+    j = 0
+    result = []
+    
+    while i < len(A) and j < len(B):
+        if A[i] < B[j]:
+            result.append(A[i])
+            i += 1
+        else:
+            result.append(B[j])
+            j += 1
+            
+    while i < len(A):
+        result.append(A[i])
+        i += 1
+        
+    while j < len(B):
+        result.append(B[j])
+        j += 1
+        
+    return result`,
+          cpp: `#include <vector>
+using namespace std;
+
+vector<int> mergeSignals(const vector<int>& A, const vector<int>& B) {
+    int i = 0, j = 0;
+    vector<int> result;
+    
+    while (i < A.size() && j < B.size()) {
+        if (A[i] < B[j]) {
+            result.push_back(A[i++]);
+        } else {
+            result.push_back(B[j++]);
+        }
+    }
+    
+    while (i < A.size()) result.push_back(A[i++]);
+    while (j < B.size()) result.push_back(B[j++]);
+    
+    return result;
+}`,
+          c: `#include <stdio.h>
+#include <stdlib.h>
+
+int* mergeSignals(int* A, int lenA, int* B, int lenB, int* returnSize) {
+    *returnSize = lenA + lenB;
+    int* result = (int*)malloc((*returnSize) * sizeof(int));
+    int i = 0, j = 0, k = 0;
+    
+    while (i < lenA && j < lenB) {
+        if (A[i] < B[j]) {
+            result[k++] = A[i++];
+        } else {
+            result[k++] = B[j++];
+        }
+    }
+    
+    while (i < lenA) result[k++] = A[i++];
+    while (j < lenB) result[k++] = B[j++];
+    
+    return result;
+}`,
+          java: `import java.util.*;
+
+public class Main {
+    public static List<Integer> mergeSignals(int[] A, int[] B) {
+        int i = 0, j = 0;
+        List<Integer> result = new ArrayList<>();
+        
+        while (i < A.length && j < B.length) {
+            if (A[i] < B[j]) {
+                result.add(A[i++]);
+            } else {
+                result.add(B[j++]);
+            }
+        }
+        
+        while (i < A.length) result.add(A[i++]);
+        while (j < B.length) result.add(B[j++]);
+        
+        return result;
+    }
+}`
+        },
+        answerTemplate: null,
+        verification: {
+          mode: 'server',
+          fields: ['array_a', 'array_b', 'complexity', 'space'],
+          submitKeys: { array_a: 'arrayA', array_b: 'arrayB', complexity: 'bestComplexity', space: 'bestSpace' },
+          fieldConfig: {
+            array_a: { type: 'array', size: 3, label: 'Sorted Array A', placeholder: 'Enter 3 integers' },
+            array_b: { type: 'array', size: 3, label: 'Sorted Array B', placeholder: 'Enter 3 integers' },
+            complexity: { type: 'select', label: 'Overall Time Complexity', options: ['O(1)', 'O(log n)', 'O(√n)', 'O(n)', 'O(n log n)', 'O(n²)', 'O(n³)', 'O(2ⁿ)', 'O(n!)'] },
+            space: { type: 'select', label: 'Overall Space Complexity', options: ['O(1)', 'O(log n)', 'O(√n)', 'O(n)', 'O(n log n)', 'O(n²)', 'O(n³)', 'O(2ⁿ)', 'O(n!)'] },
+          },
+        },
+      },
+      {
         id: 'hint-1',
         title: 'Shield Harmonics Calibration',
         difficulty: 'easy',
@@ -170,18 +348,8 @@ Output: [[1]]`,
           c: `#include <stdlib.h>\n\n/**\n * Return an array of arrays of size *returnSize.\n * The sizes of the arrays are returned as *returnColumnSizes array.\n * Note: Both returned array and *columnSizes array must be malloced, assume caller calls free().\n */\nint** generate_harmonics(int numRows, int* returnSize, int** returnColumnSizes) {\n    return NULL;\n}`,
           java: `import java.util.*;\n\npublic class Main {\n    public static List<List<Integer>> generateHarmonics(int numRows) {\n        return null;\n    }\n}`,
         },
-        judge0Wrapper: {
-          python: `\nimport sys\nif __name__ == "__main__":\n    n = int(sys.stdin.read().strip())\n    ans = generate_harmonics(n)\n    print(str(ans).replace(" ", ""))`,
-          cpp: `#include <iostream>\n#include <vector>\nusing namespace std;\n\n%%USER_CODE%%\n\nint main() {\n    int n; if(!(cin >> n)) return 0;\n    vector<vector<int>> ans = generate_harmonics(n);\n    cout << "[";\n    for(int i=0; i<ans.size(); i++){\n        cout << "[";\n        for(int j=0; j<ans[i].size(); j++){\n            cout << ans[i][j];\n            if(j < ans[i].size()-1) cout << ",";\n        }\n        cout << "]";\n        if(i < ans.size()-1) cout << ",";\n    }\n    cout << "]" << endl;\n    return 0;\n}`,
-          c: `#include <stdio.h>\n#include <stdlib.h>\n\n%%USER_CODE%%\n\nint main() {\n    int n; if(scanf("%d", &n) != 1) return 0;\n    int rs;\n    int* rcs = NULL;\n    int** ans = generate_harmonics(n, &rs, &rcs);\n    printf("[");\n    for(int i=0; i<rs; i++){\n        printf("[");\n        for(int j=0; j<rcs[i]; j++){\n            printf("%d", ans[i][j]);\n            if(j < rcs[i]-1) printf(",");\n        }\n        printf("]");\n        if(i < rs-1) printf(",");\n    }\n    printf("]\\n");\n    return 0;\n}`,
-          java: `import java.util.*;\n\npublic class Main {\n    %%USER_CODE%%\n\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if(!sc.hasNextInt()) return;\n        int n = sc.nextInt();\n        List<List<Integer>> ans = generateHarmonics(n);\n        System.out.print("[");\n        for(int i=0; i<ans.size(); i++){\n            System.out.print("[");\n            for(int j=0; j<ans.get(i).size(); j++){\n                System.out.print(ans.get(i).get(j));\n                if(j < ans.get(i).size()-1) System.out.print(",");\n            }\n            System.out.print("]");\n            if(i < ans.size()-1) System.out.print(",");\n        }\n        System.out.println("]");\n    }\n}`,
-        },
         verification: {
           mode: 'judge0',
-          testCases: [
-            { input: '5', expectedOutput: '[[1],[1,1],[1,2,1],[1,3,3,1],[1,4,6,4,1]]' },
-            { input: '1', expectedOutput: '[[1]]' },
-          ],
         },
       },
     ],
@@ -197,7 +365,7 @@ Output: [[1]]`,
         id: '2-1',
         title: 'Fuel Surge Stabilizer',
         difficulty: 'medium',
-        hint: 'Track the minimum pressure reading seen so far as you scan left to right. At each step, the maximum possible surge ending here is current_reading minus that minimum. Keep a running global maximum.',
+        hint: 'You don\'t need to check every possible pair. As you scan the readings from left to right, what single piece of information from previous readings is enough to determine the best surge ending at the current position?',
         story: '[FUEL SYSTEMS — CRITICAL] FLIGHT ENGINEER RAMIREZ: "The shuttle\'s fuel system logs pressure readings over time. We\'re seeing sudden surges that could rupture the internal pipelines. I need you to find the maximum pressure surge — the biggest jump where a higher reading comes AFTER a lower one."',
         task: `Analyze the fuel pressure log and determine the maximum surge.
 
@@ -229,56 +397,21 @@ Output: 5`,
     return 0;
 }`,
         },
-        judge0Wrapper: {
-          python: `
-import sys
-if __name__ == "__main__":
-    data = sys.stdin.read().split()
-    n = int(data[0])
-    readings = [int(x) for x in data[1:1+n]]
-    print(max_fuel_surge(n, readings))`,
-          cpp: `#include <iostream>
-#include <vector>
-using namespace std;
-
-%%USER_CODE%%
-
-int main() {
-    int n; cin >> n;
-    vector<long long> readings(n);
-    for (int i = 0; i < n; ++i) cin >> readings[i];
-    cout << max_fuel_surge(n, readings) << endl;
-    return 0;
-}`,
-          c: `#include <stdio.h>\n#include <stdlib.h>\n\n%%USER_CODE%%\n\nint main() {\n    int n; if(scanf("%d", &n) != 1) return 0;\n    long long* readings = (long long*)malloc(n * sizeof(long long));\n    for (int i = 0; i < n; ++i) scanf("%lld", &readings[i]);\n    printf("%lld\\n", max_fuel_surge(n, readings));\n    free(readings);\n    return 0;\n}`,
-          java: `import java.util.Scanner;
-
-public class Main {
-    %%USER_CODE%%
-
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt();
-        long[] readings = new long[n];
-        for (int i = 0; i < n; i++) readings[i] = sc.nextLong();
-        System.out.println(maxFuelSurge(n, readings));
-    }
-}`,
-        },
+        visibleTestCases: [
+          { input: '6\n7 1 5 3 6 4', expectedOutput: '5' },
+          { input: '5\n7 6 4 3 1', expectedOutput: '0' },
+          { input: '4\n1 2 3 4', expectedOutput: '3' },
+          { input: '4\n5 5 5 5', expectedOutput: '0' },
+        ],
         verification: {
           mode: 'judge0',
-          testCases: [
-            { input: '6\n7 1 5 3 6 4', expectedOutput: '5' },
-            { input: '5\n7 6 4 3 1', expectedOutput: '0' },
-            { input: '4\n1 2 3 4', expectedOutput: '3' },
-          ],
         },
       },
       {
         id: '2-2',
         title: 'Debris Shield Activation',
         difficulty: 'medium',
-        hint: 'This is a sliding window problem. Compute the sum of the first k elements, then slide the window: add the next element and remove the leftmost. Track the maximum sum across all windows.',
+        hint: 'Computing the sum of every possible window from scratch is too slow. Can you reuse the sum from the previous window to compute the next one efficiently?',
         story: '[SHIELD ARRAY — OFFLINE] SCIENCE OFFICER VANCE: "Our forward deflector shield can only be activated for exactly k consecutive time units. The sensor array is streaming debris density data: each time unit has a count of incoming debris. I need the optimal activation window — the k consecutive time units where we obliterate the maximum amount of debris."',
         task: `Find the optimal shield activation window to destroy maximum debris.
 
@@ -308,56 +441,21 @@ Output: 9`,
     return 0;
 }`,
         },
-        judge0Wrapper: {
-          python: `
-import sys
-if __name__ == "__main__":
-    data = sys.stdin.read().split()
-    n, k = int(data[0]), int(data[1])
-    debris = [int(x) for x in data[2:2+n]]
-    print(max_debris_destroyed(n, k, debris))`,
-          cpp: `#include <iostream>
-#include <vector>
-using namespace std;
-
-%%USER_CODE%%
-
-int main() {
-    int n, k; cin >> n >> k;
-    vector<long long> debris(n);
-    for (int i = 0; i < n; ++i) cin >> debris[i];
-    cout << max_debris_destroyed(n, k, debris) << endl;
-    return 0;
-}`,
-          c: `#include <stdio.h>\n#include <stdlib.h>\n\n%%USER_CODE%%\n\nint main() {\n    int n, k; if(scanf("%d %d", &n, &k) != 2) return 0;\n    long long* debris = (long long*)malloc(n * sizeof(long long));\n    for (int i = 0; i < n; ++i) scanf("%lld", &debris[i]);\n    printf("%lld\\n", max_debris_destroyed(n, k, debris));\n    free(debris);\n    return 0;\n}`,
-          java: `import java.util.Scanner;
-
-public class Main {
-    %%USER_CODE%%
-
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt(), k = sc.nextInt();
-        long[] debris = new long[n];
-        for (int i = 0; i < n; i++) debris[i] = sc.nextLong();
-        System.out.println(maxDebrisDestroyed(n, k, debris));
-    }
-}`,
-        },
+        visibleTestCases: [
+          { input: '7 3\n2 1 5 1 3 2 1', expectedOutput: '9' },
+          { input: '5 2\n1 4 2 10 1', expectedOutput: '12' },
+          { input: '3 1\n5 3 8', expectedOutput: '8' },
+          { input: '5 5\n1 2 3 4 5', expectedOutput: '15' },
+        ],
         verification: {
           mode: 'judge0',
-          testCases: [
-            { input: '7 3\n2 1 5 1 3 2 1', expectedOutput: '9' },
-            { input: '5 2\n1 4 2 10 1', expectedOutput: '12' },
-            { input: '3 1\n5 3 8', expectedOutput: '8' },
-          ],
         },
       },
       {
         id: '2-3',
         title: 'Interstellar Power Grid',
         difficulty: 'hard',
-        hint: "This is a Minimum Spanning Tree problem. Sort all links by cost and use Union-Find (Disjoint Set Union) to greedily add the cheapest link that connects two previously disconnected systems. If you can't connect all n systems, return -1.",
+        hint: "Think of this as a graph problem. You want to connect all nodes with minimum total weight. Which well-known greedy strategy selects edges efficiently while avoiding cycles?",
         story: '[POWER GRID — FRAGMENTED] SCIENCE OFFICER VANCE: "This is the big one. The shuttle\'s systems are connected through energy links, but the grid took heavy damage. Each link has a repair cost. Calculate the absolute minimum total repair cost to reconnect ALL systems. If it\'s physically impossible, report it immediately."',
         task: `Determine the minimum total cost to connect all systems.
 
@@ -387,61 +485,14 @@ Output: 6`,
     return -1;
 }`,
         },
-        judge0Wrapper: {
-          python: `
-import sys
-if __name__ == "__main__":
-    data = sys.stdin.read().split()
-    n, m = int(data[0]), int(data[1])
-    links = []
-    idx = 2
-    for _ in range(m):
-        links.append((int(data[idx]), int(data[idx+1]), int(data[idx+2])))
-        idx += 3
-    print(min_repair_cost(n, m, links))`,
-          cpp: `#include <iostream>
-#include <vector>
-#include <tuple>
-using namespace std;
-
-%%USER_CODE%%
-
-int main() {
-    int n, m; cin >> n >> m;
-    vector<tuple<int,int,long long>> links;
-    for (int i = 0; i < m; ++i) {
-        int u, v; long long w; cin >> u >> v >> w;
-        links.push_back({u, v, w});
-    }
-    cout << min_repair_cost(n, m, links) << endl;
-    return 0;
-}`,
-          c: `#include <stdio.h>\n#include <stdlib.h>\n\n%%USER_CODE%%\n\nint main() {\n    int n, m; if(scanf("%d %d", &n, &m) != 2) return 0;\n    int (*links)[3] = malloc(m * sizeof(*links));\n    for (int i = 0; i < m; i++) {\n        scanf("%d %d %d", &links[i][0], &links[i][1], &links[i][2]);\n    }\n    printf("%lld\\n", min_repair_cost(n, m, links));\n    free(links);\n    return 0;\n}`,
-          java: `import java.util.*;
-
-public class Main {
-    %%USER_CODE%%
-
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt(), m = sc.nextInt();
-        int[][] links = new int[m][3];
-        for (int i = 0; i < m; i++) {
-            links[i][0] = sc.nextInt();
-            links[i][1] = sc.nextInt();
-            links[i][2] = sc.nextInt();
-        }
-        System.out.println(minRepairCost(n, m, links));
-    }
-}`,
-        },
+        visibleTestCases: [
+          { input: '4 5\n1 2 3\n2 3 2\n3 4 4\n4 1 1\n1 3 5', expectedOutput: '6' },
+          { input: '3 1\n1 2 5', expectedOutput: '-1' },
+          { input: '2 1\n1 2 10', expectedOutput: '10' },
+          { input: '1 0', expectedOutput: '0' },
+        ],
         verification: {
           mode: 'judge0',
-          testCases: [
-            { input: '4 5\n1 2 3\n2 3 2\n3 4 4\n4 1 1\n1 3 5', expectedOutput: '6' },
-            { input: '3 1\n1 2 5', expectedOutput: '-1' },
-            { input: '2 1\n1 2 10', expectedOutput: '10' },
-          ],
         },
       },
       {
@@ -470,23 +521,12 @@ Output: false`,
         code: null,
         answerTemplate: {
           python: `def is_happy(n):\n    pass`,
-          cpp: `#include <stdbool.h>\n\nbool is_happy(int n) {\n    return false;\n}`,
+          cpp: `bool is_happy(int n) {\n    return false;\n}`,
           c: `#include <stdbool.h>\n\nbool is_happy(int n) {\n    return false;\n}`,
           java: `public class Main {\n    public static boolean isHappy(int n) {\n        return false;\n    }\n}`,
         },
-        judge0Wrapper: {
-          python: `\nimport sys\nif __name__ == "__main__":\n    n = int(sys.stdin.read().strip())\n    ans = is_happy(n)\n    print("true" if ans else "false")`,
-          cpp: `#include <iostream>\nusing namespace std;\n\n%%USER_CODE%%\n\nint main() {\n    int n; if(!(cin >> n)) return 0;\n    cout << (is_happy(n) ? "true" : "false") << endl;\n    return 0;\n}`,
-          c: `#include <stdio.h>\n#include <stdbool.h>\n\n%%USER_CODE%%\n\nint main() {\n    int n; if(scanf("%d", &n) != 1) return 0;\n    printf(is_happy(n) ? "true\\n" : "false\\n");\n    return 0;\n}`,
-          java: `import java.util.*;\n\npublic class Main {\n    %%USER_CODE%%\n\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if(!sc.hasNextInt()) return;\n        int n = sc.nextInt();\n        System.out.println(isHappy(n) ? "true" : "false");\n    }\n}`,
-        },
         verification: {
           mode: 'judge0',
-          testCases: [
-            { input: '19', expectedOutput: 'true' },
-            { input: '2', expectedOutput: 'false' },
-            { input: '7', expectedOutput: 'true' },
-          ],
         },
       },
     ],
@@ -517,10 +557,8 @@ Instead of selecting items purely by value, the algorithm prioritizes items base
 **Mission Context**
 The shuttle must load critical cargo before initiating emergency warp. Each cargo unit contributes to mission success but occupies limited storage capacity. An automated system uses the Fractional Knapsack approach to maximize the total value of selected cargo. However, engineers have observed that the system does not always choose the optimal set of cargo.
 
-Your Tasks:
-1. Provide a test case where the algorithm fails
-2. Explain why the algorithm produces an incorrect result
-3. Modify the algorithm to ensure correctness`,
+Your Task:
+Modify the algorithm below to ensure correctness.`,
         code: {
           python: `def maximize_cargo(weights, values, n, capacity):
     items = list(zip(values, weights))
@@ -584,70 +622,23 @@ public class Main {
     return 0.0;
 }`,
         },
-        judge0Wrapper: {
-          python: `
-import sys
-if __name__ == "__main__":
-    data = sys.stdin.read().split()
-    n, cap = int(data[0]), float(data[1])
-    w = [float(x) for x in data[2:2+n]]
-    v = [float(x) for x in data[2+n:2+n+n]]
-    res = maximize_cargo(w, v, n, cap)
-    if isinstance(res, float) and res.is_integer():
-        print(int(res))
-    else:
-        print(f"{res:.2f}")`,
-          cpp: `#include <iostream>
-#include <vector>
-#include <algorithm>
-#include <cstdio>
-using namespace std;
-
-%%USER_CODE%%
-
-int main() {
-    int n; double cap;
-    cin >> n >> cap;
-    vector<double> w(n), v(n);
-    for (int i = 0; i < n; i++) cin >> w[i];
-    for (int i = 0; i < n; i++) cin >> v[i];
-    double res = maximize_cargo(w, v, n, cap);
-    if (res == (int)res) cout << (int)res << endl;
-    else printf("%.2f\\n", res);
-    return 0;
-}`,
-          c: `#include <stdio.h>\n#include <stdlib.h>\n\n%%USER_CODE%%\n\nint main() {\n    int n; double cap;\n    if(scanf("%d %lf", &n, &cap) != 2) return 0;\n    double* w = (double*)malloc(n * sizeof(double));\n    double* v = (double*)malloc(n * sizeof(double));\n    for (int i = 0; i < n; i++) scanf("%lf", &w[i]);\n    for (int i = 0; i < n; i++) scanf("%lf", &v[i]);\n    double res = maximize_cargo(w, v, n, cap);\n    if (res == (int)res) printf("%d\\n", (int)res);\n    else printf("%.2f\\n", res);\n    free(w); free(v);\n    return 0;\n}`,
-          java: `import java.util.*;
-
-public class Main {
-    %%USER_CODE%%
-
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt(); double cap = sc.nextDouble();
-        double[] w = new double[n], v = new double[n];
-        for (int i = 0; i < n; i++) w[i] = sc.nextDouble();
-        for (int i = 0; i < n; i++) v[i] = sc.nextDouble();
-        double res = maximizeCargo(w, v, n, cap);
-        if (res == (int)res) System.out.println((int)res);
-        else System.out.printf("%.2f%n", res);
-    }
-}`,
+        visibleTestCases: [
+          { input: '3 50\n10 20 30\n60 100 120', expectedOutput: '240' },
+          { input: '2 50\n10 20\n60 100', expectedOutput: '160' },
+          { input: '3 10\n20 30 10\n100 120 60', expectedOutput: '60' },
+          { input: '1 100\n50\n200', expectedOutput: '200' },
+        ],
+        debugVerification: {
+          fields: ['capacity', 'weights', 'values'],
+          submitKeys: { capacity: 'capacity', weights: 'weights', values: 'values' },
+          fieldConfig: {
+            capacity: { type: 'text', label: 'Knapsack Capacity', placeholder: 'e.g. 50' },
+            weights: { type: 'array', size: 3, label: 'Item Weights', placeholder: 'Weight' },
+            values: { type: 'array', size: 3, label: 'Item Values', placeholder: 'Value' },
+          },
         },
         verification: {
-          mode: 'hybrid',
-          fields: ['weights', 'values', 'capacity'],
-          submitKeys: { weights: 'weights', values: 'values', capacity: 'capacity' },
-          fieldConfig: {
-            weights: { type: 'text', label: 'Item Weights', placeholder: 'e.g. 10, 20, 30' },
-            values: { type: 'text', label: 'Item Values', placeholder: 'e.g. 60, 100, 120' },
-            capacity: { type: 'text', label: 'Knapsack Capacity', placeholder: 'e.g. 50' },
-          },
-          testCases: [
-            { input: '3 50\n10 20 30\n60 100 120', expectedOutput: '240' },
-            { input: '2 50\n10 20\n60 100', expectedOutput: '160' },
-            { input: '3 10\n20 30 10\n100 120 60', expectedOutput: '60' },
-          ],
+          mode: 'judge0',
         },
       },
       {
@@ -666,10 +657,8 @@ It maintains a distance array and repeatedly selects the node with the smallest 
 The shuttle navigation system relies on Dijkstra's Algorithm to compute optimal routes between waypoints, minimizing travel cost and avoiding hazards.
 During testing, engineers observed that the system sometimes produces incorrect shortest path values in certain configurations.
 
-Your Tasks:
-1. Provide a graph where the algorithm fails
-2. Explain why the algorithm produces incorrect results
-3. Modify the algorithm to ensure correctness`,
+Your Task:
+Modify the algorithm below to ensure correctness.`,
         code: {
           python: `def shortest_path(graph, source):
     import heapq
@@ -759,111 +748,25 @@ public class Main {
     return new HashMap<>();
 }`,
         },
-        judge0Wrapper: {
-          python: `
-import sys
-from collections import defaultdict
-if __name__ == "__main__":
-    data = sys.stdin.read().split()
-    n, m, src = int(data[0]), int(data[1]), int(data[2])
-    graph = defaultdict(list)
-    for i in range(1, n+1): graph[i] = []
-    idx = 3
-    for _ in range(m):
-        u, v, w = int(data[idx]), int(data[idx+1]), int(data[idx+2])
-        graph[u].append((v, w))
-        idx += 3
-    res = shortest_path(graph, src)
-    out = []
-    for i in range(1, n+1):
-        val = res.get(i, float('inf'))
-        out.append("-1" if val == float('inf') else str(val))
-    print(" ".join(out))`,
-          cpp: `#include <iostream>
-#include <vector>
-#include <queue>
-#include <map>
-using namespace std;
-typedef pair<int,int> pii;
-
-%%USER_CODE%%
-
-int main() {
-    int n, m, src; cin >> n >> m >> src;
-    map<int, vector<pii>> graph;
-    for (int i = 1; i <= n; i++) graph[i] = vector<pii>();
-    for (int i = 0; i < m; i++) {
-        int u, v, w; cin >> u >> v >> w;
-        graph[u].push_back({v, w});
-    }
-    auto res = shortest_path(graph, src);
-    for (int i = 1; i <= n; i++) {
-        int val = res.count(i) ? res[i] : (int)1e9;
-        cout << (val >= (int)1e9 ? -1 : val) << (i == n ? "" : " ");
-    }
-    cout << endl;
-    return 0;
-}`,
-          c: `#include <stdio.h>
-#include <stdlib.h>
-
-%%USER_CODE%%
-
-int main() {
-    int n, m, src;
-    if (scanf("%d %d %d", &n, &m, &src) != 3) return 0;
-    int edges[m][3];
-    for(int i=0; i<m; i++) {
-        scanf("%d %d %d", &edges[i][0], &edges[i][1], &edges[i][2]);
-    }
-    int* dist = (int*)malloc((n+1) * sizeof(int));
-    shortest_path(n, m, edges, src, dist);
-    for(int i=1; i<=n; i++) {
-        int val = dist[i];
-        if (val == 1000000000) val = -1;
-        printf("%d%s", val, (i==n) ? "" : " ");
-    }
-    printf("\\n");
-    free(dist);
-    return 0;
-}`,
-          java: `import java.util.*;
-
-public class Main {
-    static class Edge { int node, weight; Edge(int n, int w) { node=n; weight=w; } }
-
-    %%USER_CODE%%
-
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        int n = sc.nextInt(), m = sc.nextInt(), src = sc.nextInt();
-        Map<Integer, List<Edge>> graph = new HashMap<>();
-        for (int i = 1; i <= n; i++) graph.put(i, new ArrayList<>());
-        for (int i = 0; i < m; i++) {
-            int u = sc.nextInt(), v = sc.nextInt(), w = sc.nextInt();
-            graph.get(u).add(new Edge(v, w));
-        }
-        Map<Integer,Integer> res = shortestPath(graph, src);
-        for (int i = 1; i <= n; i++) {
-            int val = res.containsKey(i) ? res.get(i) : Integer.MAX_VALUE;
-            System.out.print((val == Integer.MAX_VALUE ? -1 : val) + (i == n ? "" : " "));
-        }
-        System.out.println();
-    }
-}`,
+        visibleTestCases: [
+          { input: '5 6 1\n1 2 2\n1 3 4\n2 3 1\n2 4 7\n3 5 3\n5 4 2', expectedOutput: '0 2 3 8 6' },
+          { input: '4 4 1\n1 2 5\n2 3 5\n1 3 2\n3 4 1', expectedOutput: '0 5 2 3' },
+          { input: '3 2 1\n1 2 3\n1 3 1', expectedOutput: '0 3 1' },
+          { input: '2 1 1\n1 2 10', expectedOutput: '0 10' },
+        ],
+        debugVerification: {
+          fields: ['n_nodes', 'source', 'edge_from', 'edge_to', 'edge_weight'],
+          submitKeys: { n_nodes: 'n_nodes', source: 'source', edge_from: 'edge_from', edge_to: 'edge_to', edge_weight: 'edge_weight' },
+          fieldConfig: {
+            n_nodes: { type: 'text', label: 'Number of Nodes', placeholder: 'e.g. 4' },
+            source: { type: 'text', label: 'Source Node', placeholder: 'e.g. 1' },
+            edge_from: { type: 'array', size: 4, label: 'Edge From Nodes', placeholder: 'From' },
+            edge_to: { type: 'array', size: 4, label: 'Edge To Nodes', placeholder: 'To' },
+            edge_weight: { type: 'array', size: 4, label: 'Edge Weights', placeholder: 'W' },
+          },
         },
         verification: {
-          mode: 'hybrid',
-          fields: ['edges', 'source'],
-          submitKeys: { edges: 'edges', source: 'source' },
-          fieldConfig: {
-            edges: { type: 'text', label: 'Graph Edges', placeholder: 'e.g. 1 2 5, 1 3 2  (format: u v weight)' },
-            source: { type: 'text', label: 'Source Node', placeholder: 'e.g. 1' },
-          },
-          testCases: [
-            { input: '5 6 1\n1 2 2\n1 3 4\n2 3 1\n2 4 7\n3 5 3\n5 4 2', expectedOutput: '0 2 3 8 6' },
-            { input: '4 4 1\n1 2 5\n2 3 5\n1 3 2\n3 4 1', expectedOutput: '0 5 2 3' },
-          ],
+          mode: 'judge0',
         },
       },
     ],

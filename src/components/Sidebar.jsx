@@ -87,7 +87,7 @@ const Sidebar = () => {
 
         {!collapsed && (
           <div className="mt-5 mb-2 px-1 transition-opacity duration-200 whitespace-nowrap">
-            <span className="text-[10px] font-medium uppercase tracking-[0.15em]" style={{ color: '#5a6478' }}>Stages</span>
+            <span className="text-[10px] font-medium uppercase tracking-[0.15em]" style={{ color: '#6a7488' }}>Stages</span>
           </div>
         )}
 
@@ -135,7 +135,7 @@ const Sidebar = () => {
         {/* Hints */}
         {!collapsed && (
           <div className="mt-6 mb-2 px-1 whitespace-nowrap transition-opacity">
-            <span className="text-[10px] font-medium uppercase tracking-[0.15em]" style={{ color: '#5a6478' }}>Hints</span>
+            <span className="text-[10px] font-medium uppercase tracking-[0.15em]" style={{ color: '#6a7488' }}>Hints</span>
           </div>
         )}
         <div className={`flex items-center gap-2 ${collapsed ? 'mt-6 flex-col px-0' : 'px-2'}`}>

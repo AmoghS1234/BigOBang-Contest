@@ -13,18 +13,11 @@ import AdminDashboard from './components/AdminDashboard';
 import AdminLogin from './components/AdminLogin';
 import Login from './components/Login';
 import LockdownOverlay from './components/LockdownOverlay';
-import SabotageDashboard from './components/SabotageDashboard';
+
 import PreLaunchPage from './components/PreLaunchPage';
 import AccountWidget from './components/AccountWidget';
 import { useGame } from './contexts/GameContext';
 
-const Honeypot = () => (
-  <div className="flex-1 flex flex-col items-center justify-center text-center p-8 z-10 relative">
-    <h1 className="text-6xl mb-4">👾</h1>
-    <h1 className="text-3xl font-bold mb-2" style={{ color: '#f87171' }}>Access Denied</h1>
-    <p className="text-lg" style={{ color: '#a8b0c0' }}>Nice try...</p>
-  </div>
-);
 
 const ProtectedContest = () => {
     const { session, userProfile, userRole, loading } = useAuth();
@@ -41,10 +34,10 @@ const ProtectedContest = () => {
           <SpaceBackground />
           <Sidebar />
           <div className="flex-1 flex flex-col overflow-hidden relative" style={{ zIndex: 1 }}>
-            {globalPhase === 'sabotage' ? (
-                <Routes>
-                  <Route path="/*" element={<SabotageDashboard />} />
-                </Routes>
+            {globalPhase === 'lockdown' ? (
+              <Routes>
+                <Route path="/*" element={<LockdownOverlay />} />
+              </Routes>
             ) : (
                 <Routes>
                   <Route path="/" element={<HomePage />} />

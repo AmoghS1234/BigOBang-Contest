@@ -53,7 +53,7 @@ function countIterations(signatures) {
  * @returns {{ success: boolean, message: string }}
  */
 function verify(submission) {
-  const { bestCase, worstCase } = submission;
+  const { bestCase, worstCase, bestComplexity, worstComplexity, bestSpace, worstSpace } = submission;
 
   // --- Validate bestCase ---
   if (!Array.isArray(bestCase) || bestCase.length !== N) {
@@ -91,9 +91,31 @@ function verify(submission) {
     };
   }
 
+  // --- Verify Complexities ---
+  if (bestComplexity !== 'O(n)') {
+    return {
+      success: false,
+      message: 'Incorrect Best-Case Time Complexity. Look closely at how many times the inner while loop executes when the array causes it to exit immediately.',
+    };
+  }
+  
+  if (worstComplexity !== 'O(n²)') {
+    return {
+      success: false,
+      message: 'Incorrect Worst-Case Time Complexity. Think about the total number of operations across all iterations of both loops.',
+    };
+  }
+
+  if (bestSpace !== 'O(1)' || worstSpace !== 'O(1)') {
+    return {
+      success: false,
+      message: 'Incorrect Space Complexity. Consider how much EXTRA memory the algorithm allocates regardless of the input array size.',
+    };
+  }
+
   return {
     success: true,
-    message: 'Thermal grid calibrated. Both signature arrays are verified. Cooling system stabilized.',
+    message: 'Thermal grid calibrated. Both signature arrays and complexities are verified. Cooling system stabilized.',
   };
 }
 
@@ -106,6 +128,10 @@ function verify(submission) {
 const schema = {
   bestCase:  { type: 'array', length: N, elementType: 'number' },
   worstCase: { type: 'array', length: N, elementType: 'number' },
+  bestComplexity: { type: 'string' },
+  worstComplexity: { type: 'string' },
+  bestSpace: { type: 'string' },
+  worstSpace: { type: 'string' },
 };
 
 module.exports = { verify, schema, countIterations, BEST_CASE_TARGET, WORST_CASE_TARGET };

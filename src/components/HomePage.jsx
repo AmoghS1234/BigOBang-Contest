@@ -115,10 +115,10 @@ const HomePage = () => {
               How it works
             </h4>
             <ul className="space-y-3 text-sm" style={{ color: '#8a94a8' }}>
-              <li className="flex gap-2"><div style={{ color: '#3a4458' }}>—</div>Solve repair tasks to bring systems back online</li>
-              <li className="flex gap-2"><div style={{ color: '#3a4458' }}>—</div>Complete 50% of a stage to unlock the next</li>
-              <li className="flex gap-2"><div style={{ color: '#3a4458' }}>—</div>Hints may be granted mid-contest (max 2)</li>
-              <li className="flex gap-2"><div style={{ color: '#3a4458' }}>—</div>Unused hints earn +50 bonus points each</li>
+              <li className="flex gap-2"><div style={{ color: '#4a5568' }}>—</div>Solve repair tasks to bring systems back online</li>
+              <li className="flex gap-2"><div style={{ color: '#4a5568' }}>—</div>Complete 50% of a stage to unlock the next</li>
+              <li className="flex gap-2"><div style={{ color: '#4a5568' }}>—</div>Hints may be granted mid-contest (max 2)</li>
+              <li className="flex gap-2"><div style={{ color: '#4a5568' }}>—</div>Unused hints earn +50 bonus points each</li>
             </ul>
           </div>
           <div className="p-6 rounded-2xl" style={{ background: 'rgba(255,255,255,0.01)' }}>
@@ -127,10 +127,10 @@ const HomePage = () => {
                Scoring Phase
             </h4>
             <ul className="space-y-3 text-sm" style={{ color: '#8a94a8' }}>
-              <li className="flex gap-2"><div style={{ color: '#3a4458' }}>—</div>Points awarded per repaired system</li>
-              <li className="flex gap-2"><div style={{ color: '#3a4458' }}>—</div>Speed bonus for faster completion</li>
-              <li className="flex gap-2"><div style={{ color: '#3a4458' }}>—</div>Sabotage phase for bonus points</li>
-              <li className="flex gap-2"><div style={{ color: '#3a4458' }}>—</div>100% repair = mission complete bonus</li>
+              <li className="flex gap-2"><div style={{ color: '#4a5568' }}>—</div>Points awarded per repaired system</li>
+              <li className="flex gap-2"><div style={{ color: '#4a5568' }}>—</div>Speed bonus for faster completion</li>
+
+              <li className="flex gap-2"><div style={{ color: '#4a5568' }}>—</div>100% repair = mission complete bonus</li>
             </ul>
           </div>
         </div>

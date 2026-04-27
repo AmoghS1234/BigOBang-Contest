@@ -1,20 +1,16 @@
 /**
  * Odyssey Verification Server
  * 
- * Standalone Node.js/Express backend that mathematically verifies
- * contest submissions without any external compiler or API.
+ * Standalone Node.js/Express backend that:
+ *   1. Mathematically verifies Stage 1 analytic submissions
+ *   2. Executes Stage 2/3 code via a local Judge0 instance (localhost:2358)
  * 
  * Safety Protocols:
  *   1. Payload sizing   — 50KB hard cap
  *   2. Shape validation  — auto-driven by each verifier's `schema` export
- *   3. Rate limiting     — 1 request per 3 seconds per IP
- *   4. Concurrency cap   — max 5 simultaneous verification tasks
- *   5. Hard timeout      — 2000ms kill switch per task
- * 
- * Adding a new problem:
- *   1. Create a file in ./verifiers/ exporting { verify, schema }
- *   2. Register it in ./registry.js
- *   That's it — no changes needed here.
+ *   3. Rate limiting     — 30 requests per minute per IP
+ *   4. Concurrency cap   — max 6 simultaneous execution tasks, max 500 queued
+ *   5. Circuit Breaker   — trips on 5 consecutive Judge0 failures
  */
 
 const express = require('express');
@@ -22,21 +18,19 @@ const cors = require('cors');
 const rateLimit = require('express-rate-limit');
 const { ConcurrencyQueue } = require('./queue');
 const { VERIFIERS } = require('./registry');
+const { TEST_CASES } = require('./testCaseRegistry');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
+const JUDGE0_URL = process.env.JUDGE0_URL || 'http://localhost:2358';
 
 // ─── Safety Protocol 1: Strict Payload Sizing ───────────────────────
-// Reject any body larger than 50KB to prevent RAM exhaustion
 app.use(express.json({ limit: '50kb' }));
 
 // ─── CORS ────────────────────────────────────────────────────────────
-// Allow the Vite dev server and common local origins.
-// For production on Render, add your deployed frontend URL here or
-// set the CORS_ORIGIN environment variable.
 const allowedOrigins = process.env.CORS_ORIGIN
   ? process.env.CORS_ORIGIN.split(',')
-  : ['http://localhost:5173', 'http://localhost:4173', 'http://127.0.0.1:5173'];
+  : ['http://localhost:5173', 'http://localhost:4173', 'http://localhost:5180', 'http://127.0.0.1:5173'];
 
 app.use(cors({
   origin: allowedOrigins,
@@ -45,31 +39,78 @@ app.use(cors({
 }));
 
 // ─── Safety Protocol 4: Rate Limiting (Anti-Spam) ────────────────────
-const limiter = rateLimit({
-  windowMs: 3000,       // 3-second window
-  max: 1,               // 1 request per window per IP
+const verifyLimiter = rateLimit({
+  windowMs: 3000,
+  max: 1,
   standardHeaders: true,
   legacyHeaders: false,
-  // Trust the first proxy (Render, Nginx, etc.)
-  // so req.ip reflects the real client, not the proxy
   validate: { trustProxy: false },
   message: {
     status: 'error',
-    message: 'Transmission cooldown active. Wait 3 seconds between submissions.',
+    message: 'Transmission cooldown active. Wait 3 seconds between analytic submissions.',
+  },
+});
+
+const executeLimiter = rateLimit({
+  windowMs: 60000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  validate: { trustProxy: false },
+  message: {
+    status: 'error',
+    message: 'Rate limit exceeded. System allows 30 code executions per minute.',
   },
 });
 
 // ─── Safety Protocol 3: Concurrency Capping ──────────────────────────
-const queue = new ConcurrencyQueue(5);
+const queue = new ConcurrencyQueue(6, 500);
+
+// ─── Circuit Breaker for Judge0  ─────────────────────────────────────
+class CircuitBreaker {
+  constructor() {
+    this.failures = 0;
+    this.lastFailureTime = 0;
+    this.cooldownMode = false;
+  }
+  
+  check() {
+    if (this.cooldownMode) {
+      if (Date.now() - this.lastFailureTime > 10000) {
+        // Reset after 10s
+        this.cooldownMode = false;
+        this.failures = 0;
+      } else {
+        throw new Error('CIRCUIT_BREAKER_ACTIVE');
+      }
+    }
+  }
+  
+  recordFailure() {
+    this.failures++;
+    this.lastFailureTime = Date.now();
+    if (this.failures >= 5) {
+      this.cooldownMode = true;
+      console.warn(`[CIRCUIT BREAKER] Judge0 failed ${this.failures} times sequentially. Breaker tripped for 10s.`);
+    }
+  }
+  
+  recordSuccess() {
+    if (this.failures > 0) {
+      this.failures = 0;
+      this.cooldownMode = false;
+    }
+  }
+}
+const circuitBreaker = new CircuitBreaker();
+
+// ─── Normalizer ──────────────────────────────────────────────────────
+function normalizeWhitespace(str) {
+  if (!str) return '';
+  return str.trim().replace(/\r\n/g, '\n').replace(/\n+$/g, '');
+}
 
 // ─── Safety Protocol 2: Schema-Driven Shape Validation ───────────────
-/**
- * Auto-validates the submission object against the verifier's declared schema.
- * Each verifier exports a `schema` like:
- *   { bestCase: { type: 'array', length: 5, elementType: 'number' } }
- * 
- * This means NO hardcoded problem-specific checks in the server.
- */
 function validatePayload(body) {
   const { teamId, problemId, submission } = body;
 
@@ -90,7 +131,6 @@ function validatePayload(body) {
     return 'Missing or invalid submission (must be an object).';
   }
 
-  // Auto-validate against the verifier's schema
   const schema = verifier.schema;
   if (schema) {
     for (const [field, rules] of Object.entries(schema)) {
@@ -111,14 +151,19 @@ function validatePayload(body) {
           }
         }
       }
-      // Extend with more type checks as needed (string, object, etc.)
+
+      if (rules.type === 'string') {
+        if (typeof value !== 'string' || value.trim() === '') {
+          return `submission.${field} must be a non-empty string.`;
+        }
+      }
     }
   }
 
-  return null; // Valid
+  return null;
 }
 
-// ─── Safety Protocol 5: Hard Timeout ─────────────────────────────────
+// ─── Hard Timeout ────────────────────────────────────────────────────
 function withTimeout(fn, ms = 2000) {
   return () =>
     Promise.race([
@@ -129,57 +174,170 @@ function withTimeout(fn, ms = 2000) {
     ]);
 }
 
+// ─── Judge0 Helper: Async submit + exact polling ─────────────────────
+async function judge0Submit(sourceCode, stdin, expectedOutput, languageId) {
+  circuitBreaker.check();
+
+  const reqBody = {
+    source_code: sourceCode,
+    language_id: languageId,
+    stdin: stdin,
+    expected_output: expectedOutput,
+    cpu_time_limit: 2,
+    wall_time_limit: 5,
+    memory_limit: 128000,
+    max_processes_and_or_threads: 60
+  };
+
+  let tokenResponse;
+  let attempts = 0;
+
+  while (attempts <= 2) {
+    try {
+      const res = await fetch(`${JUDGE0_URL}/submissions?base64_encoded=false&wait=false`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(reqBody),
+      });
+
+      if (res.status === 429) {
+        const delay = attempts === 0 ? 200 : 500;
+        attempts++;
+        await new Promise(r => setTimeout(r, delay));
+        continue;
+      }
+
+      if (!res.ok) {
+        if (res.status >= 500 || res.status === 408) {
+             const delay = attempts === 0 ? 200 : 500;
+             attempts++;
+             await new Promise(r => setTimeout(r, delay));
+             continue;
+        }
+        throw new Error(`Judge0 returned HTTP ${res.status}`);
+      }
+
+      tokenResponse = await res.json();
+      circuitBreaker.recordSuccess();
+      break;
+    } catch (err) {
+      if (err.name === 'FetchError' || err.name === 'TypeError') {
+         const delay = attempts === 0 ? 200 : 500;
+         attempts++;
+         if (attempts > 2) {
+            circuitBreaker.recordFailure();
+            throw err;
+         }
+         await new Promise(r => setTimeout(r, delay));
+         continue;
+      }
+      circuitBreaker.recordFailure();
+      throw err;
+    }
+  }
+
+  if (!tokenResponse || !tokenResponse.token) {
+    circuitBreaker.recordFailure();
+    throw new Error('system_error');
+  }
+
+  const token = tokenResponse.token;
+  const startTime = Date.now();
+  let polls = 0;
+  
+  // Max 6000ms polling, max 24 polls 
+  while (polls < 24 && (Date.now() - startTime) < 6000) {
+    await new Promise(r => setTimeout(r, 250));
+    polls++;
+
+    try {
+        const pollRes = await fetch(`${JUDGE0_URL}/submissions/${token}?base64_encoded=false`);
+        if (!pollRes.ok) continue;
+
+        const pollData = await pollRes.json();
+        if (pollData.status && pollData.status.id >= 3) {
+            return pollData;
+        }
+    } catch(err) {
+        // ignore fetch failures during polling, wait for next tick
+    }
+  }
+
+  throw new Error('timeout');
+}
+
+// ─── Parse Judge0 result into a structured object ────────────────────
+function parseJudge0Result(result) {
+  const statusId = result.status?.id;
+  const time = result.time ? `${result.time}s` : 'N/A';
+  const stdout = normalizeWhitespace(result.stdout);
+
+  if (statusId === 3) {
+    return { passed: true, time, stdout };
+  } else if (statusId === 4) {
+    return { passed: false, time, stdout, error: 'Wrong Answer' };
+  } else if (statusId === 5) {
+    return { passed: false, time, error: 'Time Limit Exceeded' };
+  } else if (statusId === 6) {
+    return { passed: false, time: 'N/A', error: `Compilation Error: ${normalizeWhitespace(result.compile_output) || 'Unknown'}` };
+  } else if (statusId >= 7 && statusId <= 12) {
+    return { passed: false, time, error: `Runtime Error: ${normalizeWhitespace(result.stderr) || result.status?.description || 'Unknown'}` };
+  } else {
+    return { passed: false, time, error: result.status?.description || 'Unknown execution status' };
+  }
+}
+
 // ─── Health Check ────────────────────────────────────────────────────
 app.get('/api/health', (_req, res) => {
   res.json({
     status: 'ok',
     queue: queue.stats(),
-    problems: Object.keys(VERIFIERS),
+    verifiers: Object.keys(VERIFIERS),
+    executionProblems: Object.keys(TEST_CASES),
     uptime: process.uptime(),
+    circuitBreaker: {
+        cooldown: circuitBreaker.cooldownMode,
+        failures: circuitBreaker.failures
+    }
   });
 });
 
-// ─── Main Verification Endpoint ──────────────────────────────────────
-app.post('/api/verify', limiter, async (req, res) => {
-  // Shape validation gate — reject before entering the queue
+// ─── Main Verification Endpoint (Stage 1 analytic problems) ─────────
+app.post('/api/verify', verifyLimiter, async (req, res) => {
   const validationError = validatePayload(req.body);
   if (validationError) {
-    return res.status(400).json({
-      status: 'error',
-      message: validationError,
-    });
+    return res.status(400).json({ status: 'error', message: validationError });
   }
 
   const { teamId, problemId, submission } = req.body;
   const verifier = VERIFIERS[problemId];
 
   try {
-    // Enqueue with hard timeout
     const result = await queue.enqueue(
-      withTimeout(() => {
-        // This runs the pure mathematical verification
-        return Promise.resolve(verifier.verify(submission));
-      }, 2000)
+      withTimeout(() => Promise.resolve(verifier.verify(submission)), 2000)
     );
-
-    const httpStatus = result.success ? 200 : 422;
 
     console.log(
-      `[${new Date().toISOString()}] Team=${teamId} Problem=${problemId} ` +
-      `Result=${result.success ? 'PASS' : 'FAIL'} | Queue: ${JSON.stringify(queue.stats())}`
+      `[${new Date().toISOString()}] VERIFY Team=${teamId} Problem=${problemId} ` +
+      `Result=${result.success ? 'PASS' : 'FAIL'}`
     );
 
-    return res.status(httpStatus).json({
+    return res.status(result.success ? 200 : 422).json({
       status: result.success ? 'success' : 'error',
       message: result.message,
-      executionTime: `${Date.now() % 1000}ms`,
     });
   } catch (err) {
     if (err.message === 'VERIFICATION_TIMEOUT') {
-      console.error(`[TIMEOUT] Team=${teamId} Problem=${problemId}`);
       return res.status(504).json({
         status: 'error',
         message: 'Verification timed out. The engine could not process your input within 2 seconds.',
+      });
+    }
+    
+    if (err.message === 'QUEUE_FULL') {
+      return res.status(503).json({
+        status: 'error',
+        message: 'System is currently at maximum capacity. Please try again soon.',
       });
     }
 
@@ -191,34 +349,364 @@ app.post('/api/verify', limiter, async (req, res) => {
   }
 });
 
+// ─── Code Execution Endpoint (Stage 2/3 Judge0 problems) ────────────
+app.post('/api/execute', executeLimiter, async (req, res) => {
+  const { teamId, problemId, code, language } = req.body;
+
+  // ─── Input validation ───
+  if (!teamId || typeof teamId !== 'string') {
+    return res.status(400).json({ status: 'error', message: 'Missing or invalid teamId.' });
+  }
+  if (!problemId || typeof problemId !== 'string') {
+    return res.status(400).json({ status: 'error', message: 'Missing or invalid problemId.' });
+  }
+  if (!code || typeof code !== 'string' || code.trim() === '') {
+    return res.status(400).json({ status: 'error', message: 'No code provided.' });
+  }
+  if (!language || typeof language !== 'string') {
+    return res.status(400).json({ status: 'error', message: 'Missing or invalid language.' });
+  }
+
+  const problemCases = TEST_CASES[problemId];
+  if (!problemCases) {
+    return res.status(400).json({
+      status: 'error',
+      message: `Unknown problem for execution: "${problemId}".`,
+    });
+  }
+
+  const languageId = problemCases.langIds[language];
+  if (!languageId) {
+    return res.status(400).json({
+      status: 'error',
+      message: `Unsupported language: "${language}". Supported: ${Object.keys(problemCases.langIds).join(', ')}`,
+    });
+  }
+
+  // ─── Wrap the user's code ───
+  const wrapper = problemCases.wrappers[language];
+  let fullCode = code;
+  if (wrapper) {
+    if (wrapper.includes('%%USER_CODE%%')) {
+      fullCode = wrapper.replace('%%USER_CODE%%', code);
+    } else {
+      fullCode = code + '\n' + wrapper;
+    }
+  }
+
+  const allCases = [
+    ...problemCases.visibleCases.map(tc => ({ ...tc, visible: true })),
+    ...problemCases.hiddenCases.map(tc => ({ ...tc, visible: false })),
+  ];
+  
+  const startTime = Date.now();
+
+  try {
+    const processCases = async () => {
+        const results = [];
+        let compilationError = null;
+
+        for (const tc of allCases) {
+          const judge0Result = await judge0Submit(fullCode, tc.input, tc.expectedOutput, languageId);
+          const parsed = parseJudge0Result(judge0Result);
+
+          // If it's a compilation error, it's the same for all test cases — stop early
+          if (parsed.error && parsed.error.startsWith('Compilation Error')) {
+            compilationError = parsed.error;
+            break;
+          }
+
+          if (tc.visible) {
+            results.push({
+              visible: true,
+              passed: parsed.passed,
+              input: tc.input,
+              expectedOutput: normalizeWhitespace(tc.expectedOutput),
+              actualOutput: parsed.stdout || null,
+              error: parsed.error || null,
+              time: parsed.time,
+            });
+          } else {
+            // Hidden: only reveal pass/fail, no details
+            results.push({
+              visible: false,
+              passed: parsed.passed,
+              error: parsed.error && !parsed.error.startsWith('Wrong Answer')
+                ? parsed.error  // show runtime errors so student can debug
+                : null,
+              time: parsed.time,
+            });
+          }
+        }
+        return { results, compilationError };
+    };
+
+    const { results, compilationError } = await queue.enqueue(processCases);
+
+    const execTime = Date.now() - startTime;
+    console.log(
+      `[${new Date().toISOString()}] EXECUTE Team=${teamId} Problem=${problemId} ` +
+      `Lang=${language} Cases=${allCases.length} TimeLimit=${execTime}ms Q_Size=${queue.stats().waiting}`
+    );
+
+    // ─── Build response ───
+    if (compilationError) {
+      return res.status(422).json({
+        status: 'error',
+        message: compilationError,
+        results: [],
+        visiblePassed: 0,
+        hiddenPassed: 0,
+        totalVisible: problemCases.visibleCases.length,
+        totalHidden: problemCases.hiddenCases.length,
+      });
+    }
+
+    const visiblePassed = results.filter(r => r.visible && r.passed).length;
+    const hiddenPassed = results.filter(r => !r.visible && r.passed).length;
+    const allVisiblePassed = visiblePassed === problemCases.visibleCases.length;
+
+    const overallStatus = allVisiblePassed ? 'success' : 'error';
+    const message = allVisiblePassed
+      ? `Visible tests passed (${visiblePassed}/${problemCases.visibleCases.length}). Hidden tests: ${hiddenPassed}/${problemCases.hiddenCases.length} passed.`
+      : `Some visible tests failed (${visiblePassed}/${problemCases.visibleCases.length}). Fix your solution and resubmit.`;
+
+    return res.status(allVisiblePassed ? 200 : 422).json({
+      status: overallStatus,
+      message,
+      results,
+      visiblePassed,
+      hiddenPassed,
+      totalVisible: problemCases.visibleCases.length,
+      totalHidden: problemCases.hiddenCases.length,
+    });
+  } catch (err) {
+    if (err.message === 'QUEUE_FULL') {
+        return res.status(503).json({
+          status: 'error',
+          message: 'System is currently at maximum capacity. Please try again soon.',
+        });
+    }
+    if (err.message === 'CIRCUIT_BREAKER_ACTIVE') {
+        return res.status(503).json({
+          status: 'error',
+          message: 'Code execution engine temporarily offline due to overload or connection issues. Cool down active. Retry in 10s.',
+        });
+    }
+    
+    console.error(`[EXECUTE ERROR] Team=${teamId} Problem=${problemId}`, err.message);
+    const msg = err.message === 'timeout'
+      ? 'Code execution timed out. The system may be overloaded, or your code got stuck.'
+      : `Execution engine error. Code couldn't be run properly.`;
+      
+    // Respond gracefully to execution engine issues:
+    return res.status(500).json({
+      status: 'error',
+      message: msg,
+    });
+  }
+});
+
+// ─── Debug Verification Endpoint (Stage 3 failing test case) ────────
+const { DEBUG_PROBLEMS } = require('./debugCaseRegistry');
+
+app.post('/api/verify-debug', executeLimiter, async (req, res) => {
+  const { teamId, problemId, fields, language } = req.body;
+
+  // ─── Input validation ───
+  if (!teamId || typeof teamId !== 'string') {
+    return res.status(400).json({ status: 'error', message: 'Missing or invalid teamId.' });
+  }
+  if (!problemId || typeof problemId !== 'string') {
+    return res.status(400).json({ status: 'error', message: 'Missing or invalid problemId.' });
+  }
+  if (!fields || typeof fields !== 'object') {
+    return res.status(400).json({ status: 'error', message: 'Missing or invalid fields.' });
+  }
+  if (!language || typeof language !== 'string') {
+    return res.status(400).json({ status: 'error', message: 'Missing or invalid language.' });
+  }
+
+  const debugProblem = DEBUG_PROBLEMS[problemId];
+  if (!debugProblem) {
+    return res.status(400).json({
+      status: 'error',
+      message: `Unknown debug problem: "${problemId}".`,
+    });
+  }
+
+  const languageId = debugProblem.langIds[language];
+  if (!languageId) {
+    return res.status(400).json({
+      status: 'error',
+      message: `Unsupported language: "${language}".`,
+    });
+  }
+
+  // Format the structured fields into stdin
+  let stdin;
+  try {
+    stdin = debugProblem.formatInput(fields);
+  } catch (err) {
+    return res.status(400).json({
+      status: 'error',
+      message: 'Invalid test case input. Please check your values.',
+    });
+  }
+
+  // Wrap buggy and correct code
+  const wrapper = debugProblem.wrappers[language];
+  const buggySource = debugProblem.buggyCode[language];
+  const correctSource = debugProblem.correctCode[language];
+
+  let buggyFull = buggySource;
+  let correctFull = correctSource;
+  if (wrapper) {
+    if (wrapper.includes('%%USER_CODE%%')) {
+      buggyFull = wrapper.replace('%%USER_CODE%%', buggySource);
+      correctFull = wrapper.replace('%%USER_CODE%%', correctSource);
+    } else {
+      buggyFull = buggySource + '\n' + wrapper;
+      correctFull = correctSource + '\n' + wrapper;
+    }
+  }
+
+  try {
+    const runBoth = async () => {
+      // Submit both to Judge0 — no expected_output, just capture stdout
+      const buggyReqBody = {
+        source_code: buggyFull,
+        language_id: languageId,
+        stdin: stdin,
+        cpu_time_limit: 2,
+        wall_time_limit: 5,
+        memory_limit: 128000,
+        max_processes_and_or_threads: 60
+      };
+
+      const correctReqBody = {
+        source_code: correctFull,
+        language_id: languageId,
+        stdin: stdin,
+        cpu_time_limit: 2,
+        wall_time_limit: 5,
+        memory_limit: 128000,
+        max_processes_and_or_threads: 60
+      };
+
+      // Helper: submit and poll Judge0
+      const submitAndPoll = async (reqBody) => {
+        circuitBreaker.check();
+        const submitRes = await fetch(`${JUDGE0_URL}/submissions?base64_encoded=false&wait=false`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(reqBody),
+        });
+        if (!submitRes.ok) throw new Error(`Judge0 HTTP ${submitRes.status}`);
+        const { token } = await submitRes.json();
+        if (!token) throw new Error('No token from Judge0');
+        circuitBreaker.recordSuccess();
+
+        const startTime = Date.now();
+        let polls = 0;
+        while (polls < 24 && (Date.now() - startTime) < 6000) {
+          await new Promise(r => setTimeout(r, 250));
+          polls++;
+          const pollRes = await fetch(`${JUDGE0_URL}/submissions/${token}?base64_encoded=false`);
+          if (!pollRes.ok) continue;
+          const pollData = await pollRes.json();
+          if (pollData.status && pollData.status.id >= 3) return pollData;
+        }
+        throw new Error('timeout');
+      };
+
+      const [buggyResult, correctResult] = await Promise.all([
+        submitAndPoll(buggyReqBody),
+        submitAndPoll(correctReqBody),
+      ]);
+
+      return { buggyResult, correctResult };
+    };
+
+    const { buggyResult, correctResult } = await queue.enqueue(runBoth);
+
+    // Check for errors
+    const buggyStatusId = buggyResult.status?.id;
+    const correctStatusId = correctResult.status?.id;
+
+    // If correct code errors → invalid test case (bad input)
+    if (correctStatusId !== 3 && correctStatusId !== 4) {
+      const errDesc = correctResult.status?.description || 'Unknown';
+      return res.status(422).json({
+        status: 'error',
+        message: `Your test case input caused the correct algorithm to crash (${errDesc}). Check your values — they must be valid inputs.`,
+      });
+    }
+
+    // If buggy code errors → that's actually a valid failure but unusual
+    if (buggyStatusId >= 7 && buggyStatusId <= 12) {
+      return res.status(422).json({
+        status: 'error',
+        message: 'Your test case caused a runtime error in the buggy algorithm. Try a different input that produces a wrong answer instead of a crash.',
+      });
+    }
+
+    const buggyOutput = normalizeWhitespace(buggyResult.stdout);
+    const correctOutput = normalizeWhitespace(correctResult.stdout);
+
+    console.log(
+      `[${new Date().toISOString()}] DEBUG-VERIFY Team=${teamId} Problem=${problemId} ` +
+      `Lang=${language} Buggy="${buggyOutput}" Correct="${correctOutput}" Match=${buggyOutput === correctOutput}`
+    );
+
+    if (buggyOutput !== correctOutput) {
+      return res.status(200).json({
+        status: 'success',
+        message: `Valid failing test case! The buggy algorithm outputs "${buggyOutput}" but the correct answer is "${correctOutput}".`,
+        buggyOutput,
+        correctOutput,
+      });
+    } else {
+      return res.status(422).json({
+        status: 'error',
+        message: `The buggy algorithm produced "${buggyOutput}" which matches the correct output. This input does not expose the bug. Try different values.`,
+        buggyOutput,
+        correctOutput,
+      });
+    }
+
+  } catch (err) {
+    if (err.message === 'QUEUE_FULL') {
+      return res.status(503).json({ status: 'error', message: 'System at maximum capacity. Try again soon.' });
+    }
+    if (err.message === 'CIRCUIT_BREAKER_ACTIVE') {
+      return res.status(503).json({ status: 'error', message: 'Execution engine temporarily offline. Retry in 10s.' });
+    }
+    console.error(`[DEBUG-VERIFY ERROR] Team=${teamId} Problem=${problemId}`, err.message);
+    return res.status(500).json({ status: 'error', message: 'Debug verification engine error.' });
+  }
+});
+
 // ─── Global Error Handler ────────────────────────────────────────────
 app.use((err, _req, res, _next) => {
   if (err.type === 'entity.too.large') {
-    return res.status(413).json({
-      status: 'error',
-      message: 'Payload too large. Maximum 50KB allowed.',
-    });
+    return res.status(413).json({ status: 'error', message: 'Payload too large. Maximum 50KB allowed.' });
   }
   if (err.type === 'entity.parse.failed') {
-    return res.status(400).json({
-      status: 'error',
-      message: 'Malformed JSON payload.',
-    });
+    return res.status(400).json({ status: 'error', message: 'Malformed JSON payload.' });
   }
   console.error('[UNHANDLED]', err);
-  res.status(500).json({
-    status: 'error',
-    message: 'Internal server error.',
-  });
+  res.status(500).json({ status: 'error', message: 'Internal server error.' });
 });
 
 // ─── Start ───────────────────────────────────────────────────────────
 app.listen(PORT, () => {
   console.log(`\n🚀 Odyssey Verification Server online on port ${PORT}`);
-  console.log(`   Registered problems: ${Object.keys(VERIFIERS).join(', ')}`);
-  console.log(`   Concurrency cap: ${queue.stats().maxConcurrent} workers`);
-  console.log(`   Rate limit: 1 req / 3s per IP`);
+  console.log(`   Registered verifiers: ${Object.keys(VERIFIERS).join(', ')}`);
+  console.log(`   Execution problems: ${Object.keys(TEST_CASES).join(', ')}`);
+  console.log(`   Judge0 endpoint: ${JUDGE0_URL}`);
+  console.log(`   Concurrency cap: ${queue.stats().maxConcurrent} workers (Queue max: ${queue.stats().maxQueueSize})`);
+  console.log(`   Rate limit: 30 req / 60s per IP`);
   console.log(`   Payload cap: 50KB`);
-  console.log(`   Hard timeout: 2000ms`);
   console.log(`   CORS origins: ${allowedOrigins.join(', ')}\n`);
 });

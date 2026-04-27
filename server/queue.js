@@ -5,8 +5,9 @@
  */
 
 class ConcurrencyQueue {
-  constructor(maxConcurrent = 5) {
+  constructor(maxConcurrent = 6, maxQueueSize = 500) {
     this.maxConcurrent = maxConcurrent;
+    this.maxQueueSize = maxQueueSize;
     this.running = 0;
     this.waiting = [];
   }
@@ -14,10 +15,14 @@ class ConcurrencyQueue {
   /**
    * Enqueue a task (async function). Returns a promise that resolves
    * with the task's return value once it finishes executing.
-   * If the pool is full, the caller waits until a slot opens.
+   * If the pool is full, it rejects immediately with QUEUE_FULL.
    */
   enqueue(task) {
     return new Promise((resolve, reject) => {
+      if (this.waiting.length >= this.maxQueueSize) {
+        return reject(new Error('QUEUE_FULL'));
+      }
+
       const run = async () => {
         this.running++;
         try {
@@ -53,6 +58,7 @@ class ConcurrencyQueue {
       running: this.running,
       waiting: this.waiting.length,
       maxConcurrent: this.maxConcurrent,
+      maxQueueSize: this.maxQueueSize
     };
   }
 }

@@ -1,5 +1,5 @@
 /**
- * CipherMesh Signal Alignment — Verifier for Problem 1-2
+ * Frequency Array Partitioning — Verifier for Problem 1-2
  *
  * Python original (Quicksort with Lomuto partition, pivot = first element):
  *   def align_comms_array(signals, start_node, end_node):
@@ -83,7 +83,7 @@ function countComparisons(signals) {
  * @returns {{ success: boolean, message: string }}
  */
 function verify(submission) {
-  const { worstCase } = submission;
+  const { worstCase, worstComplexity, worstSpace } = submission;
 
   // --- Validate worstCase ---
   if (!Array.isArray(worstCase) || worstCase.length !== N) {
@@ -107,13 +107,28 @@ function verify(submission) {
       success: false,
       message: `Signal array produced ${comparisons} alignment cycles. ` +
                `Expected the absolute worst-case of ${WORST_CASE_COMPARISONS} cycles. ` +
-               `The CipherMesh is still misaligned.`,
+               `The frequency alignment is still bottlenecked.`,
+    };
+  }
+
+  // --- Verify Complexities ---
+  if (worstComplexity !== 'O(n²)') {
+    return {
+      success: false,
+      message: 'Incorrect Time Complexity. The bottleneck algorithm scales much worse than your estimate. Try again.',
+    };
+  }
+
+  if (worstSpace !== 'O(n)') {
+    return {
+      success: false,
+      message: 'Incorrect Space Complexity. Consider the maximum call stack depth when the algorithm degenerates.',
     };
   }
 
   return {
     success: true,
-    message: 'CipherMesh aligned. Worst-case bottleneck confirmed and documented. Comms restored.',
+    message: 'Frequency array aligned. Worst-case bottleneck confirmed, documented, and complexities verified. Comms restored.',
   };
 }
 
@@ -122,6 +137,8 @@ function verify(submission) {
  */
 const schema = {
   worstCase: { type: 'array', length: N, elementType: 'number' },
+  worstComplexity: { type: 'string' },
+  worstSpace: { type: 'string' },
 };
 
 module.exports = { verify, schema, countComparisons, WORST_CASE_COMPARISONS };

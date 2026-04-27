@@ -103,13 +103,15 @@ const StageView = () => {
                         {prob.difficulty}
                       </span>
                     </div>
-                    <span className="text-xs block truncate" style={{ color: '#5a6478' }}>
-                      {prob.story.replace(/\[.*?\]\s*/g, '').substring(0, 120)}...
+                    <span className="text-xs block truncate" style={{ color: '#6a7488' }}>
+                      {prob.story.replace(/\[.*?\]\s*/g, '').length > 120
+                        ? prob.story.replace(/\[.*?\]\s*/g, '').substring(0, 120) + '...'
+                        : prob.story.replace(/\[.*?\]\s*/g, '')}
                     </span>
                   </div>
 
                   {/* Arrow */}
-                  <ChevronRight size={16} style={{ color: '#3a4458' }} className="group-hover:translate-x-0.5 transition-transform shrink-0" />
+                  <ChevronRight size={16} style={{ color: '#4a5568' }} className="group-hover:translate-x-0.5 transition-transform shrink-0" />
                 </Link>
               );
             })}

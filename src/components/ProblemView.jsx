@@ -4,12 +4,13 @@ import { STAGES } from '../data/problems';
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, Lightbulb, Loader2, AlertTriangle } from 'lucide-react';
 import React, { useState, useEffect } from 'react';
 import Editor from '@monaco-editor/react';
-import { verifySubmission, submitToJudge0 } from '../services/ExecutionManager';
+import { verifySubmission, executeCode, verifyDebugCase } from '../services/ExecutionManager';
 
-const MAX_SUBMISSIONS = 3;
+const MAX_SUBMISSIONS_ANALYTIC = 3;
+const MAX_SUBMISSIONS_CODE = 3;
 const LANG_LABELS = { python: 'Python', cpp: 'C++', c: 'C', java: 'Java' };
 const MONACO_LANG = { python: 'python', cpp: 'cpp', c: 'c', java: 'java' };
-const JUDGE0_IDS = { python: 71, cpp: 54, c: 50, java: 62 };
+
 
 const DIFF_COLORS = { easy: '#4ade80', medium: '#fbbf24', hard: '#f87171' };
 
@@ -51,7 +52,7 @@ const TaskRenderer = ({ text }) => {
               <ul key={`${si}-b-${i}`} className="space-y-1.5 ml-1">
                 {bullets.map((b, bi) => (
                   <li key={bi} className="flex gap-2.5 text-sm" style={{ color: '#a0a8b8' }}>
-                    <span style={{ color: '#3a4458' }}>—</span>
+                    <span style={{ color: '#4a5568' }}>—</span>
                     <span dangerouslySetInnerHTML={{ __html: b.replace(/\*\*(.+?)\*\*/g, '<strong style="color:#eef0f4">$1</strong>') }} />
                   </li>
                 ))}
@@ -104,34 +105,39 @@ const TaskRenderer = ({ text }) => {
 const ProblemView = () => {
   const { stageId, problemId } = useParams();
   const navigate = useNavigate();
-  const { isProblemSolved, solveProblem, hintsRemaining, useHintOnProblem, teamId, submissionCounts, recordSubmission, problemHints } = useGame();
+  const { isProblemSolved, hintsRemaining, useHintOnProblem, teamId, submissionCounts, recordSubmission, problemHints } = useGame();
   const [compiling, setCompiling] = useState(false);
-  const [answer, setAnswer] = useState('');
+  const [codePerLang, setCodePerLang] = useState({});
   const [fieldValues, setFieldValues] = useState({});
   const [selectedLang, setSelectedLang] = useState('python');
   const [result, setResult] = useState(null);
+  const [debugFieldValues, setDebugFieldValues] = useState({});
+  const [debugResult, setDebugResult] = useState(null);
+  const [debugCompiling, setDebugCompiling] = useState(false);
 
   const sid = parseInt(stageId, 10);
   const stage = STAGES.find(s => s.id === sid);
   const problem = stage?.problems.find(p => p.id === problemId);
 
+  const isCodeProblem = problem?.verification?.mode === 'judge0';
+  const maxSub = isCodeProblem ? MAX_SUBMISSIONS_CODE : MAX_SUBMISSIONS_ANALYTIC;
   const attempts = submissionCounts[problemId] || 0;
-  const attemptsLeft = MAX_SUBMISSIONS - attempts;
+  const attemptsLeft = maxSub - attempts;
 
   const hasCode = problem?.code && typeof problem.code === 'object';
   const hasTemplate = problem?.answerTemplate && typeof problem.answerTemplate === 'object';
   const hasFields = problem?.verification?.fields?.length > 0;
 
+  const hasDebug = problem?.debugVerification?.fields?.length > 0;
+
   const userEdited = React.useRef(false);
+  const answer = hasTemplate ? (codePerLang[selectedLang] ?? problem.answerTemplate[selectedLang] ?? '') : '';
+  const setAnswer = (val) => setCodePerLang(prev => ({ ...prev, [selectedLang]: val }));
 
   useEffect(() => {
     if (problem) {
       userEdited.current = false;
-      if (hasTemplate) {
-        setAnswer(problem.answerTemplate[selectedLang] || '');
-      } else {
-        setAnswer('');
-      }
+      setCodePerLang({});
 
       const savedFields = localStorage.getItem(`fields_${problemId}`);
       if (savedFields) {
@@ -141,8 +147,10 @@ const ProblemView = () => {
       }
 
       setResult(null);
+      setDebugResult(null);
+      setDebugFieldValues({});
     }
-  }, [problemId, problem, selectedLang]);
+  }, [problemId]);
 
   useEffect(() => {
     if (problem && userEdited.current) {
@@ -159,6 +167,8 @@ const ProblemView = () => {
   const next = idx < visibleProblems.length - 1 ? visibleProblems[idx + 1] : null;
   const canSubmit = !compiling && !solved && attemptsLeft > 0;
 
+  const CODE_SIZE_LIMIT = 51200; // 50KB
+
   const submit = async () => {
     if (!canSubmit) return;
     setCompiling(true);
@@ -169,69 +179,44 @@ const ProblemView = () => {
 
       if (verification && verification.mode === 'server') {
         let submission = {};
+        const config = problem.verification.fieldConfig || {};
         for (const field of verification.fields) {
           if (!fieldValues[field] || fieldValues[field].trim() === '') {
             setResult({ status: 'error', message: 'Please fill in all analytic fields.' });
             setCompiling(false);
             return;
           }
-          submission[verification.submitKeys[field]] = fieldValues[field];
+          
+          const submitKey = verification.submitKeys[field];
+          const cfg = config[field] || {};
+          
+          if (cfg.type === 'array') {
+            const nums = fieldValues[field].split(',').map(v => parseInt(v.trim(), 10));
+            if (nums.some(isNaN)) {
+              setResult({ status: 'error', message: `Invalid input for "${cfg.label || field}". All values must be integers.` });
+              setCompiling(false);
+              return;
+            }
+            submission[submitKey] = nums;
+          } else {
+            submission[submitKey] = fieldValues[field];
+          }
         }
 
         const response = await verifySubmission(teamId || 'anonymous', problemId, submission);
         setResult(response);
         await recordSubmission(sid, problemId, JSON.stringify(submission), response.status === 'success' ? 'solved' : 'failed', selectedLang);
-        if (response.status === 'success') await solveProblem(sid, problemId, JSON.stringify(submission));
 
-      } else if (verification && (verification.mode === 'judge0' || verification.mode === 'hybrid')) {
-        let serverPassed = true;
-
-        if (verification.mode === 'hybrid') {
-          let submission = {};
-          for (const field of verification.fields) {
-            if (!fieldValues[field] || fieldValues[field].trim() === '') {
-              setResult({ status: 'error', message: 'Please fill in all analytic fields.' });
-              setCompiling(false);
-              return;
-            }
-            submission[verification.submitKeys[field]] = fieldValues[field];
-          }
-          const response = await verifySubmission(teamId || 'anonymous', problemId, submission);
-          if (response.status !== 'success') {
-            setResult(response);
-            serverPassed = false;
-            await recordSubmission(sid, problemId, JSON.stringify({ ...submission, code: answer }), 'failed', selectedLang);
-          }
+      } else if (verification && verification.mode === 'judge0') {
+        if (answer.length > CODE_SIZE_LIMIT) {
+          setResult({ status: 'error', message: `Code is too large (${Math.round(answer.length / 1024)}KB). Maximum allowed is 50KB.` });
+          setCompiling(false);
+          return;
         }
-
-        if (serverPassed) {
-          const testCases = verification.testCases || [];
-          let allPassed = true;
-          let lastResponse = null;
-          const langId = JUDGE0_IDS[selectedLang] || 71;
-
-          let codeToSubmit = answer;
-          const wrapper = problem.judge0Wrapper?.[selectedLang];
-          if (wrapper) {
-            if (wrapper.includes('%%USER_CODE%%')) {
-              codeToSubmit = wrapper.replace('%%USER_CODE%%', answer);
-            } else {
-              codeToSubmit = answer + '\n' + wrapper;
-            }
-          }
-
-          for (const tc of testCases) {
-            const response = await submitToJudge0(codeToSubmit, tc.input, tc.expectedOutput, langId);
-            lastResponse = response;
-            if (response.status !== 'success') { allPassed = false; break; }
-          }
-
-          if (!lastResponse) lastResponse = { status: 'error', message: 'No test cases configured for this problem.' };
-
-          setResult(lastResponse);
-          await recordSubmission(sid, problemId, answer, allPassed ? 'solved' : 'failed', selectedLang);
-          if (allPassed) await solveProblem(sid, problemId, answer);
-        }
+        const response = await executeCode(teamId || 'anonymous', problemId, answer, selectedLang);
+        setResult(response);
+        const passed = response.status === 'success';
+        await recordSubmission(sid, problemId, answer, passed ? 'solved' : 'failed', selectedLang);
 
       } else {
         setResult({ status: 'error', message: 'This problem has no verification mode configured. Contact an admin.' });
@@ -257,6 +242,44 @@ const ProblemView = () => {
 
   const codeValue = hasCode ? (problem.code[selectedLang] || '') : '';
   const codeLineCount = codeValue ? codeValue.split('\n').length : 0;
+
+  // Debug case submit handler (Level 3)
+  const submitDebugCase = async () => {
+    if (debugCompiling || solved) return;
+    setDebugCompiling(true);
+    setDebugResult(null);
+    try {
+      const dvConfig = problem.debugVerification;
+      const fields = {};
+      for (const field of dvConfig.fields) {
+        const cfg = dvConfig.fieldConfig[field] || {};
+        const submitKey = dvConfig.submitKeys[field];
+        if (cfg.type === 'array') {
+          const nums = (debugFieldValues[field] || '').split(',').map(v => parseInt(v.trim(), 10));
+          if (nums.some(isNaN)) {
+            setDebugResult({ status: 'error', message: `Invalid input for "${cfg.label || field}". All values must be integers.` });
+            setDebugCompiling(false);
+            return;
+          }
+          fields[submitKey] = nums;
+        } else {
+          const val = (debugFieldValues[field] || '').trim();
+          if (!val) {
+            setDebugResult({ status: 'error', message: `Please fill in "${cfg.label || field}".` });
+            setDebugCompiling(false);
+            return;
+          }
+          fields[submitKey] = val;
+        }
+      }
+      const response = await verifyDebugCase(teamId || 'anonymous', problemId, fields, selectedLang);
+      setDebugResult(response);
+    } catch (err) {
+      setDebugResult({ status: 'error', message: err.message || 'Debug verification failed.' });
+    } finally {
+      setDebugCompiling(false);
+    }
+  };
 
   return (
     <div className="flex-1 overflow-y-auto" style={{ background: 'rgba(0,0,0,0.3)' }}>
@@ -322,7 +345,7 @@ const ProblemView = () => {
           </div>
         )}
 
-        {/* Analytic Fields (for server/hybrid verification) */}
+        {/* Analytic Fields (for server verification) */}
         {hasFields && (() => {
           const config = problem.verification.fieldConfig || {};
           const fields = problem.verification.fields;
@@ -367,7 +390,7 @@ const ProblemView = () => {
                             {label} <span className="normal-case" style={{ color: '#4a5468' }}>— array of {size} integers</span>
                           </label>
                           <div className="inline-flex items-center gap-1">
-                            <span className="text-lg" style={{ color: '#4a5468', fontFamily: 'JetBrains Mono, monospace' }}>[</span>
+                            <span className="text-lg" style={{ color: '#7a8498', fontFamily: 'JetBrains Mono, monospace' }}>[</span>
                             {Array.from({ length: size }).map((_, idx) => (
                               <React.Fragment key={idx}>
                                 <input
@@ -396,7 +419,7 @@ const ProblemView = () => {
                                 {idx < size - 1 && <span style={{ color: '#4a5468', fontSize: '12px' }}>,</span>}
                               </React.Fragment>
                             ))}
-                            <span className="text-lg" style={{ color: '#4a5468', fontFamily: 'JetBrains Mono, monospace' }}>]</span>
+                            <span className="text-lg" style={{ color: '#7a8498', fontFamily: 'JetBrains Mono, monospace' }}>]</span>
                           </div>
                         </div>
                       );
@@ -425,7 +448,7 @@ const ProblemView = () => {
                               colorScheme: 'dark',
                             }}
                           >
-                            <option value="" disabled>Select complexity...</option>
+                            <option value="" disabled>Select {(cfg.label || 'option').toLowerCase()}...</option>
                             {(cfg.options || []).map(opt => (
                               <option key={opt} value={opt}>{opt}</option>
                             ))}
@@ -493,9 +516,14 @@ const ProblemView = () => {
           </div>
         )}
 
-        {/* Read-only Reference Code */}
+        {/* Read-only Reference Code (Level 3 "Buggy Code") */}
         {hasCode && (
-          <div className="rounded-xl overflow-hidden mb-4" style={{ border: '1px solid rgba(255,255,255,0.08)' }}>
+          <div className="rounded-xl overflow-hidden mb-6" style={{ border: '1px solid rgba(255,255,255,0.08)' }}>
+            {hasDebug && (
+              <div className="px-4 py-2" style={{ background: 'rgba(0,0,0,0.35)', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+                <span className="font-mono text-xs" style={{ color: '#f87171' }}>🔍 Buggy Algorithm</span>
+              </div>
+            )}
             <div style={{ background: 'rgba(0,0,0,0.4)' }}>
               <Editor
                 key={`code-${selectedLang}-${problemId}`}
@@ -522,11 +550,85 @@ const ProblemView = () => {
           </div>
         )}
 
+        {/* Debug Fields (Level 3 - Find Failing Test Case) */}
+        {hasDebug && (() => {
+          const dvConfig = problem.debugVerification;
+          const dvFieldConfig = dvConfig.fieldConfig || {};
+          return (
+            <div className="mb-6 border rounded-xl p-5 space-y-4" style={{ background: 'rgba(0,0,0,0.2)', borderColor: 'rgba(248,113,113,0.15)' }}>
+              <h3 className="text-sm font-medium tracking-wider uppercase flex items-center gap-2" style={{ color: '#f87171' }}>
+                <span className="w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-bold" style={{ background: 'rgba(248,113,113,0.15)', border: '1px solid rgba(248,113,113,0.25)' }}>A</span>
+                Find a Failing Test Case
+              </h3>
+              <p className="text-xs" style={{ color: '#8a94a8' }}>Provide an input that makes the buggy algorithm produce a <strong style={{ color: '#eef0f4' }}>wrong answer</strong>.</p>
+              {dvConfig.fields.map(field => {
+                const cfg = dvFieldConfig[field] || {};
+                const label = cfg.label || field.replace(/_/g, ' ');
+                if (cfg.type === 'array') {
+                  const size = cfg.size || 3;
+                  const vals = (debugFieldValues[field] || '').split(',').map(v => v.trim());
+                  while (vals.length < size) vals.push('');
+                  return (
+                    <div key={field}>
+                      <label className="text-[11px] uppercase tracking-wider font-medium block mb-2" style={{ color: 'rgba(255,255,255,0.45)' }}>
+                        {label} <span className="normal-case" style={{ color: '#6a7488' }}>— {size} values</span>
+                      </label>
+                      <div className="inline-flex items-center gap-1">
+                        <span className="text-lg" style={{ color: '#7a8498', fontFamily: 'JetBrains Mono, monospace' }}>[</span>
+                        {Array.from({ length: size }).map((_, idx) => (
+                          <React.Fragment key={idx}>
+                            <input
+                              type="text" value={vals[idx] || ''}
+                              onChange={e => {
+                                const newVals = [...vals]; newVals[idx] = e.target.value;
+                                setDebugFieldValues({ ...debugFieldValues, [field]: newVals.join(', ') });
+                              }}
+                              style={{ width: '48px', background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(248,113,113,0.2)', borderRadius: '6px', padding: '8px 4px', fontSize: '14px', color: '#f87171', fontFamily: 'JetBrains Mono, monospace', outline: 'none', textAlign: 'center' }}
+                              disabled={solved}
+                            />
+                            {idx < size - 1 && <span style={{ color: '#7a8498', fontSize: '12px' }}>,</span>}
+                          </React.Fragment>
+                        ))}
+                        <span className="text-lg" style={{ color: '#7a8498', fontFamily: 'JetBrains Mono, monospace' }}>]</span>
+                      </div>
+                    </div>
+                  );
+                }
+                return (
+                  <div key={field}>
+                    <label className="text-[11px] uppercase tracking-wider font-medium block mb-2" style={{ color: 'rgba(255,255,255,0.45)' }}>{label}</label>
+                    <input type="text" value={debugFieldValues[field] || ''}
+                      onChange={e => setDebugFieldValues({ ...debugFieldValues, [field]: e.target.value })}
+                      style={{ width: '140px', background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(248,113,113,0.2)', borderRadius: '8px', padding: '10px 14px', fontSize: '14px', color: '#f87171', fontFamily: 'JetBrains Mono, monospace', outline: 'none' }}
+                      placeholder={cfg.placeholder || ''} disabled={solved} />
+                  </div>
+                );
+              })}
+              <button onClick={submitDebugCase} disabled={debugCompiling || solved}
+                className="flex items-center gap-2 text-sm font-medium px-5 py-2 rounded-lg transition-all"
+                style={{ background: 'rgba(248,113,113,0.1)', border: '1px solid rgba(248,113,113,0.25)', color: '#f87171', cursor: debugCompiling || solved ? 'default' : 'pointer', opacity: debugCompiling || solved ? 0.5 : 1 }}>
+                {debugCompiling ? (<><Loader2 size={14} className="animate-spin" /> Checking...</>) : 'Verify Test Case'}
+              </button>
+              {debugResult && (
+                <div className="px-4 py-3 rounded-lg text-sm" style={{ background: debugResult.status === 'success' ? 'rgba(74,222,128,0.08)' : 'rgba(248,113,113,0.08)', border: `1px solid ${debugResult.status === 'success' ? 'rgba(74,222,128,0.2)' : 'rgba(248,113,113,0.2)'}`, color: debugResult.status === 'success' ? '#4ade80' : '#f87171' }}>
+                  <span className="font-medium">{debugResult.status === 'success' ? '✓ VALID' : '✗ INVALID'}</span>
+                  <span style={{ color: debugResult.status === 'success' ? '#86efac' : '#fca5a5' }}>{' — '}{debugResult.message}</span>
+                </div>
+              )}
+            </div>
+          );
+        })()}
+
         {/* Editable Answer Editor */}
         {hasTemplate && (
           <div className="rounded-xl overflow-hidden mb-6" style={{ border: '1px solid rgba(74,222,128,0.15)' }}>
             <div className="flex items-center justify-between px-4 py-2" style={{ background: 'rgba(0,0,0,0.35)', borderBottom: '1px solid rgba(74,222,128,0.1)' }}>
-              <span className="font-mono text-xs" style={{ color: '#4ade80' }}>Your Solution</span>
+              <span className="font-mono text-xs flex items-center gap-2" style={{ color: '#4ade80' }}>
+                {hasDebug && (
+                  <span className="w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-bold" style={{ background: 'rgba(74,222,128,0.15)', border: '1px solid rgba(74,222,128,0.25)' }}>B</span>
+                )}
+                {hasDebug ? 'Fix the Algorithm' : 'Your Solution'}
+              </span>
               {!solved && (
                 <span className="text-[10px] uppercase tracking-widest font-bold" style={{ color: attemptsLeft <= 1 ? '#f87171' : '#6a7488' }}>
                   {attemptsLeft} attempt{attemptsLeft !== 1 ? 's' : ''} left
@@ -558,67 +660,10 @@ const ProblemView = () => {
           </div>
         )}
 
-        {/* Verification Result */}
-        {result && (
-          <div
-            className="mb-6 px-4 py-3 rounded-lg text-sm leading-relaxed"
-            style={{
-              background: result.status === 'success' ? 'rgba(74,222,128,0.08)' : 'rgba(248,113,113,0.08)',
-              border: `1px solid ${result.status === 'success' ? 'rgba(74,222,128,0.2)' : 'rgba(248,113,113,0.2)'}`,
-              color: result.status === 'success' ? '#4ade80' : '#f87171',
-            }}
-          >
-            <span className="font-medium">
-              {result.status === 'success' ? '✓ VERIFIED' : '✗ REJECTED'}
-            </span>
-            <span style={{ color: result.status === 'success' ? '#86efac' : '#fca5a5' }}>
-              {' — '}{result.message}
-            </span>
-          </div>
-        )}
-
-        {/* Out of attempts warning */}
-        {!solved && attemptsLeft <= 0 && (
-          <div className="mb-6 px-4 py-3 rounded-lg text-sm flex items-center gap-2"
-            style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.2)', color: '#f87171' }}>
-            <AlertTriangle size={16} /> No attempts remaining for this problem.
-          </div>
-        )}
-
-        {/* Navigation + Submit */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2 self-start sm:self-auto">
-            {prev && (
-              <button onClick={() => navigate(`/stage/${sid}/problem/${prev.id}`)}
-                className="flex items-center gap-1 px-3 py-2 rounded-lg text-sm transition-colors"
-                style={{ color: '#6a7488', background: 'none', border: '1px solid rgba(255,255,255,0.08)', cursor: 'pointer' }}>
-                <ChevronLeft size={14} /> Prev
-              </button>
-            )}
-            {next && (
-              <button onClick={() => navigate(`/stage/${sid}/problem/${next.id}`)}
-                className="flex items-center gap-1 px-3 py-2 rounded-lg text-sm transition-colors"
-                style={{ color: '#6a7488', background: 'none', border: '1px solid rgba(255,255,255,0.08)', cursor: 'pointer' }}>
-                Next <ChevronRight size={14} />
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-3">
-            {!solved && (problem.verification?.mode === 'judge0' || problem.verification?.mode === 'hybrid') && (
-              <button
-                onClick={async () => {
-                  await recordSubmission(sid, problemId, answer, 'solved', selectedLang);
-                  await solveProblem(sid, problemId, answer);
-                  setResult({ status: 'success', message: 'Manually verified by Dev Override.' });
-                }}
-                className="text-sm font-medium px-4 py-2.5 rounded-lg transition-colors"
-                style={{ border: '1px dashed rgba(59, 130, 246, 0.4)', color: '#60a5fa', background: 'transparent', cursor: 'pointer' }}
-              >
-                Force Correct (Dev)
-              </button>
-            )}
-
+        {/* Submit Button Row */}
+        {(hasTemplate || hasFields) && (
+          <div className="flex items-center justify-between mb-6">
+            <div />
             <button onClick={submit} disabled={!canSubmit}
               className="flex items-center gap-2 text-sm font-medium px-6 py-2.5 rounded-lg transition-all duration-200"
               style={{
@@ -635,6 +680,126 @@ const ProblemView = () => {
                 </>
               ) : solved ? '✓ Solved' : `Submit (${attemptsLeft} left)`}
             </button>
+          </div>
+        )}
+
+        {/* Verification Result */}
+        {result && (
+          <div
+            className="mb-4 px-4 py-3 rounded-lg text-sm leading-relaxed"
+            style={{
+              background: result.status === 'success' ? 'rgba(74,222,128,0.08)' : 'rgba(248,113,113,0.08)',
+              border: `1px solid ${result.status === 'success' ? 'rgba(74,222,128,0.2)' : 'rgba(248,113,113,0.2)'}`,
+              color: result.status === 'success' ? '#4ade80' : '#f87171',
+            }}
+          >
+            <span className="font-medium">
+              {result.status === 'success' ? '✓ VERIFIED' : '✗ REJECTED'}
+            </span>
+            <span style={{ color: result.status === 'success' ? '#86efac' : '#fca5a5' }}>
+              {' — '}{result.message}
+            </span>
+          </div>
+        )}
+
+        {/* ──── Unified Test Cases Panel (always visible for judge0 problems) ──── */}
+        {isCodeProblem && problem.visibleTestCases && problem.visibleTestCases.length > 0 && (() => {
+          // Build a merged view: if we have results, overlay pass/fail onto visible test cases
+          const visibleResults = result?.results?.filter(r => r.visible) || [];
+          const hasResults = visibleResults.length > 0;
+
+          return (
+            <div className="mb-6 rounded-xl overflow-hidden" style={{ border: `1px solid ${hasResults ? 'rgba(255,255,255,0.08)' : 'rgba(90,173,255,0.1)'}` }}>
+              <div className="px-4 py-2.5 flex items-center justify-between" style={{ background: 'rgba(0,0,0,0.3)', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+                <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: '#8a94a8' }}>
+                  {hasResults ? 'Test Results' : 'Sample Test Cases'}
+                </span>
+                {hasResults && (
+                  <div className="flex items-center gap-3 text-xs" style={{ color: '#6a7488' }}>
+                    <span>Visible: <strong style={{ color: result.visiblePassed === result.totalVisible ? '#4ade80' : '#f87171' }}>{result.visiblePassed}/{result.totalVisible}</strong></span>
+                    <span>Hidden: <strong style={{ color: result.hiddenPassed === result.totalHidden ? '#4ade80' : '#fbbf24' }}>{result.hiddenPassed}/{result.totalHidden}</strong></span>
+                  </div>
+                )}
+              </div>
+              <div className="divide-y" style={{ borderColor: 'rgba(255,255,255,0.04)' }}>
+                {problem.visibleTestCases.map((tc, i) => {
+                  const tcResult = visibleResults[i]; // may be undefined pre-submission
+                  const statusColor = tcResult ? (tcResult.passed ? '#4ade80' : '#f87171') : '#5aadff';
+                  const statusIcon = tcResult ? (tcResult.passed ? '✓' : '✗') : '○';
+                  const leftBorder = tcResult ? (tcResult.passed ? '2px solid rgba(74,222,128,0.4)' : '2px solid rgba(248,113,113,0.4)') : '2px solid transparent';
+
+                  return (
+                    <div key={`tc-${i}`} className="px-4 py-3" style={{ background: 'rgba(0,0,0,0.2)', borderLeft: leftBorder }}>
+                      <div className="flex items-center gap-2 mb-2">
+                        <span className="text-xs font-bold" style={{ color: statusColor }}>
+                          {statusIcon} Test {i + 1}
+                        </span>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: 'rgba(90,173,255,0.08)', color: '#5aadff' }}>visible</span>
+                        {tcResult?.time && <span className="text-[10px]" style={{ color: '#6a7488' }}>{tcResult.time}</span>}
+                      </div>
+                      <div className={`grid grid-cols-1 gap-2 text-xs font-mono ${tcResult ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
+                        <div>
+                          <div className="mb-0.5" style={{ color: '#6a7488', fontFamily: 'Inter, sans-serif', fontSize: '10px' }}>INPUT</div>
+                          <div className="px-2 py-1.5 rounded whitespace-pre-wrap" style={{ background: 'rgba(0,0,0,0.3)', color: '#a0a8b8' }}>{tc.input}</div>
+                        </div>
+                        <div>
+                          <div className="mb-0.5" style={{ color: '#6a7488', fontFamily: 'Inter, sans-serif', fontSize: '10px' }}>EXPECTED</div>
+                          <div className="px-2 py-1.5 rounded" style={{ background: 'rgba(0,0,0,0.3)', color: '#a0a8b8' }}>{tc.expectedOutput}</div>
+                        </div>
+                        {tcResult && (
+                          <div>
+                            <div className="mb-0.5" style={{ color: '#6a7488', fontFamily: 'Inter, sans-serif', fontSize: '10px' }}>YOUR OUTPUT</div>
+                            <div className="px-2 py-1.5 rounded" style={{ background: 'rgba(0,0,0,0.3)', color: tcResult.passed ? '#4ade80' : '#f87171' }}>
+                              {tcResult.error || tcResult.actualOutput || '(empty)'}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+                {/* Hidden test summary (only after submission) */}
+                {hasResults && result.results.some(r => !r.visible) && (
+                  <div className="px-4 py-3 flex items-center justify-between" style={{ background: 'rgba(0,0,0,0.15)' }}>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold" style={{ color: '#fbbf24' }}>🔒 Hidden Tests</span>
+                      <span className="text-[10px]" style={{ color: '#6a7488' }}>{result.totalHidden} test cases</span>
+                    </div>
+                    <span className="text-xs font-bold" style={{ color: result.hiddenPassed === result.totalHidden ? '#4ade80' : '#fbbf24' }}>
+                      {result.hiddenPassed}/{result.totalHidden} passed
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* Out of attempts warning */}
+        {!solved && attemptsLeft <= 0 && (
+          <div className="mb-6 px-4 py-3 rounded-lg text-sm flex items-center gap-2"
+            style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.2)', color: '#f87171' }}>
+            <AlertTriangle size={16} /> No attempts remaining for this problem.
+          </div>
+        )}
+
+        {/* Navigation */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            {prev && (
+              <button onClick={() => navigate(`/stage/${sid}/problem/${prev.id}`)}
+                className="flex items-center gap-1 px-3 py-2 rounded-lg text-sm transition-colors"
+                style={{ color: '#6a7488', background: 'none', border: '1px solid rgba(255,255,255,0.08)', cursor: 'pointer' }}>
+                <ChevronLeft size={14} /> Prev
+              </button>
+            )}
+            {next && (
+              <button onClick={() => navigate(`/stage/${sid}/problem/${next.id}`)}
+                className="flex items-center gap-1 px-3 py-2 rounded-lg text-sm transition-colors"
+                style={{ color: '#6a7488', background: 'none', border: '1px solid rgba(255,255,255,0.08)', cursor: 'pointer' }}>
+                Next <ChevronRight size={14} />
+              </button>
+            )}
           </div>
         </div>
       </div>

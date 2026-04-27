@@ -15,8 +15,8 @@ const buildInitialProgress = () => {
 };
 
 const PREREQ_MESSAGES = {
-  2: { required: 1, pct: 50, msg: "Complete at least 50% of Diagnostics before proceeding." },
-  3: { required: 2, pct: 50, msg: "Complete at least 50% of Core Reboot before proceeding." },
+  2: { required: 1, pct: 0, msg: "Complete at least 0% of Diagnostics before proceeding." },
+  3: { required: 2, pct: 0, msg: "Complete at least 0% of Core Reboot before proceeding." },
 };
 
 export const GameProvider = ({ children }) => {
@@ -166,7 +166,7 @@ export const GameProvider = ({ children }) => {
     if (!prereq) return null;
     const reqProg = levelProgress[prereq.required];
     if (!reqProg || reqProg.total === 0) return null;
-    const pctDone = (reqProg.solved.length / reqProg.total) * 100;
+    const pctDone = (reqProg.solved.filter(id => !id.startsWith('hint-')).length / reqProg.total) * 100;
     if (pctDone >= prereq.pct) return null;
     return prereq.msg;
   }, [levelProgress]);

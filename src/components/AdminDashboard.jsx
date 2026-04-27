@@ -67,7 +67,7 @@ const AdminDashboard = () => {
       async () => {
         await supabase.from('global_settings').update({ current_phase: 'pre_launch', global_message: '' }).eq('id', 1);
         await supabase.from('problem_progress').delete().not('id', 'is', null);
-        await supabase.from('sabotage_logs').delete().not('id', 'is', null);
+
         await supabase.from('event_feed').delete().not('id', 'is', null);
         await supabase.from('security_alerts').delete().not('id', 'is', null);
         await supabase.from('teams').update({ score: 0, bonus_score: 0, hints_available: 2, hints_used: 0, ship_health: 0, is_disqualified: false }).not('id', 'is', null);
@@ -172,7 +172,7 @@ const AdminDashboard = () => {
             <div className="grid grid-cols-2 gap-2">
               <button onClick={() => updatePhase('active')} className="p-3 bg-green-500/10 text-green-400 border border-green-500/20 rounded-lg text-xs font-bold hover:bg-green-500/20 transition">1. Start Event</button>
               <button onClick={() => updatePhase('phase_1_complete')} className="p-3 bg-orange-500/10 text-orange-400 border border-orange-500/20 rounded-lg text-xs font-bold hover:bg-orange-500/20 transition">2. Stop Phase 1</button>
-              <button onClick={() => updatePhase('sabotage')} className="p-3 bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 rounded-lg text-xs font-bold hover:bg-yellow-500/20 transition">3. Sabotage Round</button>
+
               <button onClick={() => updatePhase('completed')} className="p-3 bg-red-500/10 text-red-400 border border-red-500/20 rounded-lg text-xs font-bold hover:bg-red-500/20 transition">4. End Event</button>
             </div>
           </div>
