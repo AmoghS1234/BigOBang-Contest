@@ -576,8 +576,8 @@ app.post('/api/execute', executeLimiter, async (req, res) => {
 
     const overallStatus = allVisiblePassed ? 'success' : 'error';
     const message = allVisiblePassed
-      ? `Visible tests passed (${visiblePassed}/${problemCases.visibleCases.length}). Hidden tests: ${hiddenPassed}/${problemCases.hiddenCases.length} passed.`
-      : `Some visible tests failed (${visiblePassed}/${problemCases.visibleCases.length}). Fix your solution and resubmit.`;
+      ? 'All sample tests passed! Your solution has been accepted.'
+      : `Some tests failed. Fix your solution and resubmit.`;
 
     return res.status(allVisiblePassed ? 200 : 422).json({
       status: overallStatus,

@@ -800,11 +800,6 @@ const ProblemView = () => {
                 <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: '#8a94a8' }}>
                   {hasResults ? 'Test Results' : 'Sample Test Cases'}
                 </span>
-                {hasResults && (
-                  <div className="flex items-center gap-3 text-xs" style={{ color: '#6a7488' }}>
-                    <span>Visible: <strong style={{ color: result.visiblePassed === result.totalVisible ? '#4ade80' : '#f87171' }}>{result.visiblePassed}/{result.totalVisible}</strong></span>
-                  </div>
-                )}
               </div>
               <div className="divide-y" style={{ borderColor: 'rgba(255,255,255,0.04)' }}>
                 {problem.visibleTestCases.map((tc, i) => {
@@ -819,7 +814,7 @@ const ProblemView = () => {
                         <span className="text-xs font-bold" style={{ color: statusColor }}>
                           {statusIcon} Test {i + 1}
                         </span>
-                        <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: 'rgba(90,173,255,0.08)', color: '#5aadff' }}>visible</span>
+                        
                         {tcResult?.time && <span className="text-[10px]" style={{ color: '#6a7488' }}>{tcResult.time}</span>}
                       </div>
                       <div className={`grid grid-cols-1 gap-2 text-xs font-mono ${tcResult ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
