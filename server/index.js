@@ -74,7 +74,7 @@ app.post('/api/admin/action', async (req, res) => {
       case 'RESET_ALL':
         await supabaseAdmin.from('global_settings').update({ current_phase: 'pre_launch', global_message: '' }).eq('id', 1);
         await supabaseAdmin.from('problem_progress').delete().not('id', 'is', null);
-        await supabaseAdmin.from('teams').update({ score: 0, bonus_score: 0, hints_available: 2, is_disqualified: false }).not('id', 'is', null);
+        await supabaseAdmin.from('teams').update({ score: 0, bonus_score: 0, hints_available: 0, is_disqualified: false }).not('id', 'is', null);
         break;
 
       case 'ADJUST_TIMER':
