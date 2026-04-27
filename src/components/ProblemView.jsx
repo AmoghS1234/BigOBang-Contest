@@ -205,7 +205,7 @@ const ProblemView = () => {
 
         const response = await verifySubmission(teamId || 'anonymous', problemId, submission);
         setResult(response);
-        await recordSubmission(sid, problemId, JSON.stringify(submission), response.status === 'success' ? 'solved' : 'failed', selectedLang);
+        await recordSubmission(sid, problemId, JSON.stringify(submission), response.status === 'success' ? 'solved' : 'in_progress', selectedLang);
 
       } else if (verification && verification.mode === 'judge0') {
         if (answer.length > CODE_SIZE_LIMIT) {
@@ -216,7 +216,7 @@ const ProblemView = () => {
         const response = await executeCode(teamId || 'anonymous', problemId, answer, selectedLang);
         setResult(response);
         const passed = response.status === 'success';
-        await recordSubmission(sid, problemId, answer, passed ? 'solved' : 'failed', selectedLang);
+        await recordSubmission(sid, problemId, answer, passed ? 'solved' : 'in_progress', selectedLang);
 
       } else {
         setResult({ status: 'error', message: 'This problem has no verification mode configured. Contact an admin.' });
