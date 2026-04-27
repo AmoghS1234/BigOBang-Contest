@@ -270,42 +270,7 @@ const TEST_CASES = {
       { input: '5 6 1\n1 2 1\n1 3 2\n2 4 4\n3 4 2\n4 5 1\n2 3 1', expectedOutput: '0 1 2 4 5' },
     ],
   },
-  // ═══════════════════════════════════════════════════════════════════════
-  // STAGE 3 HIDDEN: Core Cascade Debug (Nth Prime)
-  // ═══════════════════════════════════════════════════════════════════════
-  'hint-3': {
-    langIds: LANG_IDS,
-    wrappers: {
-      python: `\nimport sys\nif __name__ == "__main__":\n    n = int(sys.stdin.read().strip())\n    ans = nth_prime(n)\n    print(str(ans))`,
-      cpp: `#include <iostream>\nusing namespace std;\n\n%%USER_CODE%%\n\nint main() {\n    int n; if(!(cin >> n)) return 0;\n    cout << nth_prime(n) << endl;\n    return 0;\n}`,
-      c: `#include <stdio.h>\n\n%%USER_CODE%%\n\nint main() {\n    int n; if(scanf("%d", &n) != 1) return 0;\n    printf("%d\\n", nth_prime(n));\n    return 0;\n}`,
-      java: `import java.util.*;\n\npublic class Main {\n    %%USER_CODE%%\n\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if(!sc.hasNextInt()) return;\n        int n = sc.nextInt();\n        System.out.println(nthPrime(n));\n    }\n}`,
-    },
-    visibleCases: [
-      { input: '3', expectedOutput: '5' },
-      { input: '1', expectedOutput: '2' },
-      { input: '5', expectedOutput: '11' },
-      { input: '10', expectedOutput: '29' },
-    ],
-    hiddenCases: [
-      { input: '4', expectedOutput: '7' },
-      { input: '2', expectedOutput: '3' },
-      { input: '6', expectedOutput: '13' },
-      { input: '7', expectedOutput: '17' },
-      { input: '8', expectedOutput: '19' },
-      { input: '9', expectedOutput: '23' },
-      { input: '11', expectedOutput: '31' },
-      { input: '15', expectedOutput: '47' },
-      { input: '20', expectedOutput: '71' },
-      { input: '50', expectedOutput: '229' },
-      { input: '100', expectedOutput: '541' },
-      { input: '1000', expectedOutput: '7919' },
-      { input: '123', expectedOutput: '677' },
-      { input: '555', expectedOutput: '4013' },
-      { input: '99', expectedOutput: '523' },
-      { input: '25', expectedOutput: '97' },
-    ],
-  },
 };
 
 module.exports = { TEST_CASES, LANG_IDS };
+

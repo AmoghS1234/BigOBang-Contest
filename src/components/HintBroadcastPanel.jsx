@@ -4,9 +4,8 @@ import { supabase } from '../services/supabaseClient';
 import { useAuth } from '../contexts/AuthContext';
 
 const HINT_PROBLEMS = [
-  { id: 'hint-1', name: 'Shield Harmonics', stage: 1, difficulty: 'Easy' },
-  { id: 'hint-2', name: 'Gravimetric Cycles', stage: 2, difficulty: 'Medium' },
-  { id: 'hint-3', name: 'Core Cascade', stage: 3, difficulty: 'Hard' }
+  { id: 'hint-1', name: "Pascal's Triangle", stage: 1, difficulty: 'Easy', desc: 'Generate the first N rows of Pascal\'s Triangle.' },
+  { id: 'hint-2', name: 'Happy Number', stage: 2, difficulty: 'Medium', desc: 'Check if a number reaches 1 via digit-square sums.' },
 ];
 
 const HintBroadcastPanel = ({ onClose }) => {
@@ -45,9 +44,7 @@ const HintBroadcastPanel = ({ onClose }) => {
           setCurrentBroadcast(parsed);
           return;
         }
-      } catch (e) {
-          // not json
-      }
+      } catch (e) { /* not json */ }
     }
     setCurrentBroadcast(null);
   };
@@ -56,7 +53,7 @@ const HintBroadcastPanel = ({ onClose }) => {
     if (!selectedHint) return alert("Select a hint problem first");
     const expiresAt = Date.now() + (duration * 60 * 1000);
     const hintObj = HINT_PROBLEMS.find(h => h.id === selectedHint);
-    
+
     await performAdminAction('START_BROADCAST', {
       id: selectedHint,
       stage: hintObj.stage,
@@ -70,89 +67,123 @@ const HintBroadcastPanel = ({ onClose }) => {
     fetchGlobalMessage();
   };
 
+  const getRemainingTime = () => {
+    if (!currentBroadcast?.expiresAt) return '';
+    const rem = Math.max(0, Math.floor((currentBroadcast.expiresAt - Date.now()) / 1000));
+    const m = Math.floor(rem / 60);
+    const s = rem % 60;
+    return `${m}m ${s}s`;
+  };
+
+  const activeName = currentBroadcast ? HINT_PROBLEMS.find(h => h.id === currentBroadcast.id)?.name || currentBroadcast.id : '';
+
   return (
     <div className="flex-1 overflow-y-auto" style={{ background: 'rgba(0,0,0,0.3)' }}>
-      <div className="max-w-7xl mx-auto px-8 pt-12 pb-24">
-        
-        <button onClick={onClose} className="flex items-center gap-2 mb-8 text-sm transition-colors hover:text-white" style={{ color: '#8a94a8' }}>
+      <div className="max-w-2xl mx-auto px-4 sm:px-6 pt-6 sm:pt-10 pb-24">
+
+        <button onClick={onClose} className="flex items-center gap-2 mb-6 text-sm transition-colors hover:text-white cursor-pointer" style={{ color: '#8a94a8', background: 'none', border: 'none' }}>
           <ArrowLeft size={16} /> Back to Dashboard
         </button>
 
-        <div className="flex items-center gap-3 mb-10">
-          <Radio size={28} style={{ color: '#4ade80' }} className={currentBroadcast ? 'animate-pulse' : ''} />
+        <div className="flex items-center gap-3 mb-8">
+          <Radio size={24} style={{ color: '#4ade80' }} className={currentBroadcast ? 'animate-pulse' : ''} />
           <div>
-            <h1 className="text-2xl font-bold tracking-tight" style={{ color: '#eef0f4' }}>Hint Broadcast Terminal</h1>
-            <p className="text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>Selectively deploy hint puzzles to all active fleets.</p>
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">Hint Broadcast</h1>
+            <p className="text-[10px] sm:text-xs text-gray-500">Deploy bonus hint problems to all teams.</p>
           </div>
         </div>
 
+        {/* Active Broadcast Banner */}
         {currentBroadcast && (
-            <div className="mb-10 p-6 rounded-2xl flex items-center justify-between" style={{ background: 'rgba(74,222,128,0.1)', border: '1px solid rgba(74,222,128,0.2)' }}>
-                <div>
-                   <h2 className="text-lg font-bold mb-1" style={{ color: '#4ade80' }}>ACTIVE BROADCAST DETECTED</h2>
-                   <p className="text-sm" style={{ color: '#eef0f4' }}>Transmitting <strong>{currentBroadcast.id}</strong></p>
-                   <p className="text-xs mt-1" style={{ color: '#8a94a8' }}>Automatically expires at {new Date(currentBroadcast.expiresAt).toLocaleTimeString()}</p>
-                </div>
-                <button onClick={stopBroadcast} className="flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 transition-all shadow-[0_0_15px_rgba(248,113,113,0.3)]">
-                    <Square size={16} /> TERMINATE BROADCAST
-                </button>
+          <div className="mb-8 p-4 sm:p-5 rounded-xl" style={{ background: 'rgba(74,222,128,0.1)', border: '1px solid rgba(74,222,128,0.2)' }}>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <h2 className="text-sm sm:text-base font-bold" style={{ color: '#4ade80' }}>🟢 LIVE BROADCAST</h2>
+                <p className="text-sm text-white mt-1">Transmitting: <strong>{activeName}</strong></p>
+                <p className="text-xs mt-1" style={{ color: '#8a94a8' }}>
+                  Expires at {new Date(currentBroadcast.expiresAt).toLocaleTimeString()} ({getRemainingTime()} remaining)
+                </p>
+              </div>
+              <button
+                onClick={stopBroadcast}
+                className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 transition cursor-pointer shrink-0"
+              >
+                <Square size={14} /> Stop
+              </button>
             </div>
+          </div>
         )}
 
-        <div className="grid grid-cols-3 gap-6">
-            <div className="col-span-2 space-y-3">
-                <h3 className="text-sm uppercase tracking-wider font-semibold mb-2" style={{ color: '#eef0f4' }}>Available Payloads</h3>
-                {HINT_PROBLEMS.map(p => (
-                    <div 
-                       key={p.id}
-                       onClick={() => setSelectedHint(p.id)}
-                       className="p-4 rounded-xl flex items-center justify-between cursor-pointer transition-all border"
-                       style={{ 
-                         background: selectedHint === p.id ? 'rgba(90,173,255,0.1)' : 'rgba(255,255,255,0.02)',
-                         borderColor: selectedHint === p.id ? '#5aadff' : 'rgba(255,255,255,0.05)',
-                       }}
-                    >
-                        <div>
-                            <p className="font-bold text-sm" style={{ color: '#eef0f4' }}>{p.name} <span className="font-mono text-xs opacity-50 ml-2">({p.id})</span></p>
-                            <p className="text-xs mt-1" style={{ color: '#8a94a8' }}>Stage {p.stage} — {p.difficulty}</p>
-                        </div>
-                        <div className="w-4 h-4 rounded-full border border-white/20 flex items-center justify-center">
-                            {selectedHint === p.id && <div className="w-2 h-2 rounded-full" style={{ background: '#5aadff' }}></div>}
-                        </div>
-                    </div>
-                ))}
+        {/* Hint Selection */}
+        <h3 className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-3">Select Hint Problem</h3>
+        <div className="flex flex-col gap-2 mb-6">
+          {HINT_PROBLEMS.map(p => (
+            <div
+              key={p.id}
+              onClick={() => setSelectedHint(p.id)}
+              className="p-4 rounded-xl flex items-center justify-between cursor-pointer transition-all border"
+              style={{
+                background: selectedHint === p.id ? 'rgba(90,173,255,0.1)' : 'rgba(255,255,255,0.03)',
+                borderColor: selectedHint === p.id ? '#5aadff' : 'rgba(255,255,255,0.06)',
+              }}
+            >
+              <div className="min-w-0">
+                <p className="font-bold text-sm text-white truncate">{p.name}</p>
+                <p className="text-xs mt-0.5" style={{ color: '#8a94a8' }}>Stage {p.stage} · {p.difficulty} · <span className="text-gray-600">{p.id}</span></p>
+                <p className="text-[11px] mt-1 text-gray-500">{p.desc}</p>
+              </div>
+              <div className="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ml-3" style={{ borderColor: selectedHint === p.id ? '#5aadff' : 'rgba(255,255,255,0.15)' }}>
+                {selectedHint === p.id && <div className="w-2.5 h-2.5 rounded-full" style={{ background: '#5aadff' }} />}
+              </div>
             </div>
+          ))}
+        </div>
 
-            <div>
-                <h3 className="text-sm uppercase tracking-wider font-semibold mb-4" style={{ color: '#eef0f4' }}>Transmission Settings</h3>
-                <div className="p-6 rounded-2xl border" style={{ background: 'rgba(255,255,255,0.02)', borderColor: 'rgba(255,255,255,0.05)' }}>
-                    <label className="block text-xs uppercase tracking-wider mb-2" style={{ color: '#8a94a8' }}>Window Duration (Minutes)</label>
-                    <input 
-                       type="number"
-                       value={duration}
-                       onChange={e => setDuration(e.target.value)}
-                       min="1" max="60"
-                       className="w-full bg-black/50 border border-white/10 rounded-lg p-3 text-white mb-6 outline-none focus:border-accent"
-                    />
+        {/* Duration + Launch */}
+        <div className="p-5 rounded-xl border" style={{ background: 'rgba(255,255,255,0.03)', borderColor: 'rgba(255,255,255,0.06)' }}>
+          <label className="block text-[10px] uppercase tracking-widest font-bold mb-2" style={{ color: '#8a94a8' }}>
+            <Clock size={11} className="inline mr-1" /> Duration (minutes)
+          </label>
+          <div className="flex items-center gap-2 mb-5">
+            {[3, 5, 10, 15].map(v => (
+              <button
+                key={v}
+                onClick={() => setDuration(v)}
+                className="px-4 py-2 rounded-lg text-xs font-bold transition cursor-pointer"
+                style={{
+                  background: duration === v ? 'rgba(90,173,255,0.15)' : 'rgba(255,255,255,0.05)',
+                  color: duration === v ? '#5aadff' : '#8a94a8',
+                  border: `1px solid ${duration === v ? 'rgba(90,173,255,0.3)' : 'rgba(255,255,255,0.08)'}`,
+                }}
+              >
+                {v}m
+              </button>
+            ))}
+            <input
+              type="number"
+              value={duration}
+              onChange={e => setDuration(Math.max(1, Math.min(60, parseInt(e.target.value) || 1)))}
+              min="1" max="60"
+              className="w-16 bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-white text-xs text-center outline-none focus:border-blue-500/50"
+            />
+          </div>
 
-                    <button 
-                       onClick={startBroadcast}
-                       disabled={!selectedHint || currentBroadcast}
-                       className="w-full flex items-center justify-center gap-2 py-4 rounded-xl text-sm font-bold uppercase tracking-wider transition-all disabled:opacity-50"
-                       style={{ 
-                           background: (!selectedHint || currentBroadcast) ? 'rgba(255,255,255,0.05)' : '#4ade80', 
-                           color: (!selectedHint || currentBroadcast) ? '#6a7488' : '#000',
-                           boxShadow: (!selectedHint || currentBroadcast) ? 'none' : '0 0 20px rgba(74,222,128,0.4)',
-                           border: 'none', cursor: 'pointer'
-                       }}
-                    >
-                       <Radio size={18} /> Initiate Broadcast
-                    </button>
-                    <p className="text-xs text-center mt-4" style={{ color: '#6a7488' }}>
-                         This will override any active broadcasts. Hints will vanish from student radards instantly when duration ends.
-                    </p>
-                </div>
-            </div>
+          <button
+            onClick={startBroadcast}
+            disabled={!selectedHint || !!currentBroadcast}
+            className="w-full flex items-center justify-center gap-2 py-3.5 rounded-xl text-sm font-bold uppercase tracking-wider transition-all disabled:opacity-30 cursor-pointer"
+            style={{
+              background: (!selectedHint || currentBroadcast) ? 'rgba(255,255,255,0.05)' : '#4ade80',
+              color: (!selectedHint || currentBroadcast) ? '#6a7488' : '#000',
+              boxShadow: (!selectedHint || currentBroadcast) ? 'none' : '0 0 20px rgba(74,222,128,0.3)',
+              border: 'none',
+            }}
+          >
+            <Radio size={16} /> {currentBroadcast ? 'Broadcast Active' : 'Start Broadcast'}
+          </button>
+          <p className="text-[10px] text-gray-600 text-center mt-3">
+            Students will see the hint problem on their sidebar for the selected duration.
+          </p>
         </div>
 
       </div>
