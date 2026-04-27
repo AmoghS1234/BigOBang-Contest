@@ -73,7 +73,11 @@ app.post('/api/admin/action', async (req, res) => {
 
       case 'RESET_ALL':
         await supabaseAdmin.from('global_settings').update({ current_phase: 'pre_launch', global_message: '' }).eq('id', 1);
-        await supabaseAdmin.from('problem_progress').delete().not('id', 'is', null);
+        // Reset progress rows to initial state (don't delete — they were initialized by import-teams)
+        await supabaseAdmin.from('problem_progress').update({
+          status: 'unsolved', attempts: 0, hints_used: 0,
+          last_code: null, last_result: null, last_language: 'python', solved_at: null
+        }).not('id', 'is', null);
         await supabaseAdmin.from('teams').update({ score: 0, bonus_score: 0, hints_available: 0, is_disqualified: false }).not('id', 'is', null);
         break;
 

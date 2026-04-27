@@ -33,7 +33,9 @@ export const GameProvider = ({ children }) => {
   const [globalMessage, setGlobalMessage] = useState(null);
   const [isDisqualified, setIsDisqualified] = useState(false);
   const [submissionCounts, setSubmissionCounts] = useState({});
-  const [problemHints, setProblemHints] = useState({});  // { [problemId]: numHintsUsed }
+  const [problemHints, setProblemHints] = useState({});
+  const [savedResults, setSavedResults] = useState({});    // { [problemId]: lastResultJSON }
+  const [savedCode, setSavedCode] = useState({});           // { [problemId]: { code, language } }
 
   useEffect(() => {
     if (!userProfile?.team_id || userRole === 'admin') return;
@@ -54,9 +56,13 @@ export const GameProvider = ({ children }) => {
           const newProg = buildInitialProgress();
           const counts = {};
           const hintMap = {};
+          const results = {};
+          const codes = {};
           prog.forEach(p => {
             counts[p.problem_id] = p.attempts || 0;
             if (p.hints_used) hintMap[p.problem_id] = p.hints_used;
+            if (p.last_result) results[p.problem_id] = p.last_result;
+            if (p.last_code) codes[p.problem_id] = { code: p.last_code, language: p.last_language || 'python' };
             if (p.status === 'solved' && newProg[p.stage_id]) {
               newProg[p.stage_id].solved.push(p.problem_id);
             }
@@ -64,6 +70,8 @@ export const GameProvider = ({ children }) => {
           setLevelProgress(newProg);
           setSubmissionCounts(counts);
           setProblemHints(hintMap);
+          setSavedResults(results);
+          setSavedCode(codes);
         }
       } catch (err) {
         console.error('Failed to load game data:', err);
@@ -94,7 +102,6 @@ export const GameProvider = ({ children }) => {
             const { data: teamData } = await supabase.from('teams').select('is_disqualified, hints_available').eq('id', teamId).single();
             if (teamData) {
               setIsDisqualified(teamData.is_disqualified);
-              // Sync hints from DB (in case teammate used one)
               setHints(prev => ({ ...prev, available: teamData.hints_available }));
             }
         }
@@ -116,28 +123,41 @@ export const GameProvider = ({ children }) => {
     });
   }, []);
 
-  const recordSubmission = useCallback(async (stageId, problemId, code, status, language = 'python') => {
+  // Called on EVERY submission attempt (pass or fail)
+  const recordSubmission = useCallback(async (stageId, problemId, code, status, language = 'python', resultObj = null) => {
     if (!teamId) return;
     
-    const { data: newCount, error } = await supabase.rpc('record_submission', {
+    const { data: result, error } = await supabase.rpc('record_submission', {
       p_team_id: teamId,
       p_stage_id: stageId,
       p_problem_id: problemId,
       p_code: code,
       p_status: status,
       p_language: language,
+      p_result: resultObj ? JSON.stringify(resultObj) : null,
     });
 
     if (error) {
-      throw new Error(error.message || 'Submission failed');
+      console.error('record_submission error:', error.message);
+      // Don't throw — let the UI continue even if DB write fails
+      return;
     }
 
-    if (newCount !== null) {
+    // result is { attempts: N, status: 'solved'|'unsolved' }
+    if (result) {
       setSubmissionCounts(prev => ({
         ...prev,
-        [problemId]: newCount
+        [problemId]: result.attempts
       }));
+      // Use the DB-authoritative status (handles case where it was already solved)
+      status = result.status;
     }
+
+    // Update local saved result
+    if (resultObj) {
+      setSavedResults(prev => ({ ...prev, [problemId]: resultObj }));
+    }
+    setSavedCode(prev => ({ ...prev, [problemId]: { code, language } }));
 
     if (status === 'solved') {
       setLevelProgress(prev => {
@@ -176,10 +196,9 @@ export const GameProvider = ({ children }) => {
 
   const useHintOnProblem = useCallback(async (problemId, stageId) => {
     const currentOnProblem = problemHints[problemId] || 0;
-    if (currentOnProblem >= 1) return; // max 1 hint reveal per problem
-    if (hints.available <= 0) return; // no hints left
+    if (currentOnProblem >= 1) return;
+    if (hints.available <= 0) return;
 
-    // Optimistic local state update
     setHints(prev => ({ ...prev, available: prev.available - 1 }));
     setProblemHints(prev => ({ ...prev, [problemId]: currentOnProblem + 1 }));
 
@@ -193,14 +212,12 @@ export const GameProvider = ({ children }) => {
         if (hintErr) throw hintErr;
       } catch (err) {
         console.error('Failed to save hint usage:', err);
-        // Revert optimistic update on failure
         setHints(prev => ({ ...prev, available: prev.available + 1 }));
         setProblemHints(prev => ({ ...prev, [problemId]: currentOnProblem }));
       }
     }
   }, [teamId, hints, problemHints]);
 
-  // hintsRemaining is now just hints.available (the DB tracks the true remaining count)
   const hintsRemaining = Math.max(0, hints.available);
 
   const isProblemSolved = useCallback((problemId) => {
@@ -226,7 +243,8 @@ export const GameProvider = ({ children }) => {
       teamId, teamName, hints, hintsRemaining, useHintOnProblem, events,
       totalSolved, totalProblems, resetGame, getStageWarning,
       globalPhase, isGlobalPaused, globalMessage, isDisqualified,
-      submissionCounts, recordSubmission, problemHints
+      submissionCounts, recordSubmission, problemHints,
+      savedResults, savedCode,
     }}>
       {children}
     </GameContext.Provider>

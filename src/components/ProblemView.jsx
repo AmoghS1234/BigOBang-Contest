@@ -105,7 +105,7 @@ const TaskRenderer = ({ text }) => {
 const ProblemView = () => {
   const { stageId, problemId } = useParams();
   const navigate = useNavigate();
-  const { isProblemSolved, hintsRemaining, useHintOnProblem, teamId, submissionCounts, recordSubmission, problemHints } = useGame();
+  const { isProblemSolved, hintsRemaining, useHintOnProblem, teamId, submissionCounts, recordSubmission, problemHints, savedResults, savedCode } = useGame();
   const [compiling, setCompiling] = useState(false);
   const [codePerLang, setCodePerLang] = useState({});
   const [fieldValues, setFieldValues] = useState({});
@@ -114,7 +114,6 @@ const ProblemView = () => {
   const [debugFieldValues, setDebugFieldValues] = useState({});
   const [debugResult, setDebugResult] = useState(null);
   const [debugCompiling, setDebugCompiling] = useState(false);
-  const [localAttempts, setLocalAttempts] = useState(0);
 
   const sid = parseInt(stageId, 10);
   const stage = STAGES.find(s => s.id === sid);
@@ -122,9 +121,7 @@ const ProblemView = () => {
 
   const isCodeProblem = problem?.verification?.mode === 'judge0';
   const maxSub = isCodeProblem ? MAX_SUBMISSIONS_CODE : MAX_SUBMISSIONS_ANALYTIC;
-  // Use the higher of DB count vs local count (covers both fresh loads and current session)
-  const dbAttempts = submissionCounts[problemId] || 0;
-  const attempts = Math.max(dbAttempts, localAttempts);
+  const attempts = submissionCounts[problemId] || 0;
   const attemptsLeft = maxSub - attempts;
 
   const hasCode = problem?.code && typeof problem.code === 'object';
@@ -140,7 +137,15 @@ const ProblemView = () => {
   useEffect(() => {
     if (problem) {
       userEdited.current = false;
-      setCodePerLang({});
+
+      // Restore code from DB if available
+      const dbCode = savedCode[problemId];
+      if (dbCode) {
+        setCodePerLang({ [dbCode.language]: dbCode.code });
+        setSelectedLang(dbCode.language);
+      } else {
+        setCodePerLang({});
+      }
 
       const savedFields = localStorage.getItem(`fields_${problemId}`);
       if (savedFields) {
@@ -149,22 +154,14 @@ const ProblemView = () => {
         setFieldValues({});
       }
 
-      // Restore saved result (test case pass/fail, actual output) from localStorage
-      const savedResult = localStorage.getItem(`result_${problemId}`);
-      if (savedResult) {
-        try { setResult(JSON.parse(savedResult)); } catch (e) { setResult(null); }
-      } else {
-        setResult(null);
-      }
-
-      // Restore local attempt count from localStorage
-      const savedAttempts = parseInt(localStorage.getItem(`attempts_${problemId}`) || '0', 10);
-      setLocalAttempts(savedAttempts);
+      // Restore result from DB
+      const dbResult = savedResults[problemId];
+      setResult(dbResult || null);
 
       setDebugResult(null);
       setDebugFieldValues({});
     }
-  }, [problemId]);
+  }, [problemId, savedResults, savedCode]);
 
   useEffect(() => {
     if (problem && userEdited.current) {
@@ -187,11 +184,6 @@ const ProblemView = () => {
     if (!canSubmit) return;
     setCompiling(true);
     setResult(null);
-
-    // Increment local attempt counter immediately
-    const newAttempts = localAttempts + 1;
-    setLocalAttempts(newAttempts);
-    localStorage.setItem(`attempts_${problemId}`, String(newAttempts));
 
     try {
       const verification = problem.verification;
@@ -224,26 +216,19 @@ const ProblemView = () => {
 
         const response = await verifySubmission(teamId || 'anonymous', problemId, submission);
         setResult(response);
-        try { localStorage.setItem(`result_${problemId}`, JSON.stringify(response)); } catch(e) {}
-        if (response.status === 'success') {
-          await recordSubmission(sid, problemId, JSON.stringify(submission), 'solved', selectedLang);
-        }
+        const status = response.status === 'success' ? 'solved' : 'unsolved';
+        await recordSubmission(sid, problemId, JSON.stringify(submission), status, selectedLang, response);
 
       } else if (verification && verification.mode === 'judge0') {
         if (answer.length > CODE_SIZE_LIMIT) {
-          const errResult = { status: 'error', message: `Code is too large (${Math.round(answer.length / 1024)}KB). Maximum allowed is 50KB.` };
-          setResult(errResult);
-          try { localStorage.setItem(`result_${problemId}`, JSON.stringify(errResult)); } catch(e) {}
+          setResult({ status: 'error', message: `Code is too large (${Math.round(answer.length / 1024)}KB). Maximum allowed is 50KB.` });
           setCompiling(false);
           return;
         }
         const response = await executeCode(teamId || 'anonymous', problemId, answer, selectedLang);
         setResult(response);
-        try { localStorage.setItem(`result_${problemId}`, JSON.stringify(response)); } catch(e) {}
         const passed = response.status === 'success';
-        if (passed) {
-          await recordSubmission(sid, problemId, answer, 'solved', selectedLang);
-        }
+        await recordSubmission(sid, problemId, answer, passed ? 'solved' : 'unsolved', selectedLang, response);
 
       } else {
         setResult({ status: 'error', message: 'This problem has no verification mode configured. Contact an admin.' });
@@ -256,7 +241,6 @@ const ProblemView = () => {
           : `Unexpected error: ${err.message}`,
       };
       setResult(errResult);
-      try { localStorage.setItem(`result_${problemId}`, JSON.stringify(errResult)); } catch(e) {}
     } finally {
       setCompiling(false);
     }

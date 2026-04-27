@@ -15,6 +15,21 @@ const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
   auth: { persistSession: false }
 });
 
+// All problems that need a problem_progress row per team
+const ALL_PROBLEMS = [
+  { stage_id: 1, problem_id: '1-1' },
+  { stage_id: 1, problem_id: '1-2' },
+  { stage_id: 1, problem_id: '1-3' },
+  { stage_id: 1, problem_id: '1-4' },
+  { stage_id: 1, problem_id: 'hint-1' },
+  { stage_id: 2, problem_id: '2-1' },
+  { stage_id: 2, problem_id: '2-2' },
+  { stage_id: 2, problem_id: '2-3' },
+  { stage_id: 2, problem_id: 'hint-2' },
+  { stage_id: 3, problem_id: '3-1' },
+  { stage_id: 3, problem_id: '3-2' },
+];
+
 // Helper to generate a friendly 6-digit code (e.g. 192837)
 const generateCode = () => Math.floor(100000 + Math.random() * 900000).toString();
 
@@ -29,8 +44,6 @@ async function importTeams() {
   console.log('📖 Reading teams.csv...');
   const fileContent = fs.readFileSync(CSV_FILE_PATH, 'utf-8');
   
-  // Assuming the CSV has headers. 
-  // Update the column names in your CSV to match these exactly (or update the script to match your CSV headers)
   const records = parse(fileContent, {
     columns: true,
     skip_empty_lines: true,
@@ -89,7 +102,6 @@ async function importTeams() {
 
     if (p1Err) {
       console.error(`❌ Failed to create Player 1 (${p1Usn}) for team '${teamName}':`, p1Err.message);
-      // We don't increment overall errorCount here as the team was still formed, but this is bad
     }
 
     // 3. Create Player 2 (if exists)
@@ -108,15 +120,33 @@ async function importTeams() {
       }
     }
 
-    console.log(`✅ Imported Team: ${teamName} | Code: ${joinCode}`);
+    // 4. Initialize problem_progress for ALL problems
+    const progressRows = ALL_PROBLEMS.map(p => ({
+      team_id: teamId,
+      stage_id: p.stage_id,
+      problem_id: p.problem_id,
+      status: 'unsolved',
+      attempts: 0,
+      hints_used: 0,
+    }));
+
+    const { error: progErr } = await supabaseAdmin
+      .from('problem_progress')
+      .insert(progressRows);
+
+    if (progErr) {
+      console.error(`❌ Failed to init problem_progress for team '${teamName}':`, progErr.message);
+    }
+
+    console.log(`✅ Imported Team: ${teamName} | Code: ${joinCode} | ${ALL_PROBLEMS.length} problems initialized`);
     successCount++;
   }
 
   console.log(`\n🎉 Import Complete!`);
-  console.log(`Successfully created: ${successCount} teams`);
+  console.log(`Successfully created: ${successCount} teams (with ${ALL_PROBLEMS.length} problem entries each)`);
   if (errorCount > 0) console.log(`Errors: ${errorCount}`);
   
-  console.log(`\n⚠️  IMPORTANT: Please copy the team join codes from your Supabase 'teams' table and email them to the respective teams!`);
+  console.log(`\n⚠️  IMPORTANT: Please copy the team join codes from your Supabase 'teams' table and share them with the respective teams!`);
 }
 
 importTeams();
