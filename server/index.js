@@ -353,9 +353,9 @@ async function judge0Submit(sourceCode, stdin, expectedOutput, languageId) {
   const startTime = Date.now();
   let polls = 0;
   
-  // Max 6000ms polling, max 24 polls 
-  while (polls < 24 && (Date.now() - startTime) < 6000) {
-    await new Promise(r => setTimeout(r, 250));
+  // Max 20000ms polling, max 40 polls 
+  while (polls < 40 && (Date.now() - startTime) < 20000) {
+    await new Promise(r => setTimeout(r, 500));
     polls++;
 
     try {

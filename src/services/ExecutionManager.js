@@ -57,27 +57,40 @@ export const verifySubmission = async (teamId, problemId, submission) => {
  * Returns structured visible/hidden test case results.
  */
 export const executeCode = async (teamId, problemId, code, language) => {
-  const res = await fetch(`${API_BASE}/api/execute`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ teamId, problemId, code, language }),
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 120000); // 120s timeout for multi-case execution
 
-  const data = await res.json();
+  try {
+    const res = await fetch(`${API_BASE}/api/execute`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ teamId, problemId, code, language }),
+      signal: controller.signal,
+    });
 
-  if (!res.ok && !data.message) {
-    throw new Error(`Server returned ${res.status}`);
+    const data = await res.json();
+
+    if (!res.ok && !data.message) {
+      throw new Error(`Server returned ${res.status}`);
+    }
+
+    return {
+      status: data.status || (res.ok ? 'success' : 'error'),
+      message: data.message || 'Unknown response from execution engine.',
+      results: data.results || [],
+      visiblePassed: data.visiblePassed || 0,
+      hiddenPassed: data.hiddenPassed || 0,
+      totalVisible: data.totalVisible || 0,
+      totalHidden: data.totalHidden || 0,
+    };
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      throw new Error('Code execution timed out. The server took too long to respond. Try simplifying your code or try again.');
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
   }
-
-  return {
-    status: data.status || (res.ok ? 'success' : 'error'),
-    message: data.message || 'Unknown response from execution engine.',
-    results: data.results || [],
-    visiblePassed: data.visiblePassed || 0,
-    hiddenPassed: data.hiddenPassed || 0,
-    totalVisible: data.totalVisible || 0,
-    totalHidden: data.totalHidden || 0,
-  };
 };
 
 /**

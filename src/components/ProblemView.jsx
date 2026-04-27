@@ -114,6 +114,7 @@ const ProblemView = () => {
   const [debugFieldValues, setDebugFieldValues] = useState({});
   const [debugResult, setDebugResult] = useState(null);
   const [debugCompiling, setDebugCompiling] = useState(false);
+  const [localAttempts, setLocalAttempts] = useState(0);
 
   const sid = parseInt(stageId, 10);
   const stage = STAGES.find(s => s.id === sid);
@@ -121,7 +122,9 @@ const ProblemView = () => {
 
   const isCodeProblem = problem?.verification?.mode === 'judge0';
   const maxSub = isCodeProblem ? MAX_SUBMISSIONS_CODE : MAX_SUBMISSIONS_ANALYTIC;
-  const attempts = submissionCounts[problemId] || 0;
+  // Use the higher of DB count vs local count (covers both fresh loads and current session)
+  const dbAttempts = submissionCounts[problemId] || 0;
+  const attempts = Math.max(dbAttempts, localAttempts);
   const attemptsLeft = maxSub - attempts;
 
   const hasCode = problem?.code && typeof problem.code === 'object';
@@ -146,7 +149,18 @@ const ProblemView = () => {
         setFieldValues({});
       }
 
-      setResult(null);
+      // Restore saved result (test case pass/fail, actual output) from localStorage
+      const savedResult = localStorage.getItem(`result_${problemId}`);
+      if (savedResult) {
+        try { setResult(JSON.parse(savedResult)); } catch (e) { setResult(null); }
+      } else {
+        setResult(null);
+      }
+
+      // Restore local attempt count from localStorage
+      const savedAttempts = parseInt(localStorage.getItem(`attempts_${problemId}`) || '0', 10);
+      setLocalAttempts(savedAttempts);
+
       setDebugResult(null);
       setDebugFieldValues({});
     }
@@ -173,6 +187,11 @@ const ProblemView = () => {
     if (!canSubmit) return;
     setCompiling(true);
     setResult(null);
+
+    // Increment local attempt counter immediately
+    const newAttempts = localAttempts + 1;
+    setLocalAttempts(newAttempts);
+    localStorage.setItem(`attempts_${problemId}`, String(newAttempts));
 
     try {
       const verification = problem.verification;
@@ -205,18 +224,22 @@ const ProblemView = () => {
 
         const response = await verifySubmission(teamId || 'anonymous', problemId, submission);
         setResult(response);
+        try { localStorage.setItem(`result_${problemId}`, JSON.stringify(response)); } catch(e) {}
         if (response.status === 'success') {
           await recordSubmission(sid, problemId, JSON.stringify(submission), 'solved', selectedLang);
         }
 
       } else if (verification && verification.mode === 'judge0') {
         if (answer.length > CODE_SIZE_LIMIT) {
-          setResult({ status: 'error', message: `Code is too large (${Math.round(answer.length / 1024)}KB). Maximum allowed is 50KB.` });
+          const errResult = { status: 'error', message: `Code is too large (${Math.round(answer.length / 1024)}KB). Maximum allowed is 50KB.` };
+          setResult(errResult);
+          try { localStorage.setItem(`result_${problemId}`, JSON.stringify(errResult)); } catch(e) {}
           setCompiling(false);
           return;
         }
         const response = await executeCode(teamId || 'anonymous', problemId, answer, selectedLang);
         setResult(response);
+        try { localStorage.setItem(`result_${problemId}`, JSON.stringify(response)); } catch(e) {}
         const passed = response.status === 'success';
         if (passed) {
           await recordSubmission(sid, problemId, answer, 'solved', selectedLang);
@@ -226,12 +249,14 @@ const ProblemView = () => {
         setResult({ status: 'error', message: 'This problem has no verification mode configured. Contact an admin.' });
       }
     } catch (err) {
-      setResult({
+      const errResult = {
         status: 'error',
         message: err.message === 'Failed to fetch'
           ? 'Cannot reach the verification server. Check your connection or try again.'
           : `Unexpected error: ${err.message}`,
-      });
+      };
+      setResult(errResult);
+      try { localStorage.setItem(`result_${problemId}`, JSON.stringify(errResult)); } catch(e) {}
     } finally {
       setCompiling(false);
     }
@@ -778,7 +803,6 @@ const ProblemView = () => {
                 {hasResults && (
                   <div className="flex items-center gap-3 text-xs" style={{ color: '#6a7488' }}>
                     <span>Visible: <strong style={{ color: result.visiblePassed === result.totalVisible ? '#4ade80' : '#f87171' }}>{result.visiblePassed}/{result.totalVisible}</strong></span>
-                    <span>Hidden: <strong style={{ color: result.hiddenPassed === result.totalHidden ? '#4ade80' : '#fbbf24' }}>{result.hiddenPassed}/{result.totalHidden}</strong></span>
                   </div>
                 )}
               </div>
@@ -821,18 +845,7 @@ const ProblemView = () => {
                     </div>
                   );
                 })}
-                {/* Hidden test summary (only after submission) */}
-                {hasResults && result.results.some(r => !r.visible) && (
-                  <div className="px-4 py-3 flex items-center justify-between" style={{ background: 'rgba(0,0,0,0.15)' }}>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold" style={{ color: '#fbbf24' }}>🔒 Hidden Tests</span>
-                      <span className="text-[10px]" style={{ color: '#6a7488' }}>{result.totalHidden} test cases</span>
-                    </div>
-                    <span className="text-xs font-bold" style={{ color: result.hiddenPassed === result.totalHidden ? '#4ade80' : '#fbbf24' }}>
-                      {result.hiddenPassed}/{result.totalHidden} passed
-                    </span>
-                  </div>
-                )}
+
               </div>
             </div>
           );
