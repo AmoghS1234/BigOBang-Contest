@@ -1,12 +1,20 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { Rocket } from 'lucide-react';
 
 const Login = () => {
-  const { loginWithCredentials, authError, setAuthError, loading: authLoading } = useAuth();
+  const { loginWithCredentials, authError, setAuthError, loading: authLoading, session, userProfile } = useAuth();
+  const navigate = useNavigate();
   const [usn, setUsn] = useState('');
   const [teamCode, setTeamCode] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (session && userProfile && userProfile.team_id) {
+      navigate('/');
+    }
+  }, [session, userProfile, navigate]);
 
   const handleLogin = async () => {
     if (!usn.trim() || !teamCode.trim()) return;
