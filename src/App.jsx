@@ -6,8 +6,6 @@ import Sidebar from './components/Sidebar';
 import HomePage from './components/HomePage';
 import StageView from './components/StageView';
 import ProblemView from './components/ProblemView';
-import ShipVisualizer from './components/ShipVisualizer';
-import SpaceAnomaly from './components/SpaceAnomaly';
 import ManualPage from './components/ManualPage';
 import AdminDashboard from './components/AdminDashboard';
 import AdminLogin from './components/AdminLogin';
@@ -48,9 +46,7 @@ const ProtectedContest = () => {
                 </Routes>
             )}
            </div>
-          <ShipVisualizer />
-          <SpaceAnomaly />
-          
+
           {userRole !== 'admin' && (isDisqualified || isGlobalPaused || ['completed', 'phase_1_complete'].includes(globalPhase)) && (
             <LockdownOverlay type={isDisqualified ? 'disqualified' : (isGlobalPaused ? 'paused' : globalPhase)} />
           )}
@@ -61,9 +57,9 @@ const ProtectedContest = () => {
 };
 
 const ProtectedAdmin = () => {
-    const { session, userRole, loading } = useAuth();
+    const { userRole, loading } = useAuth();
     if (loading) return null;
-    if (!session || userRole !== 'admin') return <AdminLogin />;
+    if (userRole !== 'admin') return <AdminLogin />;
     
     return (
         <div className="h-screen w-screen text-white flex flex-col overflow-hidden relative" style={{ background: 'transparent' }}>

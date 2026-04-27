@@ -1,11 +1,28 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../services/supabaseClient';
 import { ArrowLeft, User, CheckCircle, AlertTriangle } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
 
 const TeamDetailPanel = ({ team, onClose, onRefresh }) => {
+  const { session } = useAuth();
   const [members, setMembers] = useState([]);
   const [problems, setProblems] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  const performAdminAction = async (action, payload = {}) => {
+    try {
+      const res = await fetch(`${import.meta.env.VITE_BACKEND_URL || 'http://localhost:3001'}/api/admin/action`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: session?.adminToken, action, payload })
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.message);
+      return data;
+    } catch (e) {
+      alert(`Action failed: ${e.message}`);
+    }
+  };
 
   useEffect(() => {
     const fetchDetails = async () => {
@@ -23,7 +40,7 @@ const TeamDetailPanel = ({ team, onClose, onRefresh }) => {
   const toggleDisqualified = async () => {
     const newVal = !team.is_disqualified;
     if (confirm(`Are you sure you want to ${newVal ? 'disqualify' : 're-qualify'} ${team.name}?`)) {
-        await supabase.from('teams').update({ is_disqualified: newVal }).eq('id', team.id);
+        await performAdminAction('TOGGLE_DISQUALIFIED', { teamId: team.id, is_disqualified: newVal });
         onRefresh();
         onClose(); // Going back to list allows stats to organically refresh
     }
@@ -45,7 +62,6 @@ const TeamDetailPanel = ({ team, onClose, onRefresh }) => {
             <div className="flex gap-4 text-sm" style={{ color: '#8a94a8' }}>
               <span>Score: {team.score} (+{team.bonus_score})</span>
               <span>Available Hints: {team.hints_available}</span>
-              <span>Ship Health: {team.ship_health}%</span>
             </div>
           </div>
           
@@ -93,9 +109,9 @@ const TeamDetailPanel = ({ team, onClose, onRefresh }) => {
                                </p>
                                <span className="text-[10px]" style={{ color: '#6a7488' }}>Stage {p.stage_id}</span>
                            </div>
-                           {p.submitted_code && (
+                           {p.code && (
                                <pre className="text-[11px] p-3 rounded bg-black/50 overflow-x-auto max-h-40" style={{ color: '#c8d0dc', border: '1px solid rgba(255,255,255,0.05)', fontFamily: 'JetBrains Mono' }}>
-                                   {p.submitted_code}
+                                   {p.code}
                                </pre>
                            )}
                        </div>

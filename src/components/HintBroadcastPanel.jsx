@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { ArrowLeft, Radio, Play, Square, Clock } from 'lucide-react';
 import { supabase } from '../services/supabaseClient';
+import { useAuth } from '../contexts/AuthContext';
 
 const HINT_PROBLEMS = [
   { id: 'hint-1', name: 'Shield Harmonics', stage: 1, difficulty: 'Easy' },
@@ -9,9 +10,25 @@ const HINT_PROBLEMS = [
 ];
 
 const HintBroadcastPanel = ({ onClose }) => {
+  const { session } = useAuth();
   const [selectedHint, setSelectedHint] = useState('');
   const [duration, setDuration] = useState(5);
   const [currentBroadcast, setCurrentBroadcast] = useState(null);
+
+  const performAdminAction = async (action, payload = {}) => {
+    try {
+      const res = await fetch(`${import.meta.env.VITE_BACKEND_URL || 'http://localhost:3001'}/api/admin/action`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: session?.adminToken, action, payload })
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.message);
+      return data;
+    } catch (e) {
+      alert(`Action failed: ${e.message}`);
+    }
+  };
 
   useEffect(() => {
     fetchGlobalMessage();
@@ -38,32 +55,18 @@ const HintBroadcastPanel = ({ onClose }) => {
   const startBroadcast = async () => {
     if (!selectedHint) return alert("Select a hint problem first");
     const expiresAt = Date.now() + (duration * 60 * 1000);
-    
-    const { data } = await supabase.from('global_settings').select('global_message').eq('id', 1).single();
-    let currentMsg = {};
-    if (data?.global_message) { try { currentMsg = JSON.parse(data.global_message); } catch {} }
-    
     const hintObj = HINT_PROBLEMS.find(h => h.id === selectedHint);
     
-    currentMsg.type = 'HINT';
-    currentMsg.id = selectedHint;
-    currentMsg.stage = hintObj.stage;
-    currentMsg.expiresAt = expiresAt;
-
-    await supabase.from('global_settings').update({ global_message: JSON.stringify(currentMsg) }).eq('id', 1);
+    await performAdminAction('START_BROADCAST', {
+      id: selectedHint,
+      stage: hintObj.stage,
+      expiresAt,
+    });
     fetchGlobalMessage();
   };
 
   const stopBroadcast = async () => {
-    const { data } = await supabase.from('global_settings').select('global_message').eq('id', 1).single();
-    let currentMsg = {};
-    if (data?.global_message) { try { currentMsg = JSON.parse(data.global_message); } catch {} }
-    
-    delete currentMsg.type;
-    delete currentMsg.id;
-    delete currentMsg.expiresAt;
-
-    await supabase.from('global_settings').update({ global_message: JSON.stringify(currentMsg) }).eq('id', 1);
+    await performAdminAction('STOP_BROADCAST');
     fetchGlobalMessage();
   };
 

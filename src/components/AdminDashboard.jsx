@@ -9,7 +9,7 @@ import NetworkTimer from './NetworkTimer';
 import { useGame } from '../contexts/GameContext';
 
 const AdminDashboard = () => {
-  const { logout } = useAuth();
+  const { logout, session } = useAuth();
   const { globalMessage } = useGame();
   const [teams, setTeams] = useState([]);
   const [globalPhase, setGlobalPhase] = useState('pre_launch');
@@ -37,6 +37,21 @@ const AdminDashboard = () => {
     if (data) setGlobalPhase(data.current_phase);
   };
 
+  const performAdminAction = async (action, payload = {}) => {
+    try {
+      const res = await fetch(`${import.meta.env.VITE_BACKEND_URL || 'http://localhost:3001'}/api/admin/action`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: session?.adminToken, action, payload })
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.message);
+      return data;
+    } catch (e) {
+      alert(`Action failed: ${e.message}`);
+    }
+  };
+
   const confirmAction = (title, msg, action) => {
     setModalTitle(title);
     setModalMsg(msg);
@@ -54,7 +69,7 @@ const AdminDashboard = () => {
       `Switch to ${phase}?`,
       `This will change the contest phase to "${phase}" for all students.`,
       async () => {
-        await supabase.from('global_settings').update({ current_phase: phase }).eq('id', 1);
+        await performAdminAction('UPDATE_PHASE', { phase });
         setGlobalPhase(phase);
       }
     );
@@ -65,12 +80,7 @@ const AdminDashboard = () => {
       'Reset all data?',
       'This will wipe all progress, scores, logs, and reset the phase to pre_launch. Teams and users are kept.',
       async () => {
-        await supabase.from('global_settings').update({ current_phase: 'pre_launch', global_message: '' }).eq('id', 1);
-        await supabase.from('problem_progress').delete().not('id', 'is', null);
-
-        await supabase.from('event_feed').delete().not('id', 'is', null);
-        await supabase.from('security_alerts').delete().not('id', 'is', null);
-        await supabase.from('teams').update({ score: 0, bonus_score: 0, hints_available: 2, hints_used: 0, ship_health: 0, is_disqualified: false }).not('id', 'is', null);
+        await performAdminAction('RESET_ALL');
         fetchTeams();
         setGlobalPhase('pre_launch');
       }
@@ -78,30 +88,7 @@ const AdminDashboard = () => {
   };
 
   const adjustTimer = async (action, valueMin = 0) => {
-    const { data } = await supabase.from('global_settings').select('global_message').eq('id', 1).single();
-    let currentMsg = {};
-    if (data?.global_message) { try { currentMsg = JSON.parse(data.global_message); } catch {} }
-
-    let timer = currentMsg.timer || { endTime: null, frozenRemaining: 120 * 60 };
-
-    if (action === 'start') {
-      if (!timer.endTime) timer.endTime = Date.now() + (timer.frozenRemaining * 1000);
-    } else if (action === 'stop') {
-      if (timer.endTime) {
-        timer.frozenRemaining = Math.floor((timer.endTime - Date.now()) / 1000);
-        timer.endTime = null;
-      }
-    } else if (action === 'reset') {
-      timer.frozenRemaining = valueMin * 60;
-      timer.endTime = null;
-    } else if (action === 'add') {
-      const addedSec = valueMin * 60;
-      if (timer.endTime) timer.endTime += (addedSec * 1000);
-      else timer.frozenRemaining += addedSec;
-    }
-
-    currentMsg.timer = timer;
-    await supabase.from('global_settings').update({ global_message: JSON.stringify(currentMsg) }).eq('id', 1);
+    await performAdminAction('ADJUST_TIMER', { actionType: action, valueMin });
   };
 
   if (showHintPanel) {
@@ -195,7 +182,7 @@ const AdminDashboard = () => {
                 <th className="p-4 font-medium">Name</th>
                 <th className="p-4 font-medium">Score</th>
                 <th className="p-4 font-medium">Status</th>
-                <th className="p-4 font-medium w-full">Health</th>
+                <th className="p-4 font-medium w-full">Hints</th>
               </tr>
             </thead>
             <tbody>
@@ -217,12 +204,7 @@ const AdminDashboard = () => {
                     </span>
                   </td>
                   <td className="p-4">
-                    <div className="flex items-center gap-3">
-                      <span className="text-xs font-bold w-10 text-white">{team.ship_health}%</span>
-                      <div className="h-1.5 rounded-full flex-1 overflow-hidden bg-white/5">
-                        <div className="h-full rounded-full" style={{ width: `${Math.min(100, team.ship_health)}%`, background: team.ship_health > 50 ? '#4ade80' : '#f87171' }} />
-                      </div>
-                    </div>
+                    <span className="text-sm font-mono text-white">{team.hints_available} left</span>
                   </td>
                 </tr>
               ))}

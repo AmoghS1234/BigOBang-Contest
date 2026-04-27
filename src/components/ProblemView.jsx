@@ -708,6 +708,63 @@ const ProblemView = () => {
           const visibleResults = result?.results?.filter(r => r.visible) || [];
           const hasResults = visibleResults.length > 0;
 
+          // Helper to format inputs into key-value pairs
+          const formatTestCaseInput = (problemId, rawInput) => {
+            const lines = (rawInput || '').trim().split('\n');
+            if (lines.length === 0) return rawInput;
+            
+            try {
+              if (problemId === '2-1') {
+                return (
+                  <div>
+                    <span style={{color: '#8a94a8'}}>n = </span><span style={{color: '#eef0f4'}}>{lines[0]}</span><br/>
+                    <span style={{color: '#8a94a8'}}>readings = </span><span style={{color: '#eef0f4'}}>[{lines[1]?.split(' ').join(', ')}]</span>
+                  </div>
+                );
+              }
+              if (problemId === '2-2') {
+                const head = lines[0].split(' ');
+                return (
+                  <div>
+                    <span style={{color: '#8a94a8'}}>n = </span><span style={{color: '#eef0f4'}}>{head[0]}</span>, <span style={{color: '#8a94a8'}}>k = </span><span style={{color: '#eef0f4'}}>{head[1]}</span><br/>
+                    <span style={{color: '#8a94a8'}}>debris = </span><span style={{color: '#eef0f4'}}>[{lines[1]?.split(' ').join(', ')}]</span>
+                  </div>
+                );
+              }
+              if (problemId === '2-3') {
+                const head = lines[0].split(' ');
+                const edges = lines.slice(1).map(l => l.split(' ').join(', '));
+                return (
+                  <div>
+                    <span style={{color: '#8a94a8'}}>n = </span><span style={{color: '#eef0f4'}}>{head[0]}</span>, <span style={{color: '#8a94a8'}}>m = </span><span style={{color: '#eef0f4'}}>{head[1]}</span><br/>
+                    <span style={{color: '#8a94a8'}}>links = </span><span style={{color: '#eef0f4'}}>[{edges.map(e => `[${e}]`).join(', ')}]</span>
+                  </div>
+                );
+              }
+              if (problemId === '3-1') {
+                const head = lines[0].split(' ');
+                return (
+                  <div>
+                    <span style={{color: '#8a94a8'}}>n = </span><span style={{color: '#eef0f4'}}>{head[0]}</span>, <span style={{color: '#8a94a8'}}>capacity = </span><span style={{color: '#eef0f4'}}>{head[1]}</span><br/>
+                    <span style={{color: '#8a94a8'}}>weights = </span><span style={{color: '#eef0f4'}}>[{lines[1]?.split(' ').join(', ')}]</span><br/>
+                    <span style={{color: '#8a94a8'}}>values = </span><span style={{color: '#eef0f4'}}>[{lines[2]?.split(' ').join(', ')}]</span>
+                  </div>
+                );
+              }
+              if (problemId === '3-2') {
+                const head = lines[0].split(' ');
+                const edges = lines.slice(1).map(l => l.split(' ').join(', '));
+                return (
+                  <div>
+                    <span style={{color: '#8a94a8'}}>n = </span><span style={{color: '#eef0f4'}}>{head[0]}</span>, <span style={{color: '#8a94a8'}}>m = </span><span style={{color: '#eef0f4'}}>{head[1]}</span>, <span style={{color: '#8a94a8'}}>source = </span><span style={{color: '#eef0f4'}}>{head[2]}</span><br/>
+                    <span style={{color: '#8a94a8'}}>edges = </span><span style={{color: '#eef0f4'}}>[{edges.map(e => `[${e}]`).join(', ')}]</span>
+                  </div>
+                );
+              }
+            } catch(e) {}
+            return <div className="whitespace-pre-wrap">{rawInput}</div>;
+          };
+
           return (
             <div className="mb-6 rounded-xl overflow-hidden" style={{ border: `1px solid ${hasResults ? 'rgba(255,255,255,0.08)' : 'rgba(90,173,255,0.1)'}` }}>
               <div className="px-4 py-2.5 flex items-center justify-between" style={{ background: 'rgba(0,0,0,0.3)', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
@@ -740,7 +797,9 @@ const ProblemView = () => {
                       <div className={`grid grid-cols-1 gap-2 text-xs font-mono ${tcResult ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
                         <div>
                           <div className="mb-0.5" style={{ color: '#6a7488', fontFamily: 'Inter, sans-serif', fontSize: '10px' }}>INPUT</div>
-                          <div className="px-2 py-1.5 rounded whitespace-pre-wrap" style={{ background: 'rgba(0,0,0,0.3)', color: '#a0a8b8' }}>{tc.input}</div>
+                          <div className="px-2 py-1.5 rounded" style={{ background: 'rgba(0,0,0,0.3)', color: '#a0a8b8', lineHeight: '1.6' }}>
+                            {formatTestCaseInput(problemId, tc.input)}
+                          </div>
                         </div>
                         <div>
                           <div className="mb-0.5" style={{ color: '#6a7488', fontFamily: 'Inter, sans-serif', fontSize: '10px' }}>EXPECTED</div>

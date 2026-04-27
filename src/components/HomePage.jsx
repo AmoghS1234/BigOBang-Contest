@@ -116,7 +116,7 @@ const HomePage = () => {
             </h4>
             <ul className="space-y-3 text-sm" style={{ color: '#8a94a8' }}>
               <li className="flex gap-2"><div style={{ color: '#4a5568' }}>—</div>Solve repair tasks to bring systems back online</li>
-              <li className="flex gap-2"><div style={{ color: '#4a5568' }}>—</div>Complete 50% of a stage to unlock the next</li>
+              <li className="flex gap-2"><div style={{ color: '#4a5568' }}>—</div>All stages are unlocked from the start</li>
               <li className="flex gap-2"><div style={{ color: '#4a5568' }}>—</div>Hints may be granted mid-contest (max 2)</li>
               <li className="flex gap-2"><div style={{ color: '#4a5568' }}>—</div>Unused hints earn +50 bonus points each</li>
             </ul>

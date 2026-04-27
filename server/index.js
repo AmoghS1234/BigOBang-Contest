@@ -13,16 +13,25 @@
  *   5. Circuit Breaker   — trips on 5 consecutive Judge0 failures
  */
 
+require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const { createClient } = require('@supabase/supabase-js');
 const rateLimit = require('express-rate-limit');
 const { ConcurrencyQueue } = require('./queue');
 const { VERIFIERS } = require('./registry');
 const { TEST_CASES } = require('./testCaseRegistry');
 
 const app = express();
-const PORT = process.env.PORT || 3001;
+const PORT = process.env.PORT || 3000;
 const JUDGE0_URL = process.env.JUDGE0_URL || 'http://localhost:2358';
+
+// ─── Initialize Supabase Admin Client ─────────────────────────────────
+const supabaseAdmin = createClient(
+  process.env.SUPABASE_URL || 'https://placeholder.supabase.co',
+  process.env.SUPABASE_SERVICE_ROLE_KEY || 'placeholder_key',
+  { auth: { persistSession: false } }
+);
 
 // ─── Safety Protocol 1: Strict Payload Sizing ───────────────────────
 app.use(express.json({ limit: '50kb' }));
@@ -37,6 +46,105 @@ app.use(cors({
   methods: ['POST', 'GET'],
   allowedHeaders: ['Content-Type'],
 }));
+
+// ─── Admin Login ─────────────────────────────────────────────────────
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+
+app.post('/api/admin-login', (req, res) => {
+  const { password } = req.body;
+  if (!password || password !== ADMIN_PASSWORD) {
+    return res.status(401).json({ success: false, message: 'Invalid admin password.' });
+  }
+  return res.json({ success: true });
+});
+
+app.post('/api/admin/action', async (req, res) => {
+  const { password, action, payload } = req.body;
+  
+  if (!password || password !== ADMIN_PASSWORD) {
+    return res.status(401).json({ success: false, message: 'Unauthorized. Invalid admin password.' });
+  }
+
+  try {
+    switch (action) {
+      case 'UPDATE_PHASE':
+        await supabaseAdmin.from('global_settings').update({ current_phase: payload.phase }).eq('id', 1);
+        break;
+
+      case 'RESET_ALL':
+        await supabaseAdmin.from('global_settings').update({ current_phase: 'pre_launch', global_message: '' }).eq('id', 1);
+        await supabaseAdmin.from('problem_progress').delete().not('id', 'is', null);
+        await supabaseAdmin.from('teams').update({ score: 0, bonus_score: 0, hints_available: 2, is_disqualified: false }).not('id', 'is', null);
+        break;
+
+      case 'ADJUST_TIMER':
+        const { data: timerData } = await supabaseAdmin.from('global_settings').select('global_message').eq('id', 1).single();
+        let timerMsg = {};
+        if (timerData?.global_message) { try { timerMsg = JSON.parse(timerData.global_message); } catch {} }
+
+        let timer = timerMsg.timer || { endTime: null, frozenRemaining: 120 * 60 };
+        const actionType = payload.actionType;
+        const valueMin = payload.valueMin || 0;
+
+        if (actionType === 'start') {
+          if (!timer.endTime) timer.endTime = Date.now() + (timer.frozenRemaining * 1000);
+        } else if (actionType === 'stop') {
+          if (timer.endTime) {
+            timer.frozenRemaining = Math.floor((timer.endTime - Date.now()) / 1000);
+            timer.endTime = null;
+          }
+        } else if (actionType === 'reset') {
+          timer.frozenRemaining = valueMin * 60;
+          timer.endTime = null;
+        } else if (actionType === 'add') {
+          const addedSec = valueMin * 60;
+          if (timer.endTime) timer.endTime += (addedSec * 1000);
+          else timer.frozenRemaining += addedSec;
+        }
+
+        timerMsg.timer = timer;
+        await supabaseAdmin.from('global_settings').update({ global_message: JSON.stringify(timerMsg) }).eq('id', 1);
+        break;
+
+      case 'START_BROADCAST':
+        const { data: bData } = await supabaseAdmin.from('global_settings').select('global_message').eq('id', 1).single();
+        let bMsg = {};
+        if (bData?.global_message) { try { bMsg = JSON.parse(bData.global_message); } catch {} }
+        
+        bMsg.type = 'HINT';
+        bMsg.id = payload.id;
+        bMsg.stage = payload.stage;
+        bMsg.expiresAt = payload.expiresAt;
+
+        await supabaseAdmin.from('global_settings').update({ global_message: JSON.stringify(bMsg) }).eq('id', 1);
+        break;
+
+      case 'STOP_BROADCAST':
+        const { data: sbData } = await supabaseAdmin.from('global_settings').select('global_message').eq('id', 1).single();
+        let sbMsg = {};
+        if (sbData?.global_message) { try { sbMsg = JSON.parse(sbData.global_message); } catch {} }
+        
+        delete sbMsg.type;
+        delete sbMsg.id;
+        delete sbMsg.expiresAt;
+
+        await supabaseAdmin.from('global_settings').update({ global_message: JSON.stringify(sbMsg) }).eq('id', 1);
+        break;
+
+      case 'TOGGLE_DISQUALIFIED':
+        await supabaseAdmin.from('teams').update({ is_disqualified: payload.is_disqualified }).eq('id', payload.teamId);
+        break;
+
+      default:
+        return res.status(400).json({ success: false, message: 'Unknown action.' });
+    }
+    
+    return res.json({ success: true });
+  } catch (err) {
+    console.error('Admin Action Error:', err);
+    return res.status(500).json({ success: false, message: 'Server error processing admin action.' });
+  }
+});
 
 // ─── Safety Protocol 4: Rate Limiting (Anti-Spam) ────────────────────
 const verifyLimiter = rateLimit({

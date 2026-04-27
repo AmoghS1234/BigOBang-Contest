@@ -1,38 +1,41 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { ShieldAlert, LogOut } from 'lucide-react';
+import { ShieldAlert } from 'lucide-react';
+
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3001';
 
 const AdminLogin = () => {
-  const { session, userRole, loading, loginWithGoogle, verifyAdminAccess, logout } = useAuth();
+  const { loginAsAdmin, loading } = useAuth();
+  const [password, setPassword] = useState('');
   const [error, setError] = useState(null);
   const [checking, setChecking] = useState(false);
 
-  // When user lands back here after Google OAuth redirect, verify admin access
-  useEffect(() => {
-    if (session && !userRole && !checking) {
-      setChecking(true);
-      verifyAdminAccess().then(isAdmin => {
-        if (!isAdmin) {
-          setError('Access denied. This Google account is not registered as an admin.');
-        }
-        setChecking(false);
-      });
-    }
-  }, [session, userRole]);
-
   const handleLogin = async () => {
+    if (!password.trim()) return;
+    setChecking(true);
     setError(null);
     try {
-      await loginWithGoogle();
+      const res = await fetch(`${BACKEND_URL}/api/admin-login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password }),
+      });
+      const data = await res.json();
+      if (!data.success) {
+        setError(data.message || 'Invalid password.');
+      } else {
+        loginAsAdmin(password);
+      }
     } catch (err) {
-      setError(err.message);
+      setError('Cannot reach server. Is the backend running?');
     }
+    setChecking(false);
   };
 
-  if (loading || checking) {
+  if (loading) {
     return (
       <div className="h-screen w-screen flex items-center justify-center bg-black text-white">
-        <p className="text-sm text-gray-500 animate-pulse">Verifying admin credentials...</p>
+        <p className="text-sm text-gray-500 animate-pulse">Loading...</p>
       </div>
     );
   }
@@ -54,16 +57,30 @@ const AdminLogin = () => {
           </div>
         )}
 
+        <div className="w-full mb-4">
+          <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">Password</label>
+          <input
+            type="password"
+            value={password}
+            onChange={e => setPassword(e.target.value)}
+            placeholder="Enter admin password"
+            className="w-full px-4 py-3 rounded-xl text-sm text-white placeholder-gray-600 outline-none transition-colors focus:border-red-500/50"
+            style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }}
+            onKeyDown={e => e.key === 'Enter' && handleLogin()}
+          />
+        </div>
+
         <button
           onClick={handleLogin}
-          className="w-full flex items-center justify-center gap-3 py-3 rounded-xl text-sm font-bold transition-all hover:bg-opacity-80"
-          style={{ background: '#eef0f4', color: '#0a0c14' }}
+          disabled={checking || !password.trim()}
+          className="w-full flex items-center justify-center gap-3 py-3 rounded-xl text-sm font-bold transition-all disabled:opacity-40"
+          style={{ background: '#f87171', color: '#000', cursor: 'pointer' }}
         >
-          Sign in with Google
+          {checking ? 'Verifying...' : 'Authenticate'}
         </button>
 
         <p className="mt-6 text-[10px] text-gray-600 text-center uppercase tracking-widest">
-          Only pre-configured admin accounts are allowed.
+          Admin password is verified server-side.
         </p>
       </div>
     </div>

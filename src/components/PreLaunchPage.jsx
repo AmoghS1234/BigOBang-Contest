@@ -6,11 +6,10 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../services/supabaseClient';
 
 const PreLaunchPage = () => {
-  const { logout, userProfile, leaveTeam, kickPlayer, disbandTeam, fetchProfile } = useAuth();
+  const { logout, userProfile, fetchProfile } = useAuth();
   const { teamName } = useGame();
   
   const [members, setMembers] = useState([]);
-  const [loadingAction, setLoadingAction] = useState(null);
 
   useEffect(() => {
     if (!userProfile?.team_id || !userProfile?.id) return;
@@ -20,40 +19,17 @@ const PreLaunchPage = () => {
     const fetchMembers = async () => {
       const { data } = await supabase.from('users').select('*').eq('team_id', userProfile.team_id);
       if (data && isSubscribed) {
-        // Did we get kicked?
-        const amIStillHere = data.find(m => m.id === userProfile.id);
-        if (!amIStillHere) {
-          // Gracefully fetch our own profile to update Context, which will redirect us back to Login
-          if (fetchProfile) fetchProfile(userProfile.id);
-        } else {
-          setMembers(data);
-        }
+        setMembers(data);
       }
     };
 
     fetchMembers();
-    const interval = setInterval(fetchMembers, 3000);
+    const interval = setInterval(fetchMembers, 5000);
     return () => { 
       isSubscribed = false;
       clearInterval(interval);
     };
-  }, [userProfile?.team_id, userProfile?.id, fetchProfile]);
-
-  const handleAction = async (actionFn, actionName) => {
-    if (!confirm(`Are you sure you want to ${actionName}?`)) return;
-    setLoadingAction(actionName);
-    try {
-      await actionFn();
-      if (['leave', 'disband'].includes(actionName)) {
-        if (fetchProfile) fetchProfile(userProfile.id);
-      }
-    } catch (e) {
-      alert(e.message);
-    }
-    setLoadingAction(null);
-  };
-
-  const isCaptain = userProfile?.role === 'captain';
+  }, [userProfile?.team_id, userProfile?.id]);
 
   return (
     <div className="h-screen w-screen flex flex-col items-center justify-center relative overflow-hidden bg-black text-white">
@@ -72,7 +48,7 @@ const PreLaunchPage = () => {
             <div className="flex items-center gap-3">
               <Users size={18} className="text-blue-400" />
               <div>
-                <p className="text-[10px] text-gray-500 uppercase tracking-widest font-bold">Your Team {isCaptain && '(Captain)'}</p>
+                <p className="text-[10px] text-gray-500 uppercase tracking-widest font-bold">Your Team</p>
                 <p className="text-base font-medium text-white">{teamName || 'Loading...'}</p>
               </div>
             </div>
@@ -85,45 +61,18 @@ const PreLaunchPage = () => {
                 <div className="flex items-center gap-2">
                   <span className="text-sm text-gray-200">{m.full_name}</span>
                   <span className="text-xs text-gray-500 uppercase tracking-wider">{m.usn}</span>
-                  {m.role === 'captain' && <span className="text-[9px] px-1.5 py-0.5 rounded text-blue-300 font-bold uppercase tracking-wider" style={{ background: 'rgba(59, 130, 246, 0.15)' }}>CAP</span>}
                 </div>
-                {isCaptain && m.id !== userProfile.id && (
-                  <button 
-                    onClick={() => handleAction(() => kickPlayer(m.id), 'kick player')}
-                    disabled={loadingAction !== null}
-                    className="text-xs text-red-500 hover:text-red-400 transition-colors bg-red-500/10 hover:bg-red-500/20 px-3 py-1.5 rounded"
-                  >
-                    Kick
-                  </button>
-                )}
               </div>
             ))}
           </div>
         </div>
 
-        <div className="w-full flex gap-3 mb-8">
-           {isCaptain ? (
-              <button 
-                onClick={() => handleAction(disbandTeam, 'disband')}
-                disabled={loadingAction !== null}
-                className="flex-1 py-3 rounded-lg text-sm transition-colors"
-                style={{ background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.2)', color: '#ef4444' }}
-              >
-                {loadingAction === 'disband' ? 'Disbanding...' : 'Disband Team'}
-              </button>
-           ) : (
-              <button 
-                onClick={() => handleAction(leaveTeam, 'leave')}
-                disabled={loadingAction !== null}
-                className="flex-1 py-3 rounded-lg text-sm transition-colors"
-                style={{ background: 'rgba(249, 115, 22, 0.08)', border: '1px solid rgba(249, 115, 22, 0.2)', color: '#f97316' }}
-              >
-                {loadingAction === 'leave' ? 'Leaving...' : 'Leave Team'}
-              </button>
-           )}
-        </div>
+        <button onClick={logout} className="w-full py-3 rounded-lg text-sm transition-colors flex items-center justify-center gap-2"
+          style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.2)', color: '#f87171', cursor: 'pointer' }}>
+          <LogOut size={14} /> Logout
+        </button>
         
-        <div className="flex items-center gap-3 text-xs uppercase tracking-widest" style={{ color: '#6a7488' }}>
+        <div className="mt-6 flex items-center gap-3 text-xs uppercase tracking-widest" style={{ color: '#6a7488' }}>
             <span className="w-2 h-2 rounded-full animate-ping" style={{ background: '#5aadff' }}></span>
             Awaiting Admin Authorization...
         </div>

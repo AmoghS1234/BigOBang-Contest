@@ -15,8 +15,8 @@ const buildInitialProgress = () => {
 };
 
 const PREREQ_MESSAGES = {
-  2: { required: 1, pct: 0, msg: "Complete at least 0% of Diagnostics before proceeding." },
-  3: { required: 2, pct: 0, msg: "Complete at least 0% of Core Reboot before proceeding." },
+  2: { required: 1, pct: 0, msg: "All stages are currently unlocked." },
+  3: { required: 2, pct: 0, msg: "All stages are currently unlocked." },
 };
 
 export const GameProvider = ({ children }) => {
@@ -26,7 +26,7 @@ export const GameProvider = ({ children }) => {
   const [teamName, setTeamName] = useState('UNASSIGNED');
   const [teamId, setTeamId] = useState(null);
   const [levelProgress, setLevelProgress] = useState(buildInitialProgress());
-  const [hints, setHints] = useState({ available: 0, used: 0, bonusPoints: 0 });
+  const [hints, setHints] = useState({ available: 0, bonusPoints: 0 });
   const [events, setEvents] = useState([]);
   const [globalPhase, setGlobalPhase] = useState('pre_launch');
   const [isGlobalPaused, setIsGlobalPaused] = useState(false);
@@ -36,7 +36,7 @@ export const GameProvider = ({ children }) => {
   const [problemHints, setProblemHints] = useState({});  // { [problemId]: numHintsUsed }
 
   useEffect(() => {
-    if (!session?.user?.id || userRole === 'admin' || !userProfile?.team_id) return;
+    if (!userProfile?.team_id || userRole === 'admin') return;
 
     const tid = userProfile.team_id;
     setTeamId(tid);
@@ -46,7 +46,7 @@ export const GameProvider = ({ children }) => {
         const { data: team } = await supabase.from('teams').select('*').eq('id', tid).single();
         if (team) {
           setTeamName(team.name);
-          setHints({ available: team.hints_available, used: team.hints_used, bonusPoints: team.bonus_score });
+          setHints({ available: team.hints_available, bonusPoints: team.bonus_score });
         }
 
         const { data: prog } = await supabase.from('problem_progress').select('*').eq('team_id', tid);
@@ -70,7 +70,7 @@ export const GameProvider = ({ children }) => {
       }
     };
     loadData();
-  }, [session, userRole, userProfile]);
+  }, [userRole, userProfile]);
 
   useEffect(() => {
     const pollStates = async () => {
@@ -91,8 +91,12 @@ export const GameProvider = ({ children }) => {
         }
 
         if (teamId) {
-            const { data: teamData } = await supabase.from('teams').select('is_disqualified, ship_health').eq('id', teamId).single();
-            if (teamData) setIsDisqualified(teamData.is_disqualified);
+            const { data: teamData } = await supabase.from('teams').select('is_disqualified, hints_available').eq('id', teamId).single();
+            if (teamData) {
+              setIsDisqualified(teamData.is_disqualified);
+              // Sync hints from DB (in case teammate used one)
+              setHints(prev => ({ ...prev, available: teamData.hints_available }));
+            }
         }
       } catch (err) {
         console.error('Poll failed:', err);
@@ -152,7 +156,6 @@ export const GameProvider = ({ children }) => {
                   return { ...prev, available: newTotal };
               } else {
                   const finalBonus = newBonus + 50;
-                  // If bonus_score column exists, it will update, else it'll fail safely
                   supabase.from('teams').update({ bonus_score: finalBonus }).eq('id', teamId).then();
                   return { ...prev, bonusPoints: finalBonus };
               }
@@ -171,48 +174,34 @@ export const GameProvider = ({ children }) => {
     return prereq.msg;
   }, [levelProgress]);
 
-  const grantHint = useCallback(() => {}, []);
-
-  const useHint = useCallback(async () => {
-    if (hints.available - hints.used <= 0) return;
-    const newUsed = hints.used + 1;
-    setHints(prev => ({ ...prev, used: newUsed }));
-    if (teamId) {
-      try {
-        await supabase.from('teams').update({ hints_used: newUsed }).eq('id', teamId);
-      } catch (err) {
-        console.error('Failed to save hint usage:', err);
-      }
-    }
-  }, [teamId, hints]);
-
   const useHintOnProblem = useCallback(async (problemId, stageId) => {
     const currentOnProblem = problemHints[problemId] || 0;
-    if (currentOnProblem >= 1) return; // max 1 hint reveal per problem (they only have 1 hint text)
-    if (hints.available - hints.used <= 0) return; // no hints left globally
+    if (currentOnProblem >= 1) return; // max 1 hint reveal per problem
+    if (hints.available <= 0) return; // no hints left
 
-    // Update global usage
-    const newUsed = hints.used + 1;
-    setHints(prev => ({ ...prev, used: newUsed }));
+    // Optimistic local state update
+    setHints(prev => ({ ...prev, available: prev.available - 1 }));
     setProblemHints(prev => ({ ...prev, [problemId]: currentOnProblem + 1 }));
 
     if (teamId) {
       try {
-        await supabase.from('teams').update({ hints_used: newUsed }).eq('id', teamId);
-        // Upsert hints_used on problem_progress
-        await supabase.from('problem_progress').upsert({
-          team_id: teamId,
-          problem_id: problemId,
-          stage_id: stageId,
-          hints_used: currentOnProblem + 1,
-        }, { onConflict: 'team_id,problem_id' });
+        const { error: hintErr } = await supabase.rpc('increment_problem_hint', {
+          p_team_id: teamId,
+          p_problem_id: problemId,
+          p_stage_id: stageId
+        });
+        if (hintErr) throw hintErr;
       } catch (err) {
-        console.error('Failed to save problem hint usage:', err);
+        console.error('Failed to save hint usage:', err);
+        // Revert optimistic update on failure
+        setHints(prev => ({ ...prev, available: prev.available + 1 }));
+        setProblemHints(prev => ({ ...prev, [problemId]: currentOnProblem }));
       }
     }
   }, [teamId, hints, problemHints]);
 
-  const hintsRemaining = Math.max(0, hints.available - hints.used);
+  // hintsRemaining is now just hints.available (the DB tracks the true remaining count)
+  const hintsRemaining = Math.max(0, hints.available);
 
   const isProblemSolved = useCallback((problemId) => {
     for (const stage of Object.values(levelProgress)) {
@@ -227,14 +216,14 @@ export const GameProvider = ({ children }) => {
   const resetGame = useCallback(() => {
     setCurrentLevel(1);
     setLevelProgress(buildInitialProgress());
-    setHints({ available: 0, used: 0, bonusPoints: 0 });
+    setHints({ available: 0, bonusPoints: 0 });
     setEvents([]); 
   }, []);
 
   return (
     <GameContext.Provider value={{
       currentLevel, setCurrentLevel, levelProgress, solveProblem, isProblemSolved,
-      teamId, teamName, hints, hintsRemaining, useHint, useHintOnProblem, grantHint, events,
+      teamId, teamName, hints, hintsRemaining, useHintOnProblem, events,
       totalSolved, totalProblems, resetGame, getStageWarning,
       globalPhase, isGlobalPaused, globalMessage, isDisqualified,
       submissionCounts, recordSubmission, problemHints
