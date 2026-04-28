@@ -36,6 +36,7 @@ export const GameProvider = ({ children }) => {
   const [problemHints, setProblemHints] = useState({});
   const [savedResults, setSavedResults] = useState({});    // { [problemId]: lastResultJSON }
   const [savedCode, setSavedCode] = useState({});           // { [problemId]: { code, language } }
+  const [debugVerified, setDebugVerified] = useState({});   // { [problemId]: true }
 
   useEffect(() => {
     if (!userProfile?.team_id || userRole === 'admin') return;
@@ -58,11 +59,13 @@ export const GameProvider = ({ children }) => {
           const hintMap = {};
           const results = {};
           const codes = {};
+          const debugVerifiedMap = {};
           prog.forEach(p => {
             counts[p.problem_id] = p.attempts || 0;
             if (p.hints_used) hintMap[p.problem_id] = p.hints_used;
             if (p.last_result) results[p.problem_id] = p.last_result;
             if (p.last_code) codes[p.problem_id] = { code: p.last_code, language: p.last_language || 'python' };
+            if (p.debug_case_verified) debugVerifiedMap[p.problem_id] = true;
             if (p.status === 'solved' && newProg[p.stage_id]) {
               newProg[p.stage_id].solved.push(p.problem_id);
             }
@@ -72,6 +75,7 @@ export const GameProvider = ({ children }) => {
           setProblemHints(hintMap);
           setSavedResults(results);
           setSavedCode(codes);
+          setDebugVerified(debugVerifiedMap);
         }
       } catch (err) {
         console.error('Failed to load game data:', err);
@@ -127,6 +131,17 @@ export const GameProvider = ({ children }) => {
   const recordSubmission = useCallback(async (stageId, problemId, code, status, language = 'python', resultObj = null) => {
     if (!teamId) return;
     
+    let calculatedPoints = 0;
+    if (status === 'solved') {
+      if (stageId === 1) {
+        calculatedPoints = 100;
+      } else if (resultObj && resultObj.totalHidden > 0) {
+        calculatedPoints = Math.round((resultObj.hiddenPassed / resultObj.totalHidden) * 100);
+      } else {
+        calculatedPoints = 100;
+      }
+    }
+
     const { data: result, error } = await supabase.rpc('record_submission', {
       p_team_id: teamId,
       p_stage_id: stageId,
@@ -135,6 +150,7 @@ export const GameProvider = ({ children }) => {
       p_status: status,
       p_language: language,
       p_result: resultObj ? JSON.stringify(resultObj) : null,
+      p_points: calculatedPoints,
     });
 
     if (error) {
@@ -182,6 +198,37 @@ export const GameProvider = ({ children }) => {
           });
       }
     }
+  }, [teamId]);
+
+  const retractSubmission = useCallback(async (stageId, problemId) => {
+    if (!teamId) return false;
+    
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || ''}/api/retract`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ teamId, problemId })
+      });
+      
+      if (res.ok) {
+        // Update local state to mark it unsolved
+        setLevelProgress(prev => {
+          const stage = prev[stageId];
+          if (!stage) return prev;
+          return {
+            ...prev,
+            [stageId]: {
+              ...stage,
+              solved: stage.solved.filter(id => id !== problemId)
+            }
+          };
+        });
+        return true;
+      }
+    } catch (err) {
+      console.error('Failed to retract submission:', err);
+    }
+    return false;
   }, [teamId]);
 
   const getStageWarning = useCallback((stageId) => {
@@ -234,7 +281,8 @@ export const GameProvider = ({ children }) => {
     setCurrentLevel(1);
     setLevelProgress(buildInitialProgress());
     setHints({ available: 0, bonusPoints: 0 });
-    setEvents([]); 
+    setEvents([]);
+    setDebugVerified({}); 
   }, []);
 
   return (
@@ -243,8 +291,9 @@ export const GameProvider = ({ children }) => {
       teamId, teamName, hints, hintsRemaining, useHintOnProblem, events,
       totalSolved, totalProblems, resetGame, getStageWarning,
       globalPhase, isGlobalPaused, globalMessage, isDisqualified,
-      submissionCounts, recordSubmission, problemHints,
+      submissionCounts, recordSubmission, retractSubmission, problemHints,
       savedResults, savedCode,
+      debugVerified, setDebugVerified,
     }}>
       {children}
     </GameContext.Provider>

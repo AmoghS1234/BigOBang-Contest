@@ -76,7 +76,8 @@ app.post('/api/admin/action', async (req, res) => {
         // Reset progress rows to initial state (don't delete — they were initialized by import-teams)
         await supabaseAdmin.from('problem_progress').update({
           status: 'unsolved', attempts: 0, hints_used: 0,
-          last_code: null, last_result: null, last_language: 'python', solved_at: null
+          last_code: null, last_result: null, last_language: 'python', solved_at: null,
+          debug_case_verified: false
         }).not('id', 'is', null);
         await supabaseAdmin.from('teams').update({ score: 0, bonus_score: 0, hints_available: 0, is_disqualified: false }).not('id', 'is', null);
         break;
@@ -534,7 +535,7 @@ app.post('/api/execute', executeLimiter, async (req, res) => {
               passed: parsed.passed,
               input: tc.input,
               expectedOutput: normalizeWhitespace(tc.expectedOutput),
-              actualOutput: parsed.stdout || null,
+              actualOutput: typeof parsed.stdout === 'string' ? parsed.stdout : null,
               error: parsed.error || null,
               time: parsed.time,
             });
@@ -577,13 +578,12 @@ app.post('/api/execute', executeLimiter, async (req, res) => {
     const visiblePassed = results.filter(r => r.visible && r.passed).length;
     const hiddenPassed = results.filter(r => !r.visible && r.passed).length;
     const allVisiblePassed = visiblePassed === problemCases.visibleCases.length;
-
     const overallStatus = allVisiblePassed ? 'success' : 'error';
     const message = allVisiblePassed
       ? 'All sample tests passed! Your solution has been accepted.'
-      : `Some tests failed. Fix your solution and resubmit.`;
+      : 'Some sample tests failed. Fix your solution and resubmit.';
 
-    return res.status(allVisiblePassed ? 200 : 422).json({
+    return res.status(overallStatus === 'success' ? 200 : 422).json({
       status: overallStatus,
       message,
       results,
@@ -772,6 +772,13 @@ app.post('/api/verify-debug', executeLimiter, async (req, res) => {
     );
 
     if (buggyOutput !== correctOutput) {
+      // Persist debug_case_verified flag in DB
+      await supabaseAdmin
+        .from('problem_progress')
+        .update({ debug_case_verified: true })
+        .eq('team_id', teamId)
+        .eq('problem_id', problemId);
+
       return res.status(200).json({
         status: 'success',
         message: `Valid failing test case! The buggy algorithm outputs "${buggyOutput}" but the correct answer is "${correctOutput}".`,
@@ -796,6 +803,23 @@ app.post('/api/verify-debug', executeLimiter, async (req, res) => {
     }
     console.error(`[DEBUG-VERIFY ERROR] Team=${teamId} Problem=${problemId}`, err.message);
     return res.status(500).json({ status: 'error', message: 'Debug verification engine error.' });
+// ─── Retract Submission Endpoint ───────────────────────────────────────
+app.post('/api/retract', async (req, res) => {
+  const { teamId, problemId } = req.body;
+  if (!teamId || !problemId) {
+    return res.status(400).json({ status: 'error', message: 'Missing teamId or problemId.' });
+  }
+  try {
+    const { error } = await supabaseAdmin
+      .from('problem_progress')
+      .update({ status: 'unsolved' })
+      .eq('team_id', teamId)
+      .eq('problem_id', problemId);
+    if (error) throw error;
+    return res.json({ status: 'success' });
+  } catch (err) {
+    console.error(`[RETRACT ERROR] Team=${teamId} Problem=${problemId}`, err.message);
+    return res.status(500).json({ status: 'error', message: 'Failed to retract submission.' });
   }
 });
 

@@ -77,17 +77,16 @@ const ManualPage = () => {
             </h2>
             <div className="p-5 rounded-2xl space-y-4" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
               <p className="text-sm leading-relaxed" style={{ color: '#8a94a8' }}>
-                You will be given <strong style={{ color: '#eef0f4' }}>buggy implementations</strong> of known algorithms. Your mission has three parts:
+                You will be given <strong style={{ color: '#eef0f4' }}>buggy implementations</strong> of known algorithms. Your mission has two parts that must be completed <strong style={{ color: '#eef0f4' }}>in order</strong>:
               </p>
               <div className="space-y-2 text-sm pl-2" style={{ color: '#a8b0c0' }}>
-                <p><strong style={{ color: '#eef0f4' }}>1.</strong> Provide a test case (input) where the buggy code fails.</p>
-                <p><strong style={{ color: '#eef0f4' }}>2.</strong> Write a corrected version of the algorithm.</p>
-                <p><strong style={{ color: '#eef0f4' }}>3.</strong> Your corrected code is tested against hidden test cases via Judge0.</p>
+                <p><strong style={{ color: '#f87171' }}>Part A:</strong> Provide a test case (input) where the buggy code produces a <strong style={{ color: '#eef0f4' }}>wrong answer</strong>. This must be verified first.</p>
+                <p><strong style={{ color: '#60a5fa' }}>Part B:</strong> Write a corrected version of the algorithm. Your code is tested against test cases via Judge0.</p>
               </div>
               <div className="p-3 rounded-lg flex items-start gap-3" style={{ background: 'rgba(248,113,113,0.05)', border: '1px solid rgba(248,113,113,0.1)' }}>
                 <Swords size={16} className="mt-0.5 shrink-0" style={{ color: '#f87171' }} />
                 <p className="text-xs leading-relaxed" style={{ color: '#a8b0c0' }}>
-                  <strong style={{ color: '#eef0f4' }}>Hybrid Verification:</strong> Both your test case inputs and your corrected code must pass for the problem to count as solved.
+                  <strong style={{ color: '#eef0f4' }}>Dual-Gate Requirement:</strong> You must successfully find a failing test case (Part A) before the corrected code submission (Part B) is unlocked. Both parts must pass for the problem to count as solved.
                 </p>
               </div>
             </div>

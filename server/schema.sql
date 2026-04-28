@@ -44,9 +44,11 @@ CREATE TABLE problem_progress (
               CHECK (status IN ('unsolved', 'solved')),
   attempts    INTEGER DEFAULT 0,
   hints_used  INTEGER DEFAULT 0,
+  points      INTEGER DEFAULT 0,
   last_code   TEXT,               
   last_result JSONB,              
   last_language TEXT DEFAULT 'python',
+  debug_case_verified BOOLEAN DEFAULT FALSE,
   solved_at   TIMESTAMPTZ,
   created_at  TIMESTAMPTZ DEFAULT now(),
   UNIQUE(team_id, problem_id)
@@ -75,7 +77,8 @@ CREATE OR REPLACE FUNCTION record_submission(
   p_code      TEXT,
   p_status    TEXT,
   p_language  TEXT DEFAULT 'python',
-  p_result    TEXT DEFAULT NULL
+  p_result    TEXT DEFAULT NULL,
+  p_points    INTEGER DEFAULT 0
 )
 RETURNS JSONB
 LANGUAGE plpgsql
@@ -98,6 +101,10 @@ BEGIN
     status = CASE
       WHEN p_status = 'solved' THEN 'solved'
       ELSE status  
+    END,
+    points = CASE
+      WHEN p_status = 'solved' THEN GREATEST(points, p_points)
+      ELSE points
     END,
     solved_at = CASE
       WHEN p_status = 'solved' AND solved_at IS NULL THEN now()

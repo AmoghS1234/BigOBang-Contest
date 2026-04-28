@@ -105,7 +105,7 @@ const TaskRenderer = ({ text }) => {
 const ProblemView = () => {
   const { stageId, problemId } = useParams();
   const navigate = useNavigate();
-  const { isProblemSolved, hintsRemaining, useHintOnProblem, teamId, submissionCounts, recordSubmission, problemHints, savedResults, savedCode } = useGame();
+  const { isProblemSolved, hintsRemaining, useHintOnProblem, teamId, submissionCounts, recordSubmission, retractSubmission, problemHints, savedResults, savedCode, debugVerified, setDebugVerified } = useGame();
   const [compiling, setCompiling] = useState(false);
   const [codePerLang, setCodePerLang] = useState({});
   const [fieldValues, setFieldValues] = useState({});
@@ -174,7 +174,9 @@ const ProblemView = () => {
   const idx = visibleProblems.findIndex(p => p.id === problemId);
   const prev = idx > 0 ? visibleProblems[idx - 1] : null;
   const next = idx < visibleProblems.length - 1 ? visibleProblems[idx + 1] : null;
-  const canSubmit = !compiling && !solved && attemptsLeft > 0;
+  const isDebugProblem = hasDebug;
+  const debugCaseVerified = debugVerified[problemId] || false;
+  const canSubmit = !compiling && !solved && attemptsLeft > 0 && (!isDebugProblem || debugCaseVerified);
 
   const CODE_SIZE_LIMIT = 51200; // 50KB
 
@@ -285,6 +287,10 @@ const ProblemView = () => {
       }
       const response = await verifyDebugCase(teamId || 'anonymous', problemId, fields, selectedLang);
       setDebugResult(response);
+      // Optimistically mark as verified on success
+      if (response.status === 'success') {
+        setDebugVerified(prev => ({ ...prev, [problemId]: true }));
+      }
     } catch (err) {
       setDebugResult({ status: 'error', message: err.message || 'Debug verification failed.' });
     } finally {
@@ -773,11 +779,65 @@ const ProblemView = () => {
           </div>
         )}
 
+        {/* Debug Problem Requirement Checklist (Stage 3) */}
+        {isDebugProblem && !solved && (
+          <div className="mb-4 p-4 rounded-xl" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
+            <p className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: '#8a94a8' }}>Requirements to solve</p>
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 text-sm">
+                <div className="w-5 h-5 rounded flex items-center justify-center text-[10px] font-bold shrink-0"
+                  style={{
+                    background: debugCaseVerified ? 'rgba(74,222,128,0.15)' : 'rgba(255,255,255,0.05)',
+                    border: `1px solid ${debugCaseVerified ? 'rgba(74,222,128,0.25)' : 'rgba(255,255,255,0.1)'}`,
+                    color: debugCaseVerified ? '#4ade80' : '#4a5468',
+                  }}>
+                  {debugCaseVerified ? '✓' : 'A'}
+                </div>
+                <span style={{ color: debugCaseVerified ? '#4ade80' : '#8a94a8' }}>
+                  Find a failing test case {debugCaseVerified && '— verified'}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 text-sm">
+                <div className="w-5 h-5 rounded flex items-center justify-center text-[10px] font-bold shrink-0"
+                  style={{
+                    background: 'rgba(255,255,255,0.05)',
+                    border: '1px solid rgba(255,255,255,0.1)',
+                    color: debugCaseVerified ? '#8a94a8' : '#4a5468',
+                  }}>
+                  B
+                </div>
+                <span style={{ color: debugCaseVerified ? '#8a94a8' : '#4a5468' }}>
+                  Submit corrected code that passes all test cases
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Submit Button Row */}
         {(hasTemplate || hasFields) && (
           <div className="flex items-center justify-between mb-6">
             <div />
-            <button onClick={submit} disabled={!canSubmit}
+            <div className="flex gap-2">
+              {solved && isCodeProblem && (
+                <button onClick={async () => {
+                  if (attemptsLeft <= 0) {
+                    if (!window.confirm("You have 0 attempts left. If you retract this submission, you will NOT be able to submit again and this problem will remain unsolved! Are you sure?")) return;
+                  } else {
+                    if (!window.confirm("Are you sure you want to retract your submission? You will need to submit again to solve this problem.")) return;
+                  }
+                  await retractSubmission(sid, problemId);
+                }}
+                className="flex items-center gap-2 text-sm font-medium px-4 py-2.5 rounded-lg transition-all duration-200"
+                style={{
+                  background: 'rgba(248,113,113,0.1)',
+                  border: '1px solid rgba(248,113,113,0.25)',
+                  color: '#f87171',
+                }}>
+                  Retract Submission
+                </button>
+              )}
+              <button onClick={submit} disabled={!canSubmit}
               className="flex items-center gap-2 text-sm font-medium px-6 py-2.5 rounded-lg transition-all duration-200"
               style={{
                 background: solved ? 'rgba(74,222,128,0.08)' : 'rgba(74,222,128,0.1)',
@@ -791,8 +851,9 @@ const ProblemView = () => {
                   <Loader2 size={14} className="animate-spin" />
                   Verifying...
                 </>
-              ) : solved ? '✓ Solved' : `Submit (${attemptsLeft} left)`}
-            </button>
+              ) : solved ? '✓ Solved' : isDebugProblem && !debugCaseVerified ? 'Find Failing Case First' : `Submit (${attemptsLeft} left)`}
+              </button>
+            </div>
           </div>
         )}
 
@@ -916,7 +977,7 @@ const ProblemView = () => {
                           <div>
                             <div className="mb-0.5" style={{ color: '#6a7488', fontFamily: 'Inter, sans-serif', fontSize: '10px' }}>YOUR OUTPUT</div>
                             <div className="px-2 py-1.5 rounded" style={{ background: 'rgba(0,0,0,0.3)', color: tcResult.passed ? '#4ade80' : '#f87171' }}>
-                              {tcResult.error || tcResult.actualOutput || '(empty)'}
+                              {typeof tcResult.actualOutput === 'string' ? (tcResult.actualOutput || '(empty)') : (tcResult.error || '(empty)')}
                             </div>
                           </div>
                         )}
