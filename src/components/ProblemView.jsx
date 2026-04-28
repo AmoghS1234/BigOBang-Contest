@@ -495,8 +495,9 @@ const ProblemView = () => {
                                   }}
                                   style={{
                                     width: '48px',
-                                    background: 'rgba(0,0,0,0.5)',
-                                    border: '1px solid rgba(255,255,255,0.12)',
+                                    background: '#0d1117',
+                                    border: '1px solid rgba(255,255,255,0.3)',
+                                    boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.3)',
                                     borderRadius: '6px',
                                     padding: '8px 4px',
                                     fontSize: '14px',
@@ -558,8 +559,9 @@ const ProblemView = () => {
                           onChange={e => { userEdited.current = true; setFieldValues({ ...fieldValues, [field]: e.target.value }); }}
                           style={{
                             width: '100%',
-                            background: 'rgba(0,0,0,0.5)',
-                            border: '1px solid rgba(255,255,255,0.12)',
+                            background: '#0d1117',
+                            border: '1px solid rgba(255,255,255,0.3)',
+                            boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.3)',
                             borderRadius: '8px',
                             padding: '10px 14px',
                             fontSize: '14px',
@@ -694,7 +696,7 @@ const ProblemView = () => {
                                 const newVals = [...vals]; newVals[idx] = e.target.value;
                                 setDebugFieldValues({ ...debugFieldValues, [field]: newVals.join(', ') });
                               }}
-                              style={{ width: '48px', background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(248,113,113,0.2)', borderRadius: '6px', padding: '8px 4px', fontSize: '14px', color: '#f87171', fontFamily: 'JetBrains Mono, monospace', outline: 'none', textAlign: 'center' }}
+                              style={{ width: '48px', background: '#0d1117', border: '1px solid rgba(248,113,113,0.4)', boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.3)', borderRadius: '6px', padding: '8px 4px', fontSize: '14px', color: '#f87171', fontFamily: 'JetBrains Mono, monospace', outline: 'none', textAlign: 'center' }}
                               disabled={solved}
                             />
                             {idx < size - 1 && <span style={{ color: '#7a8498', fontSize: '12px' }}>,</span>}
@@ -710,7 +712,7 @@ const ProblemView = () => {
                     <label className="text-[11px] uppercase tracking-wider font-medium block mb-2" style={{ color: 'rgba(255,255,255,0.45)' }}>{label}</label>
                     <input type="text" value={debugFieldValues[field] || ''}
                       onChange={e => setDebugFieldValues({ ...debugFieldValues, [field]: e.target.value })}
-                      style={{ width: '140px', background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(248,113,113,0.2)', borderRadius: '8px', padding: '10px 14px', fontSize: '14px', color: '#f87171', fontFamily: 'JetBrains Mono, monospace', outline: 'none' }}
+                      style={{ width: '140px', background: '#0d1117', border: '1px solid rgba(248,113,113,0.4)', boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.3)', borderRadius: '8px', padding: '10px 14px', fontSize: '14px', color: '#f87171', fontFamily: 'JetBrains Mono, monospace', outline: 'none' }}
                       placeholder={cfg.placeholder || ''} disabled={solved} />
                   </div>
                 );
