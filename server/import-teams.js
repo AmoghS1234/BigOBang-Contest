@@ -68,6 +68,13 @@ async function importTeams() {
       continue;
     }
 
+    // Check if team already exists
+    const { data: existingTeam } = await supabaseAdmin.from('teams').select('id').eq('name', teamName).single();
+    if (existingTeam) {
+      console.log(`⏩ Team '${teamName}' already exists. Skipping...`);
+      continue;
+    }
+
     // 1. Create the team
     const joinCode = generateCode();
     const { data: team, error: teamErr } = await supabaseAdmin
