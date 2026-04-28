@@ -9,7 +9,7 @@ export const STAGES = [
       {
         id: '1-1',
         title: 'Thermal Grid Calibration',
-        difficulty: 'easy',
+
         hint: 'The inner `while` loop\'s exit condition depends on comparing consecutive elements. Think about which arrangement of values makes the condition `signatures[scan_idx] >= signatures[base_idx]` persist the longest vs. terminate the fastest.',
         story: "[URGENT] SCIENCE OFFICER VANCE: The primary thermal grid is overheating. Our cooling system scans the memory segmentation blocks to dissipate heat, but the monitoring loop is eating up all our CPU cycles. I need you to find the exact thermal signatures that are causing the loop to run perfectly, and the ones causing it to spiral into a worst-case scenario.",
         task: "Given the calibrate_thermal_grid subroutine, provide two arrays of exactly 5 integers and analyze the time & space complexity:\n\n• Best-Case Input: An array that causes the inner loop to skip execution as much as possible, resulting in absolute minimum cycles.\n\n• Worst-Case Input: An array that forces the inner loop to run to its absolute maximum limit.\n\nFor each case, select the Big-O time complexity and space complexity from the dropdowns.",
@@ -63,10 +63,10 @@ void calibrate_thermal_grid(vector<int>& signatures) {
       {
         id: '1-2',
         title: 'Frequency Array Partitioning',
-        difficulty: 'medium',
+
         hint: "Look at how reference_freq is chosen. It always picks the very first packet. What happens if the packets arrive perfectly sorted (ascending or descending)?",
         story: "[COMM LINK DEGRADED] FLIGHT ENGINEER RAMIREZ: We are trying to route distress signals through the ship's decentralized frequency network, but the alignment algorithm is hanging. It's using an isolation method that locks onto the very first frequency it reads in a sector. We need to know what specific packet arrival order is triggering a fatal bottleneck.",
-        task: "Given the align_comms_array algorithm, provide an array of exactly 5 unique integers (representing packet frequencies) that will force the algorithm into its absolute worst-case cycle time. Enter one frequency per input box below.",
+        task: "Given the align_comms_array algorithm, provide two arrays of exactly 5 unique integers (representing packet frequencies) and analyze the time & space complexity:\\n\\n• Best-Case Input: An array that causes the algorithm to partition most efficiently, resulting in minimum cycles.\\n\\n• Worst-Case Input: An array that forces the algorithm into its absolute worst-case cycle time.\\n\\nFor each case, select the Big-O time complexity and space complexity from the dropdowns.",
         code: {
           python: `def align_comms_array(signals, start_node, end_node):
     if start_node < end_node:
@@ -138,9 +138,12 @@ void align_comms_array(vector<int>& signals, int start_node, int end_node) {
         answerTemplate: null,
         verification: {
           mode: 'server',
-          fields: ['worst_case', 'worst_complexity', 'worst_space'],
-          submitKeys: { worst_case: 'worstCase', worst_complexity: 'worstComplexity', worst_space: 'worstSpace' },
+          fields: ['best_case', 'best_complexity', 'best_space', 'worst_case', 'worst_complexity', 'worst_space'],
+          submitKeys: { best_case: 'bestCase', worst_case: 'worstCase', best_complexity: 'bestComplexity', worst_complexity: 'worstComplexity', best_space: 'bestSpace', worst_space: 'worstSpace' },
           fieldConfig: {
+            best_case: { type: 'array', size: 5, label: 'Best-Case Input', placeholder: 'Enter 5 integers separated by commas' },
+            best_complexity: { type: 'select', label: 'Best-Case Time Complexity', options: ['O(1)', 'O(log n)', 'O(√n)', 'O(n)', 'O(n log n)', 'O(n²)', 'O(n³)', 'O(2ⁿ)', 'O(n!)'] },
+            best_space: { type: 'select', label: 'Best-Case Space Complexity', options: ['O(1)', 'O(log n)', 'O(√n)', 'O(n)', 'O(n log n)', 'O(n²)', 'O(n³)', 'O(2ⁿ)', 'O(n!)'] },
             worst_case: { type: 'array', size: 5, label: 'Worst-Case Input', placeholder: 'Enter 5 integers separated by commas' },
             worst_complexity: { type: 'select', label: 'Worst-Case Time Complexity', options: ['O(1)', 'O(log n)', 'O(√n)', 'O(n)', 'O(n log n)', 'O(n²)', 'O(n³)', 'O(2ⁿ)', 'O(n!)'] },
             worst_space: { type: 'select', label: 'Worst-Case Space Complexity', options: ['O(1)', 'O(log n)', 'O(√n)', 'O(n)', 'O(n log n)', 'O(n²)', 'O(n³)', 'O(2ⁿ)', 'O(n!)'] },
@@ -150,10 +153,10 @@ void align_comms_array(vector<int>& signals, int start_node, int end_node) {
       {
         id: '1-3',
         title: 'Data Stabilization System',
-        difficulty: 'medium',
+
         hint: "The inner `while` loop shifts elements right. Think about which arrangement of 5 unique values forces the maximum number of shifts per outer `for` iteration.",
         story: "[SENSOR MALFUNCTION] FLIGHT ENGINEER RAMIREZ: The incoming telemetry data stream is occasionally corrupted. The data stabilization system uses a sequential shift algorithm to align the packets. However, under certain data patterns, the shifting mechanism requires maximum processing time. We need to identify the exact 5-packet sequence that causes the system to stall.",
-        task: "Given the `stabilize` algorithm, provide an array sequence of exactly 5 unique integers that forces the shifting loop into its absolute worst-case operation count.\n\nThen, determine the overall time and space complexity of the algorithm in this worst-case scenario.",
+        task: "Given the `stabilize` algorithm, provide two array sequences of exactly 5 unique integers each:\n\n• Best-Case Input: An array that causes the inner loop to do the minimum number of shifts.\n\n• Worst-Case Input: An array that forces the shifting loop into its absolute worst-case operation count.\n\nFor each case, select the Big-O time complexity and space complexity from the dropdowns.",
         code: {
           python: `def stabilize(data):
     n = len(data)
@@ -210,9 +213,12 @@ void stabilize(int* data, int n) {
         answerTemplate: null,
         verification: {
           mode: 'server',
-          fields: ['worst_case', 'worst_complexity', 'worst_space'],
-          submitKeys: { worst_case: 'worstCase', worst_complexity: 'worstComplexity', worst_space: 'worstSpace' },
+          fields: ['best_case', 'best_complexity', 'best_space', 'worst_case', 'worst_complexity', 'worst_space'],
+          submitKeys: { best_case: 'bestCase', worst_case: 'worstCase', best_complexity: 'bestComplexity', worst_complexity: 'worstComplexity', best_space: 'bestSpace', worst_space: 'worstSpace' },
           fieldConfig: {
+            best_case: { type: 'array', size: 5, label: 'Best-Case Input', placeholder: 'Enter 5 integers separated by commas' },
+            best_complexity: { type: 'select', label: 'Best-Case Time Complexity', options: ['O(1)', 'O(log n)', 'O(√n)', 'O(n)', 'O(n log n)', 'O(n²)', 'O(n³)', 'O(2ⁿ)', 'O(n!)'] },
+            best_space: { type: 'select', label: 'Best-Case Space Complexity', options: ['O(1)', 'O(log n)', 'O(√n)', 'O(n)', 'O(n log n)', 'O(n²)', 'O(n³)', 'O(2ⁿ)', 'O(n!)'] },
             worst_case: { type: 'array', size: 5, label: 'Worst-Case Input', placeholder: 'Enter 5 integers separated by commas' },
             worst_complexity: { type: 'select', label: 'Worst-Case Time Complexity', options: ['O(1)', 'O(log n)', 'O(√n)', 'O(n)', 'O(n log n)', 'O(n²)', 'O(n³)', 'O(2ⁿ)', 'O(n!)'] },
             worst_space: { type: 'select', label: 'Worst-Case Space Complexity', options: ['O(1)', 'O(log n)', 'O(√n)', 'O(n)', 'O(n log n)', 'O(n²)', 'O(n³)', 'O(2ⁿ)', 'O(n!)'] },
@@ -222,10 +228,10 @@ void stabilize(int* data, int n) {
       {
         id: '1-4',
         title: 'Dual Signal Merge Engine',
-        difficulty: 'medium',
+
         hint: "The main `while` loop exits when either pointer reaches the end of its array. What relationship between the ranges of values in A and B would cause one pointer to advance much faster than the other?",
         story: "[SIGNAL DESYNC] SCIENCE OFFICER VANCE: The communications arrays are receiving two sorted signal streams simultaneously. The `mergeSignals` engine combines them. However, we're trying to figure out which exact signal pairs cause it to process the streams most efficiently (the best case), where the primary comparison loop terminates as early as possible.",
-        task: "Given the `mergeSignals` engine, provide two sorted arrays `A` and `B` of 3 integers each that result in the absolute best-case execution (minimum number of main loop comparisons).\n\nThen identify the overall time and space complexity of the entire merge operation (where n is the combined length of A and B).",
+        task: "Given the `mergeSignals` engine, provide two sets of sorted arrays `A` and `B` of 3 integers each:\n\n• Best-Case Input: Two sorted arrays that result in the absolute minimum number of main loop comparisons.\n\n• Worst-Case Input: Two sorted arrays that result in the absolute maximum number of main loop comparisons.\n\nFor each case, identify the overall time and space complexity of the entire merge operation (where n is the combined length of A and B).",
         code: {
           python: `def mergeSignals(A, B):
     i = 0
@@ -315,20 +321,24 @@ public class Main {
         answerTemplate: null,
         verification: {
           mode: 'server',
-          fields: ['array_a', 'array_b', 'complexity', 'space'],
-          submitKeys: { array_a: 'arrayA', array_b: 'arrayB', complexity: 'bestComplexity', space: 'bestSpace' },
+          fields: ['best_array_a', 'best_array_b', 'best_complexity', 'best_space', 'worst_array_a', 'worst_array_b', 'worst_complexity', 'worst_space'],
+          submitKeys: { best_array_a: 'bestArrayA', best_array_b: 'bestArrayB', best_complexity: 'bestComplexity', best_space: 'bestSpace', worst_array_a: 'worstArrayA', worst_array_b: 'worstArrayB', worst_complexity: 'worstComplexity', worst_space: 'worstSpace' },
           fieldConfig: {
-            array_a: { type: 'array', size: 3, label: 'Sorted Array A', placeholder: 'Enter 3 integers' },
-            array_b: { type: 'array', size: 3, label: 'Sorted Array B', placeholder: 'Enter 3 integers' },
-            complexity: { type: 'select', label: 'Overall Time Complexity', options: ['O(1)', 'O(log n)', 'O(√n)', 'O(n)', 'O(n log n)', 'O(n²)', 'O(n³)', 'O(2ⁿ)', 'O(n!)'] },
-            space: { type: 'select', label: 'Overall Space Complexity', options: ['O(1)', 'O(log n)', 'O(√n)', 'O(n)', 'O(n log n)', 'O(n²)', 'O(n³)', 'O(2ⁿ)', 'O(n!)'] },
+            best_array_a: { type: 'array', size: 3, label: 'Best-Case Array A', placeholder: 'Enter 3 integers' },
+            best_array_b: { type: 'array', size: 3, label: 'Best-Case Array B', placeholder: 'Enter 3 integers' },
+            best_complexity: { type: 'select', label: 'Best-Case Time Complexity', options: ['O(1)', 'O(log n)', 'O(√n)', 'O(n)', 'O(n log n)', 'O(n²)', 'O(n³)', 'O(2ⁿ)', 'O(n!)'] },
+            best_space: { type: 'select', label: 'Best-Case Space Complexity', options: ['O(1)', 'O(log n)', 'O(√n)', 'O(n)', 'O(n log n)', 'O(n²)', 'O(n³)', 'O(2ⁿ)', 'O(n!)'] },
+            worst_array_a: { type: 'array', size: 3, label: 'Worst-Case Array A', placeholder: 'Enter 3 integers' },
+            worst_array_b: { type: 'array', size: 3, label: 'Worst-Case Array B', placeholder: 'Enter 3 integers' },
+            worst_complexity: { type: 'select', label: 'Worst-Case Time Complexity', options: ['O(1)', 'O(log n)', 'O(√n)', 'O(n)', 'O(n log n)', 'O(n²)', 'O(n³)', 'O(2ⁿ)', 'O(n!)'] },
+            worst_space: { type: 'select', label: 'Worst-Case Space Complexity', options: ['O(1)', 'O(log n)', 'O(√n)', 'O(n)', 'O(n log n)', 'O(n²)', 'O(n³)', 'O(2ⁿ)', 'O(n!)'] },
           },
         },
       },
       {
         id: 'hint-1',
         title: 'Shield Harmonics Calibration',
-        difficulty: 'easy',
+
         isHidden: true,
         hint: 'Rows are built by summing adjacent values from the previous row.',
         story: '[BROADCAST HINT] ALIEN ENCRYPTOR INTERCEPTED: "The shuttle\'s shield layers must be calibrated using Pascal\'s Triangle harmonics. Each number in the harmonic pattern is the sum of the two directly above it."',
@@ -364,7 +374,7 @@ Output: [[1]]`,
       {
         id: '2-1',
         title: 'Fuel Surge Stabilizer',
-        difficulty: 'medium',
+        difficulty: 'easy',
         hint: 'You don\'t need to check every possible pair. As you scan the readings from left to right, what single piece of information from previous readings is enough to determine the best surge ending at the current position?',
         story: '[FUEL SYSTEMS — CRITICAL] FLIGHT ENGINEER RAMIREZ: "The shuttle\'s fuel system logs pressure readings over time. We\'re seeing sudden surges that could rupture the internal pipelines. I need you to find the maximum pressure surge — the biggest jump where a higher reading comes AFTER a lower one."',
         task: `Analyze the fuel pressure log and determine the maximum surge.
@@ -454,7 +464,7 @@ Output: 9`,
       {
         id: '2-3',
         title: 'Interstellar Power Grid',
-        difficulty: 'hard',
+
         hint: "Think of this as a graph problem. You want to connect all nodes with minimum total weight. Which well-known greedy strategy selects edges efficiently while avoiding cycles?",
         story: '[POWER GRID — FRAGMENTED] SCIENCE OFFICER VANCE: "This is the big one. The shuttle\'s systems are connected through energy links, but the grid took heavy damage. Each link has a repair cost. Calculate the absolute minimum total repair cost to reconnect ALL systems. If it\'s physically impossible, report it immediately."',
         task: `Determine the minimum total cost to connect all systems.
@@ -498,7 +508,7 @@ Output: 6`,
       {
         id: 'hint-2',
         title: 'Gravimetric Cycle Analysis',
-        difficulty: 'medium',
+
         isHidden: true,
         hint: 'Use a set to keep track of numbers you have seen to detect cycles. If you see the same number twice, it will loop endlessly.',
         story: '[BROADCAST HINT] NAVIGATIONAL DRIFT DETECTED: "The ship\'s gravimetric sensors require algorithms to detect stable planetary orbits, known colloquially as \'Happy Numbers\'. If the squared digit sum stabilizes at 1, the orbit is safe. If it loops endlessly, it is unstable."',
@@ -541,7 +551,7 @@ Output: false`,
       {
         id: '3-1',
         title: 'Cargo Optimization Failure',
-        difficulty: 'medium',
+
         hint: 'The algorithm sorts items by total value (descending), but the Fractional Knapsack algorithm requires sorting by value-to-weight RATIO. Think about what happens when a heavy, high-value item pushes out lighter items with better ratios.',
         story: '[CARGO BAY — MALFUNCTION] FLIGHT ENGINEER RAMIREZ: "Our automated system uses a Fractional Knapsack approach — it should maximize the total value of selected cargo. But it\'s not choosing the optimal set. Something in the sort order is off."',
         task: `**About the Algorithm: Fractional Knapsack**
@@ -644,7 +654,7 @@ public class Main {
       {
         id: '3-2',
         title: 'Navigation System Failure',
-        difficulty: 'hard',
+
         hint: "Look closely at when a node is marked as 'visited'. A node's shortest path isn't guaranteed until it is POPPED from the priority queue, not when it is PUSHED.",
         story: '[NAVIGATION — CRITICAL ERROR] SCIENCE OFFICER VANCE: "The shuttle\'s navigation system relies on Dijkstra\'s Algorithm to compute optimal routes between waypoints. During testing, engineers observed that the system sometimes produces incorrect shortest path values. The algorithm processes nodes but doesn\'t guard against re-processing."',
         task: `**About the Algorithm: Dijkstra's Algorithm**

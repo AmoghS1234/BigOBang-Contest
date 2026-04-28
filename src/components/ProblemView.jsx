@@ -1,7 +1,7 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useGame } from '../contexts/GameContext';
 import { STAGES } from '../data/problems';
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, Lightbulb, Loader2, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, Lightbulb, Loader2, AlertTriangle, RotateCcw } from 'lucide-react';
 import React, { useState, useEffect } from 'react';
 import Editor from '@monaco-editor/react';
 import { verifySubmission, executeCode, verifyDebugCase } from '../services/ExecutionManager';
@@ -138,19 +138,21 @@ const ProblemView = () => {
     if (problem) {
       userEdited.current = false;
 
-      // Restore code from DB if available
+      // Restore code/fields from DB if available
       const dbCode = savedCode[problemId];
       if (dbCode) {
-        setCodePerLang({ [dbCode.language]: dbCode.code });
-        setSelectedLang(dbCode.language);
+        if (!isCodeProblem) {
+          // Stage 1 analytic problem: code is a JSON string of field values
+          try {
+            const vals = JSON.parse(dbCode.code);
+            setFieldValues(vals);
+          } catch(e) { setFieldValues({}); }
+        } else {
+          setCodePerLang({ [dbCode.language]: dbCode.code });
+          setSelectedLang(dbCode.language);
+        }
       } else {
         setCodePerLang({});
-      }
-
-      const savedFields = localStorage.getItem(`fields_${problemId}`);
-      if (savedFields) {
-        try { setFieldValues(JSON.parse(savedFields)); } catch (e) { setFieldValues({}); }
-      } else {
         setFieldValues({});
       }
 
@@ -163,11 +165,7 @@ const ProblemView = () => {
     }
   }, [problemId, savedResults, savedCode]);
 
-  useEffect(() => {
-    if (problem && userEdited.current) {
-      localStorage.setItem(`fields_${problemId}`, JSON.stringify(fieldValues));
-    }
-  }, [fieldValues, problemId, problem]);
+
 
   if (!stage || !problem) return <div className="flex-1 flex items-center justify-center" style={{ color: '#6a7488' }}>Not found</div>;
 
@@ -310,9 +308,11 @@ const ProblemView = () => {
               {problem.title}
               {solved && <Check size={20} className="inline ml-2" style={{ color: '#4ade80' }} />}
             </h2>
-            <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md" style={{ background: `${DIFF_COLORS[problem.difficulty]}15`, color: DIFF_COLORS[problem.difficulty], border: `1px solid ${DIFF_COLORS[problem.difficulty]}25` }}>
-              {problem.difficulty}
-            </span>
+            {problem.difficulty && (
+              <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md" style={{ background: `${DIFF_COLORS[problem.difficulty]}15`, color: DIFF_COLORS[problem.difficulty], border: `1px solid ${DIFF_COLORS[problem.difficulty]}25` }}>
+                {problem.difficulty}
+              </span>
+            )}
           </div>
           <p className="text-xs" style={{ color: '#6a7488' }}>Stage {sid} · Task {idx + 1} of {visibleProblems.length}</p>
         </div>
@@ -358,6 +358,66 @@ const ProblemView = () => {
           </div>
         )}
 
+        {/* For non-code problems (Stage 1 analytic): show code ABOVE answer fields */}
+        {hasCode && !isCodeProblem && (() => {
+          const codeValue = problem.code?.[selectedLang] || '';
+          const codeLineCount = codeValue.split('\n').length;
+          return (
+            <>
+              {/* Language Tabs */}
+              <div className="flex rounded-t-lg overflow-hidden mb-0" style={{ borderBottom: '1px solid rgba(255,255,255,0.1)', background: 'rgba(0,0,0,0.2)' }}>
+                {['python', 'cpp', 'c', 'java'].map(lang => (
+                  <button
+                    key={lang}
+                    onClick={() => setSelectedLang(lang)}
+                    style={{
+                      padding: '10px 20px',
+                      fontSize: '11px',
+                      fontFamily: 'monospace',
+                      letterSpacing: '0.05em',
+                      textTransform: 'uppercase',
+                      border: 'none',
+                      borderBottom: selectedLang === lang ? '2px solid #3b82f6' : '2px solid transparent',
+                      background: selectedLang === lang ? 'rgba(255,255,255,0.05)' : 'transparent',
+                      color: selectedLang === lang ? '#60a5fa' : 'rgba(255,255,255,0.35)',
+                      cursor: 'pointer',
+                      transition: 'all 0.15s',
+                    }}
+                  >
+                    {LANG_LABELS[lang]}
+                  </button>
+                ))}
+              </div>
+              {/* Code Block */}
+              <div className="rounded-xl overflow-hidden mb-6" style={{ border: '1px solid rgba(255,255,255,0.08)' }}>
+                <div style={{ background: 'rgba(0,0,0,0.4)' }}>
+                  <Editor
+                    key={`code-${selectedLang}-${problemId}`}
+                    height={`${Math.max(140, codeLineCount * 20 + 40)}px`}
+                    language={MONACO_LANG[selectedLang]}
+                    theme="vs-dark"
+                    value={codeValue}
+                    options={{
+                      readOnly: true,
+                      minimap: { enabled: false },
+                      scrollBeyondLastLine: false,
+                      fontSize: 13,
+                      fontFamily: 'JetBrains Mono, monospace',
+                      padding: { top: 16, bottom: 16 },
+                      lineNumbersMinChars: 3,
+                      overviewRulerLanes: 0,
+                      hideCursorInOverviewRuler: true,
+                      scrollbar: { vertical: 'hidden', horizontal: 'hidden' },
+                      domReadOnly: true,
+                      cursorStyle: 'line-thin',
+                    }}
+                  />
+                </div>
+              </div>
+            </>
+          );
+        })()}
+
         {/* Analytic Fields (for server verification) */}
         {hasFields && (() => {
           const config = problem.verification.fieldConfig || {};
@@ -386,7 +446,25 @@ const ProblemView = () => {
 
           return (
             <div className="mb-6 border rounded-xl p-5 space-y-5" style={{ background: 'rgba(0,0,0,0.2)', borderColor: 'rgba(255,255,255,0.1)' }}>
-              <h3 className="text-sm font-medium tracking-wider uppercase" style={{ color: '#60a5fa' }}>Your Answer</h3>
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-medium tracking-wider uppercase" style={{ color: '#60a5fa' }}>Your Answer</h3>
+                {!solved && (
+                  <button
+                    onClick={() => { setFieldValues({}); userEdited.current = true; }}
+                    className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg transition-all"
+                    style={{
+                      background: 'rgba(255,255,255,0.04)',
+                      border: '1px solid rgba(255,255,255,0.08)',
+                      color: '#6a7488',
+                      cursor: 'pointer',
+                    }}
+                    onMouseEnter={e => { e.currentTarget.style.background = 'rgba(248,113,113,0.1)'; e.currentTarget.style.borderColor = 'rgba(248,113,113,0.2)'; e.currentTarget.style.color = '#f87171'; }}
+                    onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.04)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)'; e.currentTarget.style.color = '#6a7488'; }}
+                  >
+                    <RotateCcw size={12} /> Reset
+                  </button>
+                )}
+              </div>
               {groups.map((group, gi) => (
                 <div key={gi} className="space-y-3">
                   {group.map(field => {
@@ -502,8 +580,8 @@ const ProblemView = () => {
           );
         })()}
 
-        {/* Language Tabs */}
-        {(hasCode || hasTemplate) && (
+        {/* Language Tabs — only for code problems or Stage 3 (not rendered above for Stage 1) */}
+        {(hasCode || hasTemplate) && (isCodeProblem || !hasFields) && (
           <div className="flex rounded-t-lg overflow-hidden mb-0" style={{ borderBottom: '1px solid rgba(255,255,255,0.1)', background: 'rgba(0,0,0,0.2)' }}>
             {['python', 'cpp', 'c', 'java'].map(lang => (
               <button
@@ -529,8 +607,8 @@ const ProblemView = () => {
           </div>
         )}
 
-        {/* Read-only Reference Code (Level 3 "Buggy Code") */}
-        {hasCode && (
+        {/* Read-only Reference Code (Level 3 "Buggy Code") — only for code/debug problems, not Stage 1 */}
+        {hasCode && (isCodeProblem || !hasFields) && (
           <div className="rounded-xl overflow-hidden mb-6" style={{ border: '1px solid rgba(255,255,255,0.08)' }}>
             {hasDebug && (
               <div className="px-4 py-2" style={{ background: 'rgba(0,0,0,0.35)', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
@@ -569,11 +647,31 @@ const ProblemView = () => {
           const dvFieldConfig = dvConfig.fieldConfig || {};
           return (
             <div className="mb-6 border rounded-xl p-5 space-y-4" style={{ background: 'rgba(0,0,0,0.2)', borderColor: 'rgba(248,113,113,0.15)' }}>
-              <h3 className="text-sm font-medium tracking-wider uppercase flex items-center gap-2" style={{ color: '#f87171' }}>
-                <span className="w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-bold" style={{ background: 'rgba(248,113,113,0.15)', border: '1px solid rgba(248,113,113,0.25)' }}>A</span>
-                Find a Failing Test Case
-              </h3>
-              <p className="text-xs" style={{ color: '#8a94a8' }}>Provide an input that makes the buggy algorithm produce a <strong style={{ color: '#eef0f4' }}>wrong answer</strong>.</p>
+              <div className="flex items-start justify-between">
+                <div>
+                  <h3 className="text-sm font-medium tracking-wider uppercase flex items-center gap-2" style={{ color: '#f87171' }}>
+                    <span className="w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-bold" style={{ background: 'rgba(248,113,113,0.15)', border: '1px solid rgba(248,113,113,0.25)' }}>A</span>
+                    Find a Failing Test Case
+                  </h3>
+                  <p className="text-xs mt-1" style={{ color: '#8a94a8' }}>Provide an input that makes the buggy algorithm produce a <strong style={{ color: '#eef0f4' }}>wrong answer</strong>.</p>
+                </div>
+                {!solved && (
+                  <button
+                    onClick={() => setDebugFieldValues({})}
+                    className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg transition-all shrink-0"
+                    style={{
+                      background: 'rgba(255,255,255,0.04)',
+                      border: '1px solid rgba(255,255,255,0.08)',
+                      color: '#6a7488',
+                      cursor: 'pointer',
+                    }}
+                    onMouseEnter={e => { e.currentTarget.style.background = 'rgba(248,113,113,0.1)'; e.currentTarget.style.borderColor = 'rgba(248,113,113,0.2)'; e.currentTarget.style.color = '#f87171'; }}
+                    onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.04)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)'; e.currentTarget.style.color = '#6a7488'; }}
+                  >
+                    <RotateCcw size={12} /> Reset
+                  </button>
+                )}
+              </div>
               {dvConfig.fields.map(field => {
                 const cfg = dvFieldConfig[field] || {};
                 const label = cfg.label || field.replace(/_/g, ' ');

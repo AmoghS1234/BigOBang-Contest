@@ -99,9 +99,11 @@ const StageView = () => {
                       <span className="text-[14px] font-medium" style={{ color: solved ? '#4ade80' : '#eef0f4' }}>
                         {prob.title}
                       </span>
-                      <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded" style={{ background: `${diffColor}12`, color: diffColor, border: `1px solid ${diffColor}20` }}>
-                        {prob.difficulty}
-                      </span>
+                      {prob.difficulty && (
+                        <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded" style={{ background: `${diffColor}12`, color: diffColor, border: `1px solid ${diffColor}20` }}>
+                          {prob.difficulty}
+                        </span>
+                      )}
                     </div>
                     <span className="text-xs block truncate" style={{ color: '#6a7488' }}>
                       {prob.story.replace(/\[.*?\]\s*/g, '').length > 120

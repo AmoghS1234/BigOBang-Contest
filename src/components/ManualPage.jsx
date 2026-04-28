@@ -34,11 +34,11 @@ const ManualPage = () => {
             </h2>
             <div className="p-5 rounded-2xl space-y-4" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
               <p className="text-sm leading-relaxed" style={{ color: '#8a94a8' }}>
-                Before altering core systems, engineers must understand the runtime bounds of failing functions. You will be provided with algorithmic logic and must identify the inputs that trigger best-case and worst-case scenarios.
+                Before altering core systems, engineers must understand the runtime bounds of failing functions. You will be provided with algorithmic logic and must identify the inputs that trigger both <strong style={{ color: '#eef0f4' }}>best-case</strong> and <strong style={{ color: '#eef0f4' }}>worst-case</strong> scenarios.
               </p>
               <div className="space-y-2 text-sm pl-2" style={{ color: '#a8b0c0' }}>
-                <p>• Provide specific arrays of integers that demonstrate each case.</p>
-                <p>• Select the Big-O <strong style={{ color: '#eef0f4' }}>time complexity</strong> for each case from a dropdown menu.</p>
+                <p>• Provide specific arrays of integers that demonstrate <strong style={{ color: '#eef0f4' }}>both best-case and worst-case</strong> behavior.</p>
+                <p>• Select the Big-O <strong style={{ color: '#eef0f4' }}>time complexity</strong> and <strong style={{ color: '#eef0f4' }}>space complexity</strong> for each case from dropdown menus.</p>
                 <p>• Both the input arrays and complexity selections are verified server-side.</p>
                 <p>• You have <strong style={{ color: '#fbbf24' }}>3 submission attempts</strong> per problem.</p>
               </div>
