@@ -1,11 +1,18 @@
 /**
  * Dual Signal Merge Engine — Verifier for Problem 1-4
  *
- * Simulates the merge step in Merge Sort to find the best-case execution bounds.
+ * Simulates the merge step of Merge Sort.
+ *
+ * For two sorted arrays A and B of size 3 each:
+ *   - BEST CASE: One array's values are all less than the other's.
+ *     The main loop exits after min(|A|,|B|) = 3 comparisons.
+ *   - WORST CASE: Values interleave perfectly.
+ *     The main loop runs |A|+|B|-1 = 5 comparisons.
  */
 
 const N = 3; // Length of each sorted array
-const BEST_CASE_TARGET = 3; // One array completely empties before the other starts
+const BEST_CASE_TARGET = 3;
+const WORST_CASE_TARGET = 5; // 2*N - 1 = 5
 
 function isSorted(arr) {
   for (let i = 1; i < arr.length; i++) {
@@ -32,62 +39,84 @@ function countMainLoopComparisons(A, B) {
 }
 
 function verify(submission) {
-  const { arrayA, arrayB, bestComplexity, bestSpace } = submission;
+  const { bestArrayA, bestArrayB, bestComplexity, bestSpace,
+          worstArrayA, worstArrayB, worstComplexity, worstSpace } = submission;
 
-  if (!Array.isArray(arrayA) || arrayA.length !== N || !Array.isArray(arrayB) || arrayB.length !== N) {
-    return { success: false, message: `Both signal streams must contain exactly ${N} integers each.` };
+  // --- Validate best-case arrays ---
+  if (!Array.isArray(bestArrayA) || bestArrayA.length !== N || !Array.isArray(bestArrayB) || bestArrayB.length !== N) {
+    return { success: false, message: `Both best-case signal streams must contain exactly ${N} integers each.` };
   }
-
-  if (!arrayA.every(v => typeof v === 'number' && Number.isFinite(v) && Number.isInteger(v)) ||
-      !arrayB.every(v => typeof v === 'number' && Number.isFinite(v) && Number.isInteger(v))) {
+  if (!bestArrayA.every(v => typeof v === 'number' && Number.isFinite(v) && Number.isInteger(v)) ||
+      !bestArrayB.every(v => typeof v === 'number' && Number.isFinite(v) && Number.isInteger(v))) {
     return { success: false, message: 'All signal values must be finite integers.' };
   }
-
-  if (!isSorted(arrayA)) {
-    return { success: false, message: 'Signal stream A must be sorted in ascending order.' };
+  if (!isSorted(bestArrayA)) {
+    return { success: false, message: 'Best-case Array A must be sorted in ascending order.' };
+  }
+  if (!isSorted(bestArrayB)) {
+    return { success: false, message: 'Best-case Array B must be sorted in ascending order.' };
   }
 
-  if (!isSorted(arrayB)) {
-    return { success: false, message: 'Signal stream B must be sorted in ascending order.' };
-  }
-
-  // Combine arrays to check for uniqueness if required? The prompt doesn't strictly require
-  // uniqueness across A and B, but it makes the best-case cleanly executable.
-  
-  const comparisons = countMainLoopComparisons(arrayA, arrayB);
-
-  if (comparisons !== BEST_CASE_TARGET) {
+  const bestComparisons = countMainLoopComparisons(bestArrayA, bestArrayB);
+  if (bestComparisons !== BEST_CASE_TARGET) {
     return {
       success: false,
-      message: `These streams produced ${comparisons} core execution cycles. Expected an absolute minimum of ${BEST_CASE_TARGET}. The merge engine isn't achieving theoretical peak efficiency.`,
+      message: `Best-case produced ${bestComparisons} comparisons. Expected ${BEST_CASE_TARGET}. The merge engine isn't at peak efficiency.`,
     };
   }
 
   if (bestComplexity !== 'O(n)') {
+    return { success: false, message: 'Incorrect Best-Case Time Complexity. Even in the best case, how many elements are appended to the result?' };
+  }
+  if (bestSpace !== 'O(n)') {
+    return { success: false, message: 'Incorrect Best-Case Space Complexity. The result array stores all elements regardless.' };
+  }
+
+  // --- Validate worst-case arrays ---
+  if (!Array.isArray(worstArrayA) || worstArrayA.length !== N || !Array.isArray(worstArrayB) || worstArrayB.length !== N) {
+    return { success: false, message: `Both worst-case signal streams must contain exactly ${N} integers each.` };
+  }
+  if (!worstArrayA.every(v => typeof v === 'number' && Number.isFinite(v) && Number.isInteger(v)) ||
+      !worstArrayB.every(v => typeof v === 'number' && Number.isFinite(v) && Number.isInteger(v))) {
+    return { success: false, message: 'All signal values must be finite integers.' };
+  }
+  if (!isSorted(worstArrayA)) {
+    return { success: false, message: 'Worst-case Array A must be sorted in ascending order.' };
+  }
+  if (!isSorted(worstArrayB)) {
+    return { success: false, message: 'Worst-case Array B must be sorted in ascending order.' };
+  }
+
+  const worstComparisons = countMainLoopComparisons(worstArrayA, worstArrayB);
+  if (worstComparisons !== WORST_CASE_TARGET) {
     return {
       success: false,
-      message: 'Incorrect Time Complexity. How many total elements must be added to the result array globally?',
+      message: `Worst-case produced ${worstComparisons} comparisons. Expected ${WORST_CASE_TARGET}. The merge engine isn't at its worst.`,
     };
   }
 
-  if (bestSpace !== 'O(n)') {
-    return {
-      success: false,
-      message: 'Incorrect Space Complexity. Consider what data structure the `result` variable builds up.',
-    };
+  if (worstComplexity !== 'O(n)') {
+    return { success: false, message: 'Incorrect Worst-Case Time Complexity. Even in the worst case, each element is visited at most once.' };
+  }
+  if (worstSpace !== 'O(n)') {
+    return { success: false, message: 'Incorrect Worst-Case Space Complexity. The result array always stores all elements.' };
   }
 
   return {
     success: true,
-    message: 'Signal processing path optimized. Best-case merge scenario confirmed. Latency minimized.',
+    message: 'Signal processing fully analyzed. Both best-case and worst-case merge scenarios confirmed. Latency optimized.',
   };
 }
 
 const schema = {
-  arrayA: { type: 'array', length: N, elementType: 'number' },
-  arrayB: { type: 'array', length: N, elementType: 'number' },
+  bestArrayA: { type: 'array', length: N, elementType: 'number' },
+  bestArrayB: { type: 'array', length: N, elementType: 'number' },
   bestComplexity: { type: 'string' },
   bestSpace: { type: 'string' },
+  worstArrayA: { type: 'array', length: N, elementType: 'number' },
+  worstArrayB: { type: 'array', length: N, elementType: 'number' },
+  worstComplexity: { type: 'string' },
+  worstSpace: { type: 'string' },
 };
 
-module.exports = { verify, schema, countMainLoopComparisons, BEST_CASE_TARGET };
+module.exports = { verify, schema, countMainLoopComparisons, BEST_CASE_TARGET, WORST_CASE_TARGET };
