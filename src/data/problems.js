@@ -407,7 +407,7 @@ Output: [[1]]`,
     name: 'Core Reboot',
     subtitle: 'Problem Solving',
     description: 'Write solutions to restore critical sub-systems. These are the algorithms that will bring the ship back online.',
-    storyIntro: '[BM Sagar] Core systems are dark. Propulsion is gone, shields offline, power grid fragmented. Write working code to bring systems back online.',
+    storyIntro: '[Officer BM Sagar] Core systems are dark. Propulsion is gone, shields offline, power grid fragmented. Write working code to bring systems back online.',
     problems: [
       {
         id: '2-1',
