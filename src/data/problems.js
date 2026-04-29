@@ -407,14 +407,14 @@ Output: [[1]]`,
     name: 'Core Reboot',
     subtitle: 'Problem Solving',
     description: 'Write solutions to restore critical sub-systems. These are the algorithms that will bring the ship back online.',
-    storyIntro: '[PRIORITY ALPHA] Core systems are dark. Propulsion is gone, shields offline, power grid fragmented. Write working code to bring systems back online.',
+    storyIntro: '[BM Sagar] Core systems are dark. Propulsion is gone, shields offline, power grid fragmented. Write working code to bring systems back online.',
     problems: [
       {
         id: '2-1',
         title: 'Fuel Surge Stabilizer',
         difficulty: 'easy',
         hint: 'Track the minimum value seen so far as you scan left-to-right. At each position, the best surge ending there is current value minus that minimum.',
-        story: "[FUEL SYSTEMS — CRITICAL] Officer BM Sagar reporting: The fuel system logs pressure readings over time. We need to identify the maximum pressure surge — the biggest increase where a higher reading comes AFTER a lower one. Get this done, crew.",
+        story: "[FUEL SYSTEMS — CRITICAL] The fuel system logs pressure readings over time. Find the maximum pressure surge — the biggest increase where a higher reading comes AFTER a lower one.",
         task: `Find the maximum "surge" in the pressure readings.
 
 A **surge** is defined as \`readings[j] - readings[i]\` where \`j > i\` (the later reading minus an earlier one). If no positive surge exists, return 0.
