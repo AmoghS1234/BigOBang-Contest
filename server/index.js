@@ -288,16 +288,15 @@ function withTimeout(fn, ms = 2000) {
 }
 
 // ─── Judge0 Helper: Async submit + exact polling ─────────────────────
-async function judge0Submit(sourceCode, stdin, expectedOutput, languageId) {
+async function judge0Submit(sourceCode, stdin, languageId, cpuTimeLimit = 2, wallTimeLimit = 5) {
   circuitBreaker.check();
 
   const reqBody = {
     source_code: sourceCode,
     language_id: languageId,
     stdin: stdin,
-    expected_output: expectedOutput,
-    cpu_time_limit: 2,
-    wall_time_limit: 5,
+    cpu_time_limit: cpuTimeLimit,
+    wall_time_limit: wallTimeLimit,
     memory_limit: 128000,
     max_processes_and_or_threads: 60
   };
@@ -358,8 +357,9 @@ async function judge0Submit(sourceCode, stdin, expectedOutput, languageId) {
   const startTime = Date.now();
   let polls = 0;
   
-  // Max 20000ms polling, max 40 polls 
-  while (polls < 40 && (Date.now() - startTime) < 20000) {
+  // Max 60s polling, max 120 polls (for batched execution)
+  const maxPollTime = Math.max(20000, wallTimeLimit * 2000);
+  while (polls < 120 && (Date.now() - startTime) < maxPollTime) {
     await new Promise(r => setTimeout(r, 500));
     polls++;
 
@@ -547,59 +547,36 @@ app.post('/api/execute', executeLimiter, async (req, res) => {
   
   const startTime = Date.now();
 
+  // ─── Batched Execution: Single compilation, all test cases in one run ───
+  const numCases = allCases.length;
+  // Cap at Judge0 default maximums (15s CPU, 20s Wall) to avoid HTTP 422
+  const cpuTimeLimit = Math.min(numCases * 2, 15);
+  const wallTimeLimit = Math.min(numCases * 3, 20);
+
+  // Build batched stdin: first line = T (number of cases), then all inputs concatenated
+  const batchedStdin = numCases + '\n' + allCases.map(tc => tc.input).join('\n');
+
   try {
-    const processCases = async () => {
-        const results = [];
-        let compilationError = null;
-
-        for (const tc of allCases) {
-          const judge0Result = await judge0Submit(fullCode, tc.input, tc.expectedOutput, languageId);
-          const parsed = parseJudge0Result(judge0Result);
-
-          // If it's a compilation error, it's the same for all test cases — stop early
-          if (parsed.error && parsed.error.startsWith('Compilation Error')) {
-            compilationError = parsed.error;
-            break;
-          }
-
-          if (tc.visible) {
-            results.push({
-              visible: true,
-              passed: parsed.passed,
-              input: tc.input,
-              expectedOutput: normalizeWhitespace(tc.expectedOutput),
-              actualOutput: typeof parsed.stdout === 'string' ? parsed.stdout : null,
-              error: parsed.error || null,
-              time: parsed.time,
-            });
-          } else {
-            // Hidden: only reveal pass/fail, no details
-            results.push({
-              visible: false,
-              passed: parsed.passed,
-              error: parsed.error && !parsed.error.startsWith('Wrong Answer')
-                ? parsed.error  // show runtime errors so student can debug
-                : null,
-              time: parsed.time,
-            });
-          }
-        }
-        return { results, compilationError };
+    const runBatched = async () => {
+      return await judge0Submit(fullCode, batchedStdin, languageId, cpuTimeLimit, wallTimeLimit);
     };
 
-    const { results, compilationError } = await queue.enqueue(processCases);
+    const judge0Result = await queue.enqueue(runBatched);
 
     const execTime = Date.now() - startTime;
+    const statusId = judge0Result.status?.id;
+    const time = judge0Result.time ? `${judge0Result.time}s` : 'N/A';
+
     console.log(
       `[${new Date().toISOString()}] EXECUTE Team=${teamId} Problem=${problemId} ` +
-      `Lang=${language} Cases=${allCases.length} TimeLimit=${execTime}ms Q_Size=${queue.stats().waiting}`
+      `Lang=${language} Cases=${numCases} Status=${statusId} Time=${execTime}ms Q_Size=${queue.stats().waiting}`
     );
 
-    // ─── Build response ───
-    if (compilationError) {
+    // ─── Handle compilation error ───
+    if (statusId === 6) {
       return res.status(422).json({
         status: 'error',
-        message: compilationError,
+        message: `Compilation Error: ${normalizeWhitespace(judge0Result.compile_output) || 'Unknown'}`,
         results: [],
         visiblePassed: 0,
         hiddenPassed: 0,
@@ -607,6 +584,63 @@ app.post('/api/execute', executeLimiter, async (req, res) => {
         totalHidden: problemCases.hiddenCases.length,
       });
     }
+
+    // ─── Handle TLE (entire batch timed out) ───
+    if (statusId === 5) {
+      const results = allCases.map(tc => tc.visible
+        ? { visible: true, passed: false, input: tc.input, expectedOutput: normalizeWhitespace(tc.expectedOutput), actualOutput: null, error: 'Time Limit Exceeded', time }
+        : { visible: false, passed: false, error: 'Time Limit Exceeded', time }
+      );
+      return res.status(422).json({
+        status: 'error',
+        message: 'Time Limit Exceeded. Your code took too long to execute across all test cases.',
+        results,
+        visiblePassed: 0,
+        hiddenPassed: 0,
+        totalVisible: problemCases.visibleCases.length,
+        totalHidden: problemCases.hiddenCases.length,
+      });
+    }
+
+    // ─── Parse batched stdout (split by delimiter) ───
+    const rawStdout = judge0Result.stdout || '';
+    const caseOutputs = rawStdout.split('---CASE_END---')
+      .map(s => normalizeWhitespace(s))
+      .filter(s => s.length > 0);
+
+    // Determine error for cases that didn't produce output (runtime crash mid-execution)
+    const runtimeError = (statusId >= 7 && statusId <= 12)
+      ? `Runtime Error: ${normalizeWhitespace(judge0Result.stderr) || judge0Result.status?.description || 'Unknown'}`
+      : null;
+
+    // Build per-case results
+    const results = allCases.map((tc, i) => {
+      const actualOutput = i < caseOutputs.length ? caseOutputs[i] : null;
+      const expected = normalizeWhitespace(tc.expectedOutput);
+      const passed = actualOutput !== null && actualOutput === expected;
+
+      if (tc.visible) {
+        return {
+          visible: true,
+          passed,
+          input: tc.input,
+          expectedOutput: expected,
+          actualOutput: actualOutput,
+          error: actualOutput === null ? (runtimeError || 'No output produced') : (passed ? null : 'Wrong Answer'),
+          time,
+        };
+      } else {
+        const error = actualOutput === null
+          ? (runtimeError || 'No output produced')
+          : (passed ? null : null); // Don't reveal 'Wrong Answer' for hidden cases
+        return {
+          visible: false,
+          passed,
+          error: error,
+          time,
+        };
+      }
+    });
 
     const visiblePassed = results.filter(r => r.visible && r.passed).length;
     const hiddenPassed = results.filter(r => !r.visible && r.passed).length;
@@ -644,7 +678,6 @@ app.post('/api/execute', executeLimiter, async (req, res) => {
       ? 'Code execution timed out. The system may be overloaded, or your code got stuck.'
       : `Execution engine error. Code couldn't be run properly.`;
       
-    // Respond gracefully to execution engine issues:
     return res.status(500).json({
       status: 'error',
       message: msg,
