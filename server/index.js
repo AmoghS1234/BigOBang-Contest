@@ -836,6 +836,9 @@ app.post('/api/verify-debug', executeLimiter, async (req, res) => {
     }
     console.error(`[DEBUG-VERIFY ERROR] Team=${teamId} Problem=${problemId}`, err.message);
     return res.status(500).json({ status: 'error', message: 'Debug verification engine error.' });
+  }
+});
+
 // ─── Retract Submission Endpoint ───────────────────────────────────────
 app.post('/api/retract', async (req, res) => {
   const { teamId, problemId } = req.body;
@@ -870,7 +873,7 @@ app.use((err, _req, res, _next) => {
 
 // ─── Start ───────────────────────────────────────────────────────────
 app.listen(PORT, () => {
-  console.log(`\n🚀 Odyssey Verification Server online on port ${PORT}`);
+  console.log(`\n🚀 Big-O Bang Verification Server online on port ${PORT}`);
   console.log(`   Registered verifiers: ${Object.keys(VERIFIERS).join(', ')}`);
   console.log(`   Execution problems: ${Object.keys(TEST_CASES).join(', ')}`);
   console.log(`   Judge0 endpoint: ${JUDGE0_URL}`);
