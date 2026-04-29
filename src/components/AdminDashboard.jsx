@@ -119,7 +119,7 @@ const AdminDashboard = () => {
         <div className="flex items-center justify-between mb-6 sm:mb-8">
           <div>
             <h1 className="text-xl sm:text-2xl font-bold text-white">Ground Control</h1>
-            <p className="text-[10px] sm:text-xs text-gray-500 mt-0.5">Odyssey Admin Panel</p>
+            <p className="text-[10px] sm:text-xs text-gray-500 mt-0.5">Big-O Bang Admin Panel</p>
           </div>
           <div className="flex items-center gap-2">
             <button onClick={fetchTeams} className="p-2 rounded-lg bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10 transition" title="Refresh">

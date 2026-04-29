@@ -50,18 +50,6 @@ const StageView = () => {
           </p>
         </div>
 
-        {/* Prerequisite warning */}
-        {warning && (
-          <div className="flex items-start gap-3 p-4 rounded-xl mb-8"
-            style={{ background: 'rgba(251,191,36,0.06)', border: '1px solid rgba(251,191,36,0.15)' }}>
-            <Lock size={18} style={{ color: '#fbbf24', marginTop: '2px', flexShrink: 0 }} />
-            <div>
-              <p className="text-sm font-medium mb-1" style={{ color: '#fbbf24' }}>Stage Locked</p>
-              <p className="text-sm leading-relaxed" style={{ color: '#a8b0c0' }}>{warning}</p>
-            </div>
-          </div>
-        )}
-
         {/* Story intro */}
         <div className="rounded-xl p-5 mb-8" style={{ background: 'rgba(90,173,255,0.03)', borderLeft: '3px solid rgba(90,173,255,0.3)' }}>
           <p className="text-sm leading-relaxed italic" style={{ color: '#8a94a8' }}>
@@ -69,8 +57,6 @@ const StageView = () => {
           </p>
         </div>
 
-        {/* Problem cards */}
-        {!warning ? (
           <div className="space-y-3 mb-10">
             {visibleProblems.map((prob, i) => {
               const solved = isProblemSolved(prob.id);
@@ -118,12 +104,6 @@ const StageView = () => {
               );
             })}
           </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center py-16 text-center border rounded-xl" style={{ border: '1px dashed rgba(255,255,255,0.08)', background: 'rgba(255,255,255,0.01)' }}>
-            <Lock size={24} className="mb-3" style={{ color: '#4a5468' }} />
-            <p className="text-sm" style={{ color: '#6a7488' }}>Complete the required stages to unlock these tasks.</p>
-          </div>
-        )}
 
         <p className="text-xs leading-relaxed" style={{ color: '#4a5468' }}>{stage.description}</p>
       </div>

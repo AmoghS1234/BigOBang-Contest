@@ -129,8 +129,6 @@ const HomePage = () => {
             <ul className="space-y-3 text-sm" style={{ color: '#8a94a8' }}>
               <li className="flex gap-2"><div style={{ color: '#4a5568' }}>—</div>Points awarded per repaired system</li>
               <li className="flex gap-2"><div style={{ color: '#4a5568' }}>—</div>Speed bonus for faster completion</li>
-
-              <li className="flex gap-2"><div style={{ color: '#4a5568' }}>—</div>100% repair = mission complete bonus</li>
             </ul>
           </div>
         </div>

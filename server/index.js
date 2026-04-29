@@ -423,6 +423,23 @@ app.post('/api/verify', verifyLimiter, async (req, res) => {
   }
 
   const { teamId, problemId, submission } = req.body;
+  
+  if (problemId && problemId.startsWith('hint-')) {
+    const { data: globalData } = await supabaseAdmin.from('global_settings').select('global_message').eq('id', 1).single();
+    let isActive = false;
+    if (globalData && globalData.global_message) {
+      try {
+        const parsed = JSON.parse(globalData.global_message);
+        if (parsed.type === 'HINT' && parsed.id === problemId && parsed.expiresAt > Date.now()) {
+          isActive = true;
+        }
+      } catch (e) {}
+    }
+    if (!isActive) {
+      return res.status(403).json({ status: 'error', message: 'This hint problem is no longer active.' });
+    }
+  }
+
   const verifier = VERIFIERS[problemId];
 
   try {
@@ -478,6 +495,22 @@ app.post('/api/execute', executeLimiter, async (req, res) => {
   }
   if (!language || typeof language !== 'string') {
     return res.status(400).json({ status: 'error', message: 'Missing or invalid language.' });
+  }
+
+  if (problemId.startsWith('hint-')) {
+    const { data: globalData } = await supabaseAdmin.from('global_settings').select('global_message').eq('id', 1).single();
+    let isActive = false;
+    if (globalData && globalData.global_message) {
+      try {
+        const parsed = JSON.parse(globalData.global_message);
+        if (parsed.type === 'HINT' && parsed.id === problemId && parsed.expiresAt > Date.now()) {
+          isActive = true;
+        }
+      } catch (e) {}
+    }
+    if (!isActive) {
+      return res.status(403).json({ status: 'error', message: 'This hint problem is no longer active.' });
+    }
   }
 
   const problemCases = TEST_CASES[problemId];

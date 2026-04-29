@@ -105,7 +105,7 @@ const TaskRenderer = ({ text }) => {
 const ProblemView = () => {
   const { stageId, problemId } = useParams();
   const navigate = useNavigate();
-  const { isProblemSolved, hintsRemaining, useHintOnProblem, teamId, submissionCounts, recordSubmission, retractSubmission, problemHints, savedResults, savedCode, debugVerified, setDebugVerified } = useGame();
+  const { isProblemSolved, hintsRemaining, useHintOnProblem, teamId, submissionCounts, recordSubmission, retractSubmission, problemHints, savedResults, savedCode, debugVerified, setDebugVerified, globalMessage, isGlobalLoaded } = useGame();
   const [compiling, setCompiling] = useState(false);
   const [codePerLang, setCodePerLang] = useState({});
   const [fieldValues, setFieldValues] = useState({});
@@ -114,6 +114,27 @@ const ProblemView = () => {
   const [debugFieldValues, setDebugFieldValues] = useState({});
   const [debugResult, setDebugResult] = useState(null);
   const [debugCompiling, setDebugCompiling] = useState(false);
+  const [currentTime, setCurrentTime] = useState(Date.now());
+
+  // Timer for hint broadcast expiration
+  useEffect(() => {
+    if (problemId && problemId.startsWith('hint-')) {
+      const inv = setInterval(() => setCurrentTime(Date.now()), 1000);
+      return () => clearInterval(inv);
+    }
+  }, [problemId]);
+
+  // Kick out if hint broadcast expires
+  useEffect(() => {
+    if (isGlobalLoaded && problemId && problemId.startsWith('hint-')) {
+      const isBroadcastActive = globalMessage?.type === 'HINT' && 
+                                globalMessage.id === problemId && 
+                                globalMessage.expiresAt > currentTime;
+      if (!isBroadcastActive) {
+        navigate('/', { replace: true });
+      }
+    }
+  }, [isGlobalLoaded, problemId, globalMessage, currentTime, navigate]);
 
   const sid = parseInt(stageId, 10);
   const stage = STAGES.find(s => s.id === sid);

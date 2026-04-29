@@ -45,7 +45,7 @@ const Login = () => {
           <div className="p-4 rounded-3xl mb-6" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)' }}>
             <Rocket size={32} style={{ color: '#5aadff' }} />
           </div>
-          <h1 className="text-3xl tracking-tight font-bold mb-1 text-center text-white">Odyssey</h1>
+          <h1 className="text-3xl tracking-tight font-bold mb-1 text-center text-white">Big-O Bang</h1>
           <p className="text-sm text-center text-gray-500">Algorithm Contest</p>
         </div>
 

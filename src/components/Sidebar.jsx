@@ -45,7 +45,7 @@ const Sidebar = () => {
             <span className="text-xl font-bold tracking-tighter block text-center" style={{ color: '#eef0f4' }}>O<span style={{ color: '#5aadff' }}>.</span></span>
           ) : (
             <span className="text-base font-semibold tracking-tight whitespace-nowrap" style={{ color: '#eef0f4' }}>
-              Odyssey<span style={{ color: '#5aadff' }}>.</span>
+              Big-O Bang<span style={{ color: '#5aadff' }}>.</span>
             </span>
           )}
         </button>

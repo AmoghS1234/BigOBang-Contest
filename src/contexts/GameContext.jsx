@@ -14,11 +14,6 @@ const buildInitialProgress = () => {
   return p;
 };
 
-const PREREQ_MESSAGES = {
-  2: { required: 1, pct: 0, msg: "All stages are currently unlocked." },
-  3: { required: 2, pct: 0, msg: "All stages are currently unlocked." },
-};
-
 export const GameProvider = ({ children }) => {
   const { session, userProfile, userRole } = useAuth();
   
@@ -31,6 +26,7 @@ export const GameProvider = ({ children }) => {
   const [globalPhase, setGlobalPhase] = useState('pre_launch');
   const [isGlobalPaused, setIsGlobalPaused] = useState(false);
   const [globalMessage, setGlobalMessage] = useState(null);
+  const [isGlobalLoaded, setIsGlobalLoaded] = useState(false);
   const [isDisqualified, setIsDisqualified] = useState(false);
   const [submissionCounts, setSubmissionCounts] = useState({});
   const [problemHints, setProblemHints] = useState({});
@@ -109,6 +105,7 @@ export const GameProvider = ({ children }) => {
               setHints(prev => ({ ...prev, available: teamData.hints_available }));
             }
         }
+        setIsGlobalLoaded(true);
       } catch (err) {
         console.error('Poll failed:', err);
       }
@@ -232,14 +229,8 @@ export const GameProvider = ({ children }) => {
   }, [teamId]);
 
   const getStageWarning = useCallback((stageId) => {
-    const prereq = PREREQ_MESSAGES[stageId];
-    if (!prereq) return null;
-    const reqProg = levelProgress[prereq.required];
-    if (!reqProg || reqProg.total === 0) return null;
-    const pctDone = (reqProg.solved.filter(id => !id.startsWith('hint-')).length / reqProg.total) * 100;
-    if (pctDone >= prereq.pct) return null;
-    return prereq.msg;
-  }, [levelProgress]);
+    return null;
+  }, []);
 
   const useHintOnProblem = useCallback(async (problemId, stageId) => {
     const currentOnProblem = problemHints[problemId] || 0;
@@ -290,7 +281,7 @@ export const GameProvider = ({ children }) => {
       currentLevel, setCurrentLevel, levelProgress, solveProblem, isProblemSolved,
       teamId, teamName, hints, hintsRemaining, useHintOnProblem, events,
       totalSolved, totalProblems, resetGame, getStageWarning,
-      globalPhase, isGlobalPaused, globalMessage, isDisqualified,
+      globalPhase, isGlobalPaused, globalMessage, isGlobalLoaded, isDisqualified,
       submissionCounts, recordSubmission, retractSubmission, problemHints,
       savedResults, savedCode,
       debugVerified, setDebugVerified,

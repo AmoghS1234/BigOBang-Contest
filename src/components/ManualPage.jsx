@@ -42,12 +42,6 @@ const ManualPage = () => {
                 <p>• Both the input arrays and complexity selections are verified server-side.</p>
                 <p>• You have <strong style={{ color: '#fbbf24' }}>3 submission attempts</strong> per problem.</p>
               </div>
-              <div className="p-3 rounded-lg flex items-start gap-3" style={{ background: 'rgba(90,173,255,0.05)', border: '1px solid rgba(90,173,255,0.1)' }}>
-                <ShieldCheck size={16} className="mt-0.5 shrink-0" style={{ color: '#5aadff' }} />
-                <p className="text-xs leading-relaxed" style={{ color: '#a8b0c0' }}>
-                  <strong style={{ color: '#eef0f4' }}>Unlock Requirement:</strong> 100% completion (2/2 tasks) to unlock Stage 2.
-                </p>
-              </div>
             </div>
           </section>
 
@@ -62,9 +56,9 @@ const ManualPage = () => {
                 Total system failure requires rewriting sub-routines from scratch. Write working solutions in <strong style={{ color: '#eef0f4' }}>Python, C++, C, or Java</strong>.
               </p>
               <div className="space-y-2 text-sm pl-2" style={{ color: '#a8b0c0' }}>
-                <p>• Solutions are tested against a private suite of edge cases on Judge0.</p>
+                <p>• Solutions are evaluated against both <strong style={{ color: '#eef0f4' }}>visible</strong> and <strong style={{ color: '#eef0f4' }}>hidden</strong> test cases on Judge0.</p>
+                <p>• Passing all visible test cases marks the problem as solved. However, the <strong style={{ color: '#4ade80' }}>points rewarded</strong> will depend entirely on the number of hidden test cases your code successfully passes.</p>
                 <p>• <strong style={{ color: '#eef0f4' }}>Time limit:</strong> 5 seconds. <strong style={{ color: '#eef0f4' }}>Memory limit:</strong> 256 MB.</p>
-                <p>• At least <strong style={{ color: '#fbbf24' }}>50% completion</strong> to unlock Stage 3.</p>
               </div>
             </div>
           </section>
@@ -126,10 +120,9 @@ const ManualPage = () => {
             </h2>
             <div className="p-5 rounded-2xl space-y-4" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
               <div className="space-y-2 text-sm pl-2" style={{ color: '#a8b0c0' }}>
-                <p>• All submissions are logged with timestamps — no takebacks.</p>
+                <p>• You can <strong style={{ color: '#f87171' }}>retract a solved submission</strong> to improve your code, provided you still have submission attempts remaining. If your attempts drop to 0, you cannot retract and resubmit.</p>
                 <p>• <strong style={{ color: '#fbbf24' }}>3 attempts maximum</strong> per problem. Manage them carefully.</p>
                 <p>• Code solutions support: <strong style={{ color: '#eef0f4' }}>Python, C++, C, and Java</strong>.</p>
-                <p>• Stages unlock progressively based on completion percentage.</p>
                 <p>• Speed bonus: faster teams earn more points.</p>
               </div>
             </div>
