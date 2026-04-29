@@ -198,6 +198,8 @@ export const GameProvider = ({ children }) => {
       });
 
       if (problemId.startsWith('hint-')) {
+          console.log('[HINT AWARD] Awarding hint for team:', teamId);
+
           // Fetch current values from DB to ensure accuracy
           const { data: teamData, error: fetchErr } = await supabase
             .from('teams')
@@ -206,35 +208,49 @@ export const GameProvider = ({ children }) => {
             .single();
 
           if (fetchErr) {
-            console.error('Failed to fetch team data for hint award:', fetchErr);
+            console.error('[HINT AWARD] Failed to fetch team data:', fetchErr);
             return;
           }
+
+          console.log('[HINT AWARD] Current team data:', teamData);
 
           const currentAvailable = teamData?.hints_available || 0;
           const currentBonus = teamData?.bonus_score || 0;
 
           if (currentAvailable < 2) {
             const newTotal = currentAvailable + 1;
-            const { error: updateErr } = await supabase
+            const { data: updateData, error: updateErr } = await supabase
               .from('teams')
               .update({ hints_available: newTotal })
-              .eq('id', teamId);
+              .eq('id', teamId)
+              .select();
+
+            console.log('[HINT AWARD] Update result:', { updateData, updateErr, newTotal });
 
             if (updateErr) {
-              console.error('Failed to award hint:', updateErr);
+              console.error('[HINT AWARD] Failed to award hint:', updateErr);
+            } else if (!updateData || updateData.length === 0) {
+              console.error('[HINT AWARD] Update returned no rows - teamId may be wrong');
             } else {
+              console.log('[HINT AWARD] Successfully awarded hint, new total:', newTotal);
               setHints(prev => ({ ...prev, available: newTotal }));
             }
           } else {
             const finalBonus = currentBonus + 50;
-            const { error: updateErr } = await supabase
+            const { data: updateData, error: updateErr } = await supabase
               .from('teams')
               .update({ bonus_score: finalBonus })
-              .eq('id', teamId);
+              .eq('id', teamId)
+              .select();
+
+            console.log('[HINT AWARD] Bonus update result:', { updateData, updateErr, finalBonus });
 
             if (updateErr) {
-              console.error('Failed to award bonus points:', updateErr);
+              console.error('[HINT AWARD] Failed to award bonus points:', updateErr);
+            } else if (!updateData || updateData.length === 0) {
+              console.error('[HINT AWARD] Bonus update returned no rows');
             } else {
+              console.log('[HINT AWARD] Successfully awarded bonus points:', finalBonus);
               setHints(prev => ({ ...prev, bonusPoints: finalBonus }));
             }
           }

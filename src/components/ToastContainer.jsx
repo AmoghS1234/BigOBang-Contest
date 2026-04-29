@@ -40,7 +40,7 @@ const ToastContainer = () => {
   if (toasts.length === 0) return null;
 
   return (
-    <div className="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none">
+    <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none">
       {toasts.map(toast => {
         const style = TOAST_STYLES[toast.type] || TOAST_STYLES.info;
         const IconComponent = style.icon;
@@ -48,7 +48,7 @@ const ToastContainer = () => {
         return (
           <div
             key={toast.id}
-            className="pointer-events-auto flex items-start gap-3 px-4 py-3 rounded-xl shadow-lg animate-slide-in max-w-sm"
+            className="pointer-events-auto flex items-start gap-3 px-4 py-3 rounded-xl shadow-lg animate-slide-down max-w-md"
             style={{
               background: style.bg,
               border: `1px solid ${style.border}`,
@@ -69,12 +69,12 @@ const ToastContainer = () => {
       })}
 
       <style>{`
-        @keyframes slide-in {
-          from { transform: translateX(100%); opacity: 0; }
-          to { transform: translateX(0); opacity: 1; }
+        @keyframes slide-down {
+          from { transform: translateY(-100%); opacity: 0; }
+          to { transform: translateY(0); opacity: 1; }
         }
-        .animate-slide-in {
-          animation: slide-in 0.3s ease-out;
+        .animate-slide-down {
+          animation: slide-down 0.3s ease-out;
         }
       `}</style>
     </div>

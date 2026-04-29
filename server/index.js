@@ -649,10 +649,45 @@ app.post('/api/execute', executeLimiter, async (req, res) => {
     const visiblePassed = results.filter(r => r.visible && r.passed).length;
     const hiddenPassed = results.filter(r => !r.visible && r.passed).length;
     const allVisiblePassed = visiblePassed === problemCases.visibleCases.length;
-    const overallStatus = allVisiblePassed ? 'success' : 'error';
-    const message = allVisiblePassed
-      ? 'All sample tests passed! Your solution has been accepted.'
-      : 'Some sample tests failed. Fix your solution and resubmit.';
+    const allHiddenPassed = hiddenPassed === problemCases.hiddenCases.length;
+    const isHintProblem = problemId.startsWith('hint-');
+
+    // For hint problems: require ALL tests to pass (visible + hidden)
+    // For regular problems: only require visible tests to pass
+    let overallStatus, message;
+    let revealedHiddenCase = null;
+
+    if (isHintProblem) {
+      if (allVisiblePassed && allHiddenPassed) {
+        overallStatus = 'success';
+        message = 'All tests passed! You earned a hint token.';
+      } else if (!allVisiblePassed) {
+        overallStatus = 'error';
+        message = 'Some sample tests failed. Fix your solution and resubmit.';
+      } else {
+        // Visible passed but hidden failed - reveal first failing hidden case
+        overallStatus = 'error';
+        const firstFailingHiddenIdx = results.findIndex(r => !r.visible && !r.passed);
+        if (firstFailingHiddenIdx !== -1) {
+          const hiddenCase = allCases[firstFailingHiddenIdx];
+          const hiddenResult = results[firstFailingHiddenIdx];
+          revealedHiddenCase = {
+            input: hiddenCase.input,
+            expectedOutput: normalizeWhitespace(hiddenCase.expectedOutput),
+            actualOutput: hiddenResult.passed ? null : (caseOutputs[firstFailingHiddenIdx] || null),
+            error: hiddenResult.error || 'Wrong Answer',
+          };
+          message = `Sample tests passed, but ${problemCases.hiddenCases.length - hiddenPassed} hidden test(s) failed. See the failing case below.`;
+        } else {
+          message = 'Some hidden tests failed. Check your logic.';
+        }
+      }
+    } else {
+      overallStatus = allVisiblePassed ? 'success' : 'error';
+      message = allVisiblePassed
+        ? 'All sample tests passed! Your solution has been accepted.'
+        : 'Some sample tests failed. Fix your solution and resubmit.';
+    }
 
     return res.status(overallStatus === 'success' ? 200 : 422).json({
       status: overallStatus,
@@ -662,6 +697,7 @@ app.post('/api/execute', executeLimiter, async (req, res) => {
       hiddenPassed,
       totalVisible: problemCases.visibleCases.length,
       totalHidden: problemCases.hiddenCases.length,
+      revealedHiddenCase,
     });
   } catch (err) {
     if (err.message === 'QUEUE_FULL') {

@@ -880,7 +880,7 @@ const ProblemView = () => {
           <div className="flex items-center justify-between mb-6">
             <div />
             <div className="flex gap-2">
-              {solved && isCodeProblem && (
+              {solved && isCodeProblem && !problemId?.startsWith('hint-') && (
                 <button onClick={async () => {
                   if (attemptsLeft <= 0) {
                     if (!window.confirm("You have 0 attempts left. If you retract this submission, you will NOT be able to submit again and this problem will remain unsolved! Are you sure?")) return;
@@ -952,8 +952,22 @@ const ProblemView = () => {
           const formatTestCaseInput = (problemId, rawInput) => {
             const lines = (rawInput || '').trim().split('\n');
             if (lines.length === 0) return rawInput;
-            
+
             try {
+              if (problemId === 'hint-1') {
+                return (
+                  <div>
+                    <span style={{color: '#8a94a8'}}>numRows = </span><span style={{color: '#eef0f4'}}>{lines[0]}</span>
+                  </div>
+                );
+              }
+              if (problemId === 'hint-2') {
+                return (
+                  <div>
+                    <span style={{color: '#8a94a8'}}>n = </span><span style={{color: '#eef0f4'}}>{lines[0]}</span>
+                  </div>
+                );
+              }
               if (problemId === '2-1') {
                 return (
                   <div>
@@ -1051,6 +1065,35 @@ const ProblemView = () => {
                     </div>
                   );
                 })}
+
+                {/* Revealed Hidden Case (for hint problems when hidden tests fail) */}
+                {result?.revealedHiddenCase && (
+                  <div className="px-4 py-3" style={{ background: 'rgba(248,113,113,0.05)', borderLeft: '2px solid rgba(248,113,113,0.4)' }}>
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="text-xs font-bold" style={{ color: '#f87171' }}>
+                        ✗ Hidden Test (Failed)
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 gap-2 text-xs font-mono sm:grid-cols-3">
+                      <div>
+                        <div className="mb-0.5" style={{ color: '#6a7488', fontFamily: 'Inter, sans-serif', fontSize: '10px' }}>INPUT</div>
+                        <div className="px-2 py-1.5 rounded" style={{ background: 'rgba(0,0,0,0.3)', color: '#a0a8b8', lineHeight: '1.6' }}>
+                          {formatTestCaseInput(problemId, result.revealedHiddenCase.input)}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="mb-0.5" style={{ color: '#6a7488', fontFamily: 'Inter, sans-serif', fontSize: '10px' }}>EXPECTED</div>
+                        <div className="px-2 py-1.5 rounded" style={{ background: 'rgba(0,0,0,0.3)', color: '#a0a8b8' }}>{result.revealedHiddenCase.expectedOutput}</div>
+                      </div>
+                      <div>
+                        <div className="mb-0.5" style={{ color: '#6a7488', fontFamily: 'Inter, sans-serif', fontSize: '10px' }}>YOUR OUTPUT</div>
+                        <div className="px-2 py-1.5 rounded" style={{ background: 'rgba(0,0,0,0.3)', color: '#f87171' }}>
+                          {result.revealedHiddenCase.actualOutput || result.revealedHiddenCase.error || '(empty)'}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
 
               </div>
             </div>
