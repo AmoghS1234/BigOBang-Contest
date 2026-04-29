@@ -166,7 +166,7 @@ const verifyLimiter = rateLimit({
 
 const executeLimiter = rateLimit({
   windowMs: 60000,
-  max: 30,
+  max: 100,
   standardHeaders: true,
   legacyHeaders: false,
   validate: { trustProxy: false },
