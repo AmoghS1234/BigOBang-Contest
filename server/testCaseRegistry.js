@@ -840,7 +840,7 @@ if __name__ == "__main__":
         w = [float(data[idx+i]) for i in range(n)]; idx += n
         v = [float(data[idx+i]) for i in range(n)]; idx += n
         res = maximize_cargo(w, v, n, cap)
-        if isinstance(res, float) and res.is_integer():
+        if res == int(res):
             print(int(res))
         else:
             print(f"{res:.2f}")
