@@ -689,6 +689,53 @@ app.post('/api/execute', executeLimiter, async (req, res) => {
         : 'Some sample tests failed. Fix your solution and resubmit.';
     }
 
+    // Award hint on server side for hint problems (client can't update teams table due to RLS)
+    let hintAwarded = false;
+    if (isHintProblem && overallStatus === 'success') {
+      try {
+        // Fetch current team hints
+        const { data: teamData, error: fetchErr } = await supabaseAdmin
+          .from('teams')
+          .select('hints_available, bonus_score')
+          .eq('id', teamId)
+          .single();
+
+        if (fetchErr) {
+          console.error(`[HINT] Failed to fetch team ${teamId}:`, fetchErr.message);
+        } else if (teamData) {
+          const currentHints = teamData.hints_available || 0;
+          const currentBonus = teamData.bonus_score || 0;
+
+          if (currentHints < 2) {
+            const { error: updateErr } = await supabaseAdmin
+              .from('teams')
+              .update({ hints_available: currentHints + 1 })
+              .eq('id', teamId);
+
+            if (updateErr) {
+              console.error(`[HINT] Failed to award hint to team ${teamId}:`, updateErr.message);
+            } else {
+              hintAwarded = true;
+            }
+          } else {
+            // Already at max hints, award bonus points instead
+            const { error: updateErr } = await supabaseAdmin
+              .from('teams')
+              .update({ bonus_score: currentBonus + 50 })
+              .eq('id', teamId);
+
+            if (updateErr) {
+              console.error(`[HINT] Failed to award bonus to team ${teamId}:`, updateErr.message);
+            } else {
+              hintAwarded = true;
+            }
+          }
+        }
+      } catch (hintErr) {
+        console.error(`[HINT] Error:`, hintErr.message);
+      }
+    }
+
     return res.status(overallStatus === 'success' ? 200 : 422).json({
       status: overallStatus,
       message,
@@ -698,6 +745,7 @@ app.post('/api/execute', executeLimiter, async (req, res) => {
       totalVisible: problemCases.visibleCases.length,
       totalHidden: problemCases.hiddenCases.length,
       revealedHiddenCase,
+      hintAwarded,
     });
   } catch (err) {
     if (err.message === 'QUEUE_FULL') {
