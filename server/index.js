@@ -141,10 +141,12 @@ app.post('/api/admin/action', async (req, res) => {
         let annMsg = {};
         if (annData?.global_message) { try { annMsg = JSON.parse(annData.global_message); } catch {} }
 
+        const durationSec = payload.duration || 15;
         annMsg.announcement = {
           id: Date.now(),
           text: payload.text,
           sentAt: Date.now(),
+          expiresAt: Date.now() + (durationSec * 1000),
         };
 
         await supabaseAdmin.from('global_settings').update({ global_message: JSON.stringify(annMsg) }).eq('id', 1);
@@ -152,6 +154,10 @@ app.post('/api/admin/action', async (req, res) => {
 
       case 'TOGGLE_DISQUALIFIED':
         await supabaseAdmin.from('teams').update({ is_disqualified: payload.is_disqualified }).eq('id', payload.teamId);
+        break;
+
+      case 'TOGGLE_PAUSE':
+        await supabaseAdmin.from('global_settings').update({ is_paused: payload.isPaused }).eq('id', 1);
         break;
 
       default:

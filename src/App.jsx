@@ -22,13 +22,14 @@ import { useGame } from './contexts/GameContext';
 const ProtectedContest = () => {
     const { session, userProfile, userRole, loading } = useAuth();
     const { globalPhase, isGlobalPaused, isDisqualified } = useGame();
-    
+
     if (loading) return null;
     if (!session || !userProfile) return <Navigate to="/login" replace />;
     if (userRole === 'admin') return <Navigate to="/aezakmi" replace />;
     if (!userProfile.team_id) return <Navigate to="/login" replace />;
-    if (globalPhase === 'pre_launch') return <PreLaunchPage />;
-    
+
+    const isPreLaunch = globalPhase === 'pre_launch';
+
     return (
         <div className="h-screen w-screen text-white flex overflow-hidden relative" style={{ background: 'transparent' }}>
           <SpaceBackground />
@@ -38,6 +39,12 @@ const ProtectedContest = () => {
               <Routes>
                 <Route path="/*" element={<LockdownOverlay />} />
               </Routes>
+            ) : isPreLaunch ? (
+                <Routes>
+                  <Route path="/" element={<HomePage />} />
+                  <Route path="/manual" element={<ManualPage />} />
+                  <Route path="*" element={<Navigate to="/" replace />} />
+                </Routes>
             ) : (
                 <Routes>
                   <Route path="/" element={<HomePage />} />
@@ -49,7 +56,7 @@ const ProtectedContest = () => {
             )}
            </div>
 
-          {userRole !== 'admin' && (isDisqualified || isGlobalPaused || ['completed', 'phase_1_complete'].includes(globalPhase)) && (
+          {userRole !== 'admin' && (isDisqualified || isGlobalPaused || globalPhase === 'completed') && (
             <LockdownOverlay type={isDisqualified ? 'disqualified' : (isGlobalPaused ? 'paused' : globalPhase)} />
           )}
 

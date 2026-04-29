@@ -37,20 +37,6 @@ const LockdownOverlay = ({ type }) => {
     );
   }
 
-  if (type === 'phase_1_complete') {
-    return (
-      <div className="absolute inset-0 z-[100] flex flex-col items-center justify-center p-8 backdrop-blur-md" style={{ background: 'rgba(15, 10, 0, 0.9)' }}>
-        <CheckCircle size={80} className="mb-6 animate-pulse" style={{ color: '#f97316' }} />
-        <h1 className="text-4xl md:text-5xl font-bold tracking-widest uppercase mb-4 text-center" style={{ color: '#eef0f4' }}>
-          Initial Repairs Complete
-        </h1>
-        <p className="text-lg text-center max-w-2xl" style={{ color: '#8a94a8' }}>
-          The Big-O Bang's core systems have been stabilized. Stand by for further operations.
-        </p>
-      </div>
-    );
-  }
-
   if (type === 'completed') {
     return (
       <div className="absolute inset-0 z-[100] flex flex-col items-center justify-center p-8 backdrop-blur-md" style={{ background: 'rgba(0, 0, 0, 0.9)' }}>

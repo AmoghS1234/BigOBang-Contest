@@ -1,5 +1,9 @@
 import { useState, useEffect } from 'react';
-import { Users, Activity, LogOut, Clock, Radio, RefreshCw, Zap, StopCircle, Play, Pause, Plus, Minus, RotateCcw, Send, MessageSquare } from 'lucide-react';
+import {
+  Users, LogOut, Clock, Radio, RefreshCw, StopCircle, Play, Pause,
+  Plus, Minus, RotateCcw, Send, MessageSquare, Trophy, Zap,
+  ChevronRight, AlertCircle, CheckCircle2, Timer, Megaphone
+} from 'lucide-react';
 import { supabase } from '../services/supabaseClient';
 import { useAuth } from '../contexts/AuthContext';
 import TeamDetailPanel from './TeamDetailPanel';
@@ -13,6 +17,7 @@ const AdminDashboard = () => {
   const { globalMessage } = useGame();
   const [teams, setTeams] = useState([]);
   const [globalPhase, setGlobalPhase] = useState('pre_launch');
+  const [isPaused, setIsPaused] = useState(false);
   const [selectedTeam, setSelectedTeam] = useState(null);
   const [showHintPanel, setShowHintPanel] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
@@ -22,11 +27,15 @@ const AdminDashboard = () => {
   const [actionLoading, setActionLoading] = useState(false);
   const [announcementText, setAnnouncementText] = useState('');
   const [announcementSending, setAnnouncementSending] = useState(false);
+  const [announcementDuration, setAnnouncementDuration] = useState(15);
 
   useEffect(() => {
     fetchTeams();
     fetchGlobalSettings();
-    const interval = setInterval(fetchTeams, 15000);
+    const interval = setInterval(() => {
+      fetchTeams();
+      fetchGlobalSettings();
+    }, 10000);
     return () => clearInterval(interval);
   }, []);
 
@@ -36,8 +45,11 @@ const AdminDashboard = () => {
   };
 
   const fetchGlobalSettings = async () => {
-    const { data } = await supabase.from('global_settings').select('current_phase').eq('id', 1).single();
-    if (data) setGlobalPhase(data.current_phase);
+    const { data } = await supabase.from('global_settings').select('current_phase, is_paused').eq('id', 1).single();
+    if (data) {
+      setGlobalPhase(data.current_phase);
+      setIsPaused(data.is_paused || false);
+    }
   };
 
   const performAdminAction = async (action, payload = {}) => {
@@ -72,8 +84,8 @@ const AdminDashboard = () => {
 
   const updatePhase = (phase) => {
     confirmAction(
-      `Switch to ${phase}?`,
-      `This will change the contest phase to "${phase}" for all students.`,
+      `Switch to ${phase.replace(/_/g, ' ')}?`,
+      `This will change the contest phase to "${phase.replace(/_/g, ' ')}" for all participants.`,
       async () => {
         await performAdminAction('UPDATE_PHASE', { phase });
         setGlobalPhase(phase);
@@ -84,7 +96,7 @@ const AdminDashboard = () => {
   const resetAll = () => {
     confirmAction(
       'Reset all progress?',
-      'This will wipe all submission progress, scores, and hint usage. It resets the phase to pre_launch. Teams and users are NOT deleted.',
+      'This will wipe all submission progress, scores, and hint usage. Teams and users are NOT deleted.',
       async () => {
         await performAdminAction('RESET_ALL');
         fetchTeams();
@@ -101,11 +113,17 @@ const AdminDashboard = () => {
     if (!announcementText.trim()) return;
     setAnnouncementSending(true);
     try {
-      await performAdminAction('SEND_ANNOUNCEMENT', { text: announcementText.trim() });
+      await performAdminAction('SEND_ANNOUNCEMENT', { text: announcementText.trim(), duration: announcementDuration });
       setAnnouncementText('');
     } finally {
       setAnnouncementSending(false);
     }
+  };
+
+  const togglePause = async () => {
+    const newPaused = !isPaused;
+    await performAdminAction('TOGGLE_PAUSE', { isPaused: newPaused });
+    setIsPaused(newPaused);
   };
 
   if (showHintPanel) {
@@ -116,241 +134,427 @@ const AdminDashboard = () => {
     return <TeamDetailPanel team={selectedTeam} onClose={() => setSelectedTeam(null)} onRefresh={fetchTeams} />;
   }
 
-  const phaseButtons = [
-    { phase: 'active', label: 'Start Event', icon: <Play size={14} />, color: 'green' },
-    { phase: 'phase_1_complete', label: 'End Phase 1', icon: <Pause size={14} />, color: 'orange' },
-    { phase: 'completed', label: 'End Event', icon: <StopCircle size={14} />, color: 'red' },
-  ];
-
   const activeTeams = teams.filter(t => !t.is_disqualified).length;
+  const sortedTeams = [...teams].sort((a, b) => b.score - a.score);
+  const avgScore = teams.length > 0 ? Math.round(teams.reduce((s, t) => s + t.score, 0) / teams.length) : 0;
+  const topScore = sortedTeams[0]?.score || 0;
+
+  const getPhaseColor = () => {
+    if (isPaused) return { bg: 'rgba(251,191,36,0.15)', border: 'rgba(251,191,36,0.3)', text: '#fbbf24', label: 'PAUSED' };
+    switch (globalPhase) {
+      case 'active': return { bg: 'rgba(74,222,128,0.15)', border: 'rgba(74,222,128,0.3)', text: '#4ade80', label: 'LIVE' };
+      case 'completed': return { bg: 'rgba(248,113,113,0.15)', border: 'rgba(248,113,113,0.3)', text: '#f87171', label: 'ENDED' };
+      default: return { bg: 'rgba(90,173,255,0.15)', border: 'rgba(90,173,255,0.3)', text: '#5aadff', label: 'PRE-LAUNCH' };
+    }
+  };
+
+  const phaseStyle = getPhaseColor();
 
   return (
-    <div className="flex-1 overflow-y-auto" style={{ background: 'rgba(0,0,0,0.3)' }}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-10 pb-24">
+    <div className="flex-1 overflow-y-auto" style={{ background: 'linear-gradient(180deg, rgba(10,12,20,0.95) 0%, rgba(5,8,15,0.98) 100%)' }}>
+      <div className="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8">
 
         {/* Header */}
-        <div className="flex items-center justify-between mb-6 sm:mb-8">
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-white">Ground Control</h1>
-            <p className="text-[10px] sm:text-xs text-gray-500 mt-0.5">Big-O Bang Admin Panel</p>
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center" style={{ background: 'rgba(90,173,255,0.1)', border: '1px solid rgba(90,173,255,0.2)' }}>
+              <Zap size={20} style={{ color: '#5aadff' }} />
+            </div>
+            <div>
+              <h1 className="text-lg sm:text-xl font-bold text-white">Ground Control</h1>
+              <p className="text-[10px] sm:text-xs text-gray-500">Mission Command Center</p>
+            </div>
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={fetchTeams} className="p-2 rounded-lg bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10 transition" title="Refresh">
+            <button
+              onClick={() => { fetchTeams(); fetchGlobalSettings(); }}
+              className="p-2.5 rounded-xl bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10 hover:text-white transition-all active:scale-95"
+              title="Refresh"
+            >
               <RefreshCw size={16} />
             </button>
-            <button onClick={logout} className="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 transition cursor-pointer">
-              <LogOut size={14} /> <span className="hidden sm:inline">Logout</span>
+            <button
+              onClick={logout}
+              className="flex items-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl text-xs font-medium bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 transition-all cursor-pointer active:scale-95"
+            >
+              <LogOut size={14} />
+              <span className="hidden sm:inline">Logout</span>
             </button>
           </div>
         </div>
 
-        {/* Status Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 mb-6">
-          <div className="p-4 rounded-xl bg-white/5 border border-white/10">
-            <p className="text-[9px] sm:text-[10px] text-gray-500 uppercase tracking-widest font-bold mb-1">Phase</p>
-            <h2 className="text-base sm:text-xl font-bold text-white truncate">{globalPhase.replace(/_/g, ' ').toUpperCase()}</h2>
+        {/* Live Status Banner */}
+        <div
+          className="mb-6 p-3 sm:p-4 rounded-2xl flex items-center justify-between"
+          style={{ background: phaseStyle.bg, border: `1px solid ${phaseStyle.border}` }}
+        >
+          <div className="flex items-center gap-3">
+            <div className="relative">
+              <div className="w-3 h-3 rounded-full" style={{ background: phaseStyle.text }} />
+              {(globalPhase === 'active' && !isPaused) && (
+                <div className="absolute inset-0 w-3 h-3 rounded-full animate-ping" style={{ background: phaseStyle.text, opacity: 0.5 }} />
+              )}
+            </div>
+            <div>
+              <p className="text-[10px] sm:text-xs font-bold uppercase tracking-wider" style={{ color: phaseStyle.text }}>
+                {phaseStyle.label}
+              </p>
+              <p className="text-xs sm:text-sm text-white/70">
+                {isPaused ? 'Contest is paused' : globalPhase === 'active' ? 'Contest in progress' : globalPhase === 'completed' ? 'Contest has ended' : 'Waiting to start'}
+              </p>
+            </div>
           </div>
-          <div className="p-4 rounded-xl bg-white/5 border border-white/10">
-            <p className="text-[9px] sm:text-[10px] text-gray-500 uppercase tracking-widest font-bold mb-1">Teams</p>
-            <h2 className="text-base sm:text-xl font-bold text-white">{activeTeams}<span className="text-gray-500 text-sm">/{teams.length}</span></h2>
-          </div>
-          <div className="col-span-2 sm:col-span-1 p-4 rounded-xl bg-white/5 border border-white/10">
-            <p className="text-[9px] sm:text-[10px] text-gray-500 uppercase tracking-widest font-bold mb-1">Avg Score</p>
-            <h2 className="text-base sm:text-xl font-bold text-white">
-              {teams.length > 0 ? Math.round(teams.reduce((s, t) => s + t.score, 0) / teams.length) : 0}
-            </h2>
+          <div className="text-right">
+            <p className="text-xs text-white/50">Teams Online</p>
+            <p className="text-lg sm:text-xl font-bold text-white">{activeTeams}</p>
           </div>
         </div>
 
-        {/* Timer */}
-        <div className="p-5 sm:p-6 rounded-xl bg-yellow-500/5 border border-yellow-500/10 mb-6 text-center">
-          <p className="text-[9px] sm:text-[10px] text-yellow-500/60 uppercase tracking-widest font-bold mb-2 flex items-center justify-center gap-1.5">
-            <Clock size={11} /> Contest Timer
-          </p>
-          <div className="text-4xl sm:text-5xl md:text-6xl font-mono font-bold text-yellow-400 mb-4 tracking-tight">
-            <NetworkTimer />
+        {/* Stats Grid */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+          <div className="p-4 rounded-2xl bg-gradient-to-br from-white/[0.04] to-white/[0.02] border border-white/[0.06]">
+            <div className="flex items-center gap-2 mb-2">
+              <Users size={14} className="text-blue-400" />
+              <span className="text-[10px] text-gray-500 uppercase tracking-wider font-medium">Teams</span>
+            </div>
+            <p className="text-2xl font-bold text-white">{teams.length}</p>
+          </div>
+          <div className="p-4 rounded-2xl bg-gradient-to-br from-white/[0.04] to-white/[0.02] border border-white/[0.06]">
+            <div className="flex items-center gap-2 mb-2">
+              <Trophy size={14} className="text-yellow-400" />
+              <span className="text-[10px] text-gray-500 uppercase tracking-wider font-medium">Top Score</span>
+            </div>
+            <p className="text-2xl font-bold text-yellow-400">{topScore}</p>
+          </div>
+          <div className="p-4 rounded-2xl bg-gradient-to-br from-white/[0.04] to-white/[0.02] border border-white/[0.06]">
+            <div className="flex items-center gap-2 mb-2">
+              <Zap size={14} className="text-purple-400" />
+              <span className="text-[10px] text-gray-500 uppercase tracking-wider font-medium">Avg Score</span>
+            </div>
+            <p className="text-2xl font-bold text-white">{avgScore}</p>
+          </div>
+          <div className="p-4 rounded-2xl bg-gradient-to-br from-white/[0.04] to-white/[0.02] border border-white/[0.06]">
+            <div className="flex items-center gap-2 mb-2">
+              <CheckCircle2 size={14} className="text-green-400" />
+              <span className="text-[10px] text-gray-500 uppercase tracking-wider font-medium">Active</span>
+            </div>
+            <p className="text-2xl font-bold text-green-400">{activeTeams}<span className="text-sm text-gray-500">/{teams.length}</span></p>
+          </div>
+        </div>
+
+        {/* Timer Section */}
+        <div className="mb-6 p-4 sm:p-6 rounded-2xl bg-gradient-to-br from-amber-500/[0.08] to-orange-500/[0.04] border border-amber-500/20">
+          <div className="flex items-center justify-center gap-2 mb-3">
+            <Timer size={16} className="text-amber-400" />
+            <span className="text-xs font-bold text-amber-400/80 uppercase tracking-wider">Contest Timer</span>
+          </div>
+          <div className="text-center mb-4">
+            <div className="text-4xl sm:text-5xl lg:text-6xl font-mono font-bold text-amber-400 tracking-tight">
+              <NetworkTimer />
+            </div>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <div className="flex gap-2">
-              <button onClick={() => adjustTimer('start')} className="px-3 sm:px-4 py-2 bg-green-500/10 text-green-400 border border-green-500/20 hover:bg-green-500/20 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1"><Play size={12} /><span className="hidden xs:inline">Start</span></button>
-              <button onClick={() => adjustTimer('stop')} className="px-3 sm:px-4 py-2 bg-orange-500/10 text-orange-400 border border-orange-500/20 hover:bg-orange-500/20 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1"><Pause size={12} /><span className="hidden xs:inline">Pause</span></button>
+            <div className="flex gap-1.5">
+              <button
+                onClick={() => adjustTimer('start')}
+                className="px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer active:scale-95 flex items-center gap-1.5"
+                style={{ background: 'rgba(74,222,128,0.15)', color: '#4ade80', border: '1px solid rgba(74,222,128,0.25)' }}
+              >
+                <Play size={12} /> Start
+              </button>
+              <button
+                onClick={() => adjustTimer('stop')}
+                className="px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer active:scale-95 flex items-center gap-1.5"
+                style={{ background: 'rgba(251,191,36,0.15)', color: '#fbbf24', border: '1px solid rgba(251,191,36,0.25)' }}
+              >
+                <Pause size={12} /> Stop
+              </button>
             </div>
-            <div className="w-px h-5 bg-white/10 mx-0.5 hidden sm:block" />
-            <div className="flex gap-2">
-              <button onClick={() => adjustTimer('add', 5)} className="px-2 sm:px-3 py-2 bg-blue-500/10 text-blue-400 border border-blue-500/20 hover:bg-blue-500/20 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-0.5"><Plus size={12} />5m</button>
-              <button onClick={() => adjustTimer('add', -5)} className="px-2 sm:px-3 py-2 bg-blue-500/10 text-blue-400 border border-blue-500/20 hover:bg-blue-500/20 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-0.5"><Minus size={12} />5m</button>
+            <div className="hidden sm:block w-px h-6 bg-white/10" />
+            <div className="flex gap-1.5">
+              <button
+                onClick={() => adjustTimer('add', 5)}
+                className="px-2.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer active:scale-95 flex items-center gap-1 bg-white/5 text-white/70 border border-white/10 hover:bg-white/10"
+              >
+                <Plus size={12} />5m
+              </button>
+              <button
+                onClick={() => adjustTimer('add', -5)}
+                className="px-2.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer active:scale-95 flex items-center gap-1 bg-white/5 text-white/70 border border-white/10 hover:bg-white/10"
+              >
+                <Minus size={12} />5m
+              </button>
             </div>
-            <div className="w-px h-5 bg-white/10 mx-0.5 hidden sm:block" />
-            <div className="flex gap-2">
-              <button onClick={() => adjustTimer('reset', 60)} className="px-2 sm:px-3 py-2 bg-white/5 text-gray-300 border border-white/10 hover:bg-white/10 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1"><RotateCcw size={12} />60m</button>
-              <button onClick={() => adjustTimer('reset', 120)} className="px-2 sm:px-3 py-2 bg-white/5 text-gray-300 border border-white/10 hover:bg-white/10 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1"><RotateCcw size={12} />120m</button>
+            <div className="hidden sm:block w-px h-6 bg-white/10" />
+            <div className="flex gap-1.5">
+              <button
+                onClick={() => adjustTimer('reset', 60)}
+                className="px-2.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer active:scale-95 flex items-center gap-1 bg-white/5 text-white/70 border border-white/10 hover:bg-white/10"
+              >
+                <RotateCcw size={10} />60m
+              </button>
+              <button
+                onClick={() => adjustTimer('reset', 120)}
+                className="px-2.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer active:scale-95 flex items-center gap-1 bg-white/5 text-white/70 border border-white/10 hover:bg-white/10"
+              >
+                <RotateCcw size={10} />120m
+              </button>
             </div>
           </div>
         </div>
 
-        {/* Announcement */}
-        <div className="p-4 sm:p-5 rounded-xl bg-purple-500/5 border border-purple-500/10 mb-6">
-          <h3 className="text-[9px] sm:text-[10px] font-bold text-purple-400/60 uppercase tracking-widest mb-3 flex items-center gap-1.5">
-            <MessageSquare size={11} /> Send Announcement
+        {/* Two Column Layout for Controls */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+
+          {/* Phase Controls */}
+          <div className="p-4 sm:p-5 rounded-2xl bg-white/[0.02] border border-white/[0.06]">
+            <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4 flex items-center gap-2">
+              <AlertCircle size={14} /> Event Controls
+            </h3>
+            <div className="space-y-2">
+              <button
+                onClick={() => updatePhase('active')}
+                disabled={actionLoading || globalPhase === 'active'}
+                className="w-full p-3 rounded-xl text-sm font-semibold transition-all cursor-pointer active:scale-[0.98] flex items-center justify-between disabled:opacity-40 disabled:cursor-not-allowed"
+                style={{ background: 'rgba(74,222,128,0.1)', color: '#4ade80', border: '1px solid rgba(74,222,128,0.2)' }}
+              >
+                <span className="flex items-center gap-2"><Play size={16} /> Start Event</span>
+                {globalPhase === 'active' && <span className="text-xs opacity-60">Current</span>}
+              </button>
+
+              <button
+                onClick={togglePause}
+                disabled={actionLoading || globalPhase === 'pre_launch' || globalPhase === 'completed'}
+                className="w-full p-3 rounded-xl text-sm font-semibold transition-all cursor-pointer active:scale-[0.98] flex items-center justify-between disabled:opacity-40 disabled:cursor-not-allowed"
+                style={{
+                  background: isPaused ? 'rgba(74,222,128,0.1)' : 'rgba(251,191,36,0.1)',
+                  color: isPaused ? '#4ade80' : '#fbbf24',
+                  border: `1px solid ${isPaused ? 'rgba(74,222,128,0.2)' : 'rgba(251,191,36,0.2)'}`
+                }}
+              >
+                <span className="flex items-center gap-2">
+                  {isPaused ? <><Play size={16} /> Resume Event</> : <><Pause size={16} /> Pause Event</>}
+                </span>
+                {isPaused && <span className="text-xs opacity-60">Paused</span>}
+              </button>
+
+              <button
+                onClick={() => updatePhase('completed')}
+                disabled={actionLoading || globalPhase === 'completed'}
+                className="w-full p-3 rounded-xl text-sm font-semibold transition-all cursor-pointer active:scale-[0.98] flex items-center justify-between disabled:opacity-40 disabled:cursor-not-allowed"
+                style={{ background: 'rgba(248,113,113,0.1)', color: '#f87171', border: '1px solid rgba(248,113,113,0.2)' }}
+              >
+                <span className="flex items-center gap-2"><StopCircle size={16} /> End Event</span>
+                {globalPhase === 'completed' && <span className="text-xs opacity-60">Current</span>}
+              </button>
+
+              <button
+                onClick={() => updatePhase('pre_launch')}
+                disabled={actionLoading || globalPhase === 'pre_launch'}
+                className="w-full p-3 rounded-xl text-sm font-semibold transition-all cursor-pointer active:scale-[0.98] flex items-center justify-between disabled:opacity-40 disabled:cursor-not-allowed"
+                style={{ background: 'rgba(90,173,255,0.1)', color: '#5aadff', border: '1px solid rgba(90,173,255,0.2)' }}
+              >
+                <span className="flex items-center gap-2"><RotateCcw size={16} /> Back to Pre-Launch</span>
+                {globalPhase === 'pre_launch' && <span className="text-xs opacity-60">Current</span>}
+              </button>
+            </div>
+          </div>
+
+          {/* Quick Actions */}
+          <div className="p-4 sm:p-5 rounded-2xl bg-white/[0.02] border border-white/[0.06]">
+            <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4 flex items-center gap-2">
+              <Zap size={14} /> Quick Actions
+            </h3>
+            <div className="space-y-2">
+              <button
+                onClick={() => setShowHintPanel(true)}
+                className="w-full p-3 rounded-xl text-sm font-semibold transition-all cursor-pointer active:scale-[0.98] flex items-center justify-between"
+                style={{ background: 'rgba(16,185,129,0.1)', color: '#10b981', border: '1px solid rgba(16,185,129,0.2)' }}
+              >
+                <span className="flex items-center gap-2"><Radio size={16} /> Broadcast Hint Challenge</span>
+                <ChevronRight size={16} className="opacity-50" />
+              </button>
+
+              <button
+                onClick={resetAll}
+                disabled={actionLoading}
+                className="w-full p-3 rounded-xl text-sm font-semibold transition-all cursor-pointer active:scale-[0.98] flex items-center justify-between disabled:opacity-40"
+                style={{ background: 'rgba(248,113,113,0.08)', color: '#f87171', border: '1px solid rgba(248,113,113,0.15)' }}
+              >
+                <span className="flex items-center gap-2"><RotateCcw size={16} /> Reset All Progress</span>
+                <ChevronRight size={16} className="opacity-50" />
+              </button>
+            </div>
+            <p className="text-[10px] text-gray-600 mt-3 px-1">Reset clears scores & submissions. Teams remain intact.</p>
+          </div>
+        </div>
+
+        {/* Announcement Section */}
+        <div className="mb-6 p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-purple-500/[0.08] to-pink-500/[0.04] border border-purple-500/20">
+          <h3 className="text-xs font-bold text-purple-400/80 uppercase tracking-wider mb-4 flex items-center gap-2">
+            <Megaphone size={14} /> Send Announcement
           </h3>
-          <div className="flex gap-2">
+          <div className="flex flex-col sm:flex-row gap-2 mb-3">
             <input
               type="text"
               value={announcementText}
               onChange={(e) => setAnnouncementText(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && sendAnnouncement()}
-              placeholder="Type a message to broadcast to all teams..."
-              className="flex-1 bg-black/50 border border-white/10 rounded-lg px-4 py-2.5 text-white text-sm outline-none focus:border-purple-500/50 placeholder:text-gray-600"
+              placeholder="Type a message to broadcast..."
+              className="flex-1 bg-black/30 border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-purple-500/50 placeholder:text-gray-600 transition-colors"
               disabled={announcementSending}
             />
             <button
               onClick={sendAnnouncement}
               disabled={announcementSending || !announcementText.trim()}
-              className="px-4 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2 transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-              style={{ background: 'rgba(168,85,247,0.15)', color: '#a855f7', border: '1px solid rgba(168,85,247,0.2)' }}
+              className="px-5 py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer active:scale-95"
+              style={{ background: 'rgba(168,85,247,0.2)', color: '#c084fc', border: '1px solid rgba(168,85,247,0.3)' }}
             >
               <Send size={14} /> Send
             </button>
           </div>
-          <p className="text-[10px] text-gray-600 mt-2">Message will appear as a toast notification on all team screens.</p>
-        </div>
-
-        {/* Phase Controls + Actions */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 mb-8">
-          <div className="p-4 sm:p-5 rounded-xl bg-white/5 border border-white/10">
-            <h3 className="text-[9px] sm:text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-3 sm:mb-4">Phase Controls</h3>
-            <div className="grid grid-cols-1 gap-2">
-              {phaseButtons.map(btn => (
-                <button
-                  key={btn.phase}
-                  onClick={() => updatePhase(btn.phase)}
-                  disabled={actionLoading || globalPhase === btn.phase}
-                  className={`p-3 bg-${btn.color}-500/10 text-${btn.color}-400 border border-${btn.color}-500/20 rounded-lg text-xs font-bold hover:bg-${btn.color}-500/20 transition cursor-pointer flex items-center gap-2 justify-center disabled:opacity-30 disabled:cursor-not-allowed`}
-                  style={{
-                    background: `rgba(${btn.color === 'green' ? '74,222,128' : btn.color === 'orange' ? '251,191,36' : '248,113,113'},0.1)`,
-                    color: btn.color === 'green' ? '#4ade80' : btn.color === 'orange' ? '#fbbf24' : '#f87171',
-                    borderColor: `rgba(${btn.color === 'green' ? '74,222,128' : btn.color === 'orange' ? '251,191,36' : '248,113,113'},0.2)`,
-                  }}
-                >
-                  {btn.icon} {btn.label} {globalPhase === btn.phase && '(Current)'}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="p-4 sm:p-5 rounded-xl bg-white/5 border border-white/10">
-            <h3 className="text-[9px] sm:text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-3 sm:mb-4">Quick Actions</h3>
-            <div className="grid grid-cols-1 gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[10px] text-gray-500 uppercase tracking-wider">Duration:</span>
+            {[10, 15, 30, 60].map(d => (
               <button
-                onClick={() => setShowHintPanel(true)}
-                className="p-3 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-lg text-xs font-bold hover:bg-emerald-500/20 transition cursor-pointer flex items-center gap-2 justify-center"
+                key={d}
+                onClick={() => setAnnouncementDuration(d)}
+                className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer active:scale-95"
+                style={{
+                  background: announcementDuration === d ? 'rgba(168,85,247,0.25)' : 'rgba(255,255,255,0.05)',
+                  color: announcementDuration === d ? '#c084fc' : '#6b7280',
+                  border: `1px solid ${announcementDuration === d ? 'rgba(168,85,247,0.4)' : 'rgba(255,255,255,0.08)'}`,
+                }}
               >
-                <Radio size={14} /> Broadcast Hint
+                {d}s
               </button>
-              <button
-                onClick={resetAll}
-                disabled={actionLoading}
-                className="p-3 bg-red-500/10 text-red-400 border border-red-500/20 rounded-lg text-xs font-bold hover:bg-red-500/20 transition cursor-pointer flex items-center gap-2 justify-center disabled:opacity-30"
-              >
-                <RotateCcw size={14} /> Reset Progress
-              </button>
-            </div>
-            <p className="text-[10px] text-gray-600 mt-3">Reset clears scores & submissions. Teams and users are NOT affected.</p>
+            ))}
           </div>
         </div>
 
-        {/* Teams — Card layout on mobile, Table on desktop */}
-        <h3 className="text-[9px] sm:text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-3 flex items-center gap-2">
-          <Users size={12} /> Leaderboard
-        </h3>
+        {/* Leaderboard */}
+        <div className="rounded-2xl bg-white/[0.02] border border-white/[0.06] overflow-hidden">
+          <div className="p-4 sm:p-5 border-b border-white/[0.06] flex items-center justify-between">
+            <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider flex items-center gap-2">
+              <Trophy size={14} className="text-yellow-400" /> Leaderboard
+            </h3>
+            <span className="text-xs text-gray-500">{teams.length} teams</span>
+          </div>
 
-        {/* Mobile: cards */}
-        <div className="sm:hidden flex flex-col gap-2">
-          {teams.length === 0 && (
-            <div className="p-8 rounded-xl bg-white/5 border border-white/10 text-center">
-              <Users size={32} className="mx-auto mb-3 text-gray-600" />
+          {teams.length === 0 ? (
+            <div className="p-12 text-center">
+              <Users size={40} className="mx-auto mb-4 text-gray-700" />
               <p className="text-sm text-gray-500">No teams registered yet</p>
             </div>
-          )}
-          {teams.sort((a, b) => b.score - a.score).map((team, idx) => (
-            <div
-              key={team.id}
-              onClick={() => setSelectedTeam(team)}
-              className="p-4 rounded-xl bg-white/5 border border-white/10 active:bg-blue-500/10 transition-colors cursor-pointer"
-            >
-              <div className="flex items-center justify-between mb-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-bold text-gray-500 w-5">{idx + 1}.</span>
-                  <span className="text-sm font-medium text-white truncate max-w-[180px]">{team.name}</span>
-                </div>
-                <span className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full ${team.is_disqualified ? 'bg-red-500/10 text-red-400' : 'bg-green-500/10 text-green-400'}`}>
-                  {team.is_disqualified ? 'DQ' : 'Active'}
-                </span>
-              </div>
-              <div className="flex items-center gap-4 text-xs text-gray-400 pl-7">
-                <span>Score: <strong className="text-yellow-400">{team.score}</strong></span>
-                <span>Hints: <strong className="text-white">{team.hints_available}</strong></span>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Desktop: table */}
-        <div className="hidden sm:block rounded-xl overflow-hidden border border-white/10">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-white/5 text-gray-500 text-[10px] uppercase tracking-widest">
-                <th className="p-4 font-medium w-8">#</th>
-                <th className="p-4 font-medium">Name</th>
-                <th className="p-4 font-medium">Score</th>
-                <th className="p-4 font-medium">Status</th>
-                <th className="p-4 font-medium">Hints</th>
-              </tr>
-            </thead>
-            <tbody>
-              {teams.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="p-8 text-center">
-                    <Users size={32} className="mx-auto mb-3 text-gray-600" />
-                    <p className="text-sm text-gray-500">No teams registered yet</p>
-                  </td>
-                </tr>
-              )}
-              {teams.sort((a, b) => b.score - a.score).map((team, idx) => (
-                <tr key={team.id}
+          ) : (
+            <>
+              {/* Mobile Cards */}
+              <div className="lg:hidden divide-y divide-white/[0.04]">
+                {sortedTeams.map((team, idx) => (
+                  <div
+                    key={team.id}
                     onClick={() => setSelectedTeam(team)}
-                    className="cursor-pointer transition-colors hover:bg-blue-500/5"
-                    style={{ borderTop: '1px solid rgba(255,255,255,0.03)', background: idx % 2 === 0 ? 'transparent' : 'rgba(255,255,255,0.01)' }}
-                >
-                  <td className="p-4 text-xs text-gray-500 font-mono">{idx + 1}</td>
-                  <td className="p-4 text-sm font-medium text-white">{team.name}</td>
-                  <td className="p-4 text-sm font-bold text-yellow-400">{team.score}</td>
-                  <td className="p-4">
-                    <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full"
-                          style={{
-                            background: team.is_disqualified ? 'rgba(248,113,113,0.1)' : 'rgba(74,222,128,0.1)',
-                            color: team.is_disqualified ? '#f87171' : '#4ade80'
-                          }}>
-                      {team.is_disqualified ? 'DQ' : 'Active'}
-                    </span>
-                  </td>
-                  <td className="p-4">
-                    <span className="text-sm font-mono text-white">{team.hints_available}</span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                    className="p-4 flex items-center gap-3 cursor-pointer transition-colors active:bg-white/5"
+                  >
+                    <div
+                      className="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold shrink-0"
+                      style={{
+                        background: idx === 0 ? 'rgba(251,191,36,0.15)' : idx === 1 ? 'rgba(156,163,175,0.15)' : idx === 2 ? 'rgba(217,119,6,0.15)' : 'rgba(255,255,255,0.05)',
+                        color: idx === 0 ? '#fbbf24' : idx === 1 ? '#9ca3af' : idx === 2 ? '#d97706' : '#6b7280'
+                      }}
+                    >
+                      {idx + 1}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-white truncate">{team.name}</p>
+                      <div className="flex items-center gap-3 mt-0.5">
+                        <span className="text-xs text-yellow-400 font-semibold">{team.score} pts</span>
+                        <span className="text-xs text-gray-500">{team.hints_available} hints</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="text-[9px] uppercase font-bold px-2 py-1 rounded-md"
+                        style={{
+                          background: team.is_disqualified ? 'rgba(248,113,113,0.15)' : 'rgba(74,222,128,0.15)',
+                          color: team.is_disqualified ? '#f87171' : '#4ade80'
+                        }}
+                      >
+                        {team.is_disqualified ? 'DQ' : 'Active'}
+                      </span>
+                      <ChevronRight size={16} className="text-gray-600" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden lg:block overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-white/[0.06]">
+                      <th className="px-5 py-3 text-left text-[10px] font-bold text-gray-500 uppercase tracking-wider w-16">Rank</th>
+                      <th className="px-5 py-3 text-left text-[10px] font-bold text-gray-500 uppercase tracking-wider">Team</th>
+                      <th className="px-5 py-3 text-left text-[10px] font-bold text-gray-500 uppercase tracking-wider w-24">Score</th>
+                      <th className="px-5 py-3 text-left text-[10px] font-bold text-gray-500 uppercase tracking-wider w-24">Hints</th>
+                      <th className="px-5 py-3 text-left text-[10px] font-bold text-gray-500 uppercase tracking-wider w-24">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/[0.04]">
+                    {sortedTeams.map((team, idx) => (
+                      <tr
+                        key={team.id}
+                        onClick={() => setSelectedTeam(team)}
+                        className="cursor-pointer transition-colors hover:bg-white/[0.03]"
+                      >
+                        <td className="px-5 py-4">
+                          <div
+                            className="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold"
+                            style={{
+                              background: idx === 0 ? 'rgba(251,191,36,0.15)' : idx === 1 ? 'rgba(156,163,175,0.15)' : idx === 2 ? 'rgba(217,119,6,0.15)' : 'rgba(255,255,255,0.05)',
+                              color: idx === 0 ? '#fbbf24' : idx === 1 ? '#9ca3af' : idx === 2 ? '#d97706' : '#6b7280'
+                            }}
+                          >
+                            {idx + 1}
+                          </div>
+                        </td>
+                        <td className="px-5 py-4">
+                          <p className="text-sm font-medium text-white">{team.name}</p>
+                        </td>
+                        <td className="px-5 py-4">
+                          <p className="text-sm font-bold text-yellow-400">{team.score}</p>
+                        </td>
+                        <td className="px-5 py-4">
+                          <p className="text-sm text-gray-400 font-mono">{team.hints_available}</p>
+                        </td>
+                        <td className="px-5 py-4">
+                          <span
+                            className="text-[10px] uppercase font-bold px-2.5 py-1 rounded-md"
+                            style={{
+                              background: team.is_disqualified ? 'rgba(248,113,113,0.15)' : 'rgba(74,222,128,0.15)',
+                              color: team.is_disqualified ? '#f87171' : '#4ade80'
+                            }}
+                          >
+                            {team.is_disqualified ? 'Disqualified' : 'Active'}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
         </div>
 
         <ConfirmModal
-           isOpen={modalOpen}
-           title={modalTitle}
-           message={modalMsg}
-           type="danger"
-           confirmText="Confirm"
-           onConfirm={handleConfirm}
-           onCancel={() => setModalOpen(false)}
+          isOpen={modalOpen}
+          title={modalTitle}
+          message={modalMsg}
+          type="danger"
+          confirmText="Confirm"
+          onConfirm={handleConfirm}
+          onCancel={() => setModalOpen(false)}
         />
       </div>
     </div>

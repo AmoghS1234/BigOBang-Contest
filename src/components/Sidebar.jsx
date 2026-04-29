@@ -8,7 +8,7 @@ import { useState, useEffect } from 'react';
 const Sidebar = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { levelProgress, hintsRemaining, globalMessage } = useGame();
+  const { levelProgress, hintsRemaining, globalMessage, globalPhase } = useGame();
   const { logout } = useAuth();
   const isHome = location.pathname === '/';
 
@@ -43,6 +43,7 @@ const Sidebar = () => {
   }, [globalMessage]);
 
   const activeBroadcast = globalMessage?.type === 'HINT' && globalMessage.expiresAt > time;
+  const isPreLaunch = globalPhase === 'pre_launch';
 
   return (
     <aside className={`h-full flex flex-col shrink-0 transition-all duration-300 ${collapsed ? 'w-[70px]' : 'w-[220px]'}`}
@@ -77,7 +78,7 @@ const Sidebar = () => {
           {!collapsed && <span>Overview</span>}
         </button>
 
-        {!collapsed && activeBroadcast && (() => {
+        {!collapsed && !isPreLaunch && activeBroadcast && (() => {
             const timeLeft = Math.max(0, Math.floor((globalMessage.expiresAt - time) / 1000));
             const mins = Math.floor(timeLeft / 60);
             const secs = timeLeft % 60;
@@ -123,11 +124,12 @@ const Sidebar = () => {
             const done = visibleSolved >= prog.total;
 
             return (
-              <button key={stage.id} onClick={() => navigate(`/stage/${stage.id}`)} title={stage.name}
-                className={`w-full text-left rounded-lg py-2.5 transition-colors group relative ${collapsed ? 'px-0 flex justify-center items-center' : 'px-3'}`}
+              <button key={stage.id} onClick={() => !isPreLaunch && navigate(`/stage/${stage.id}`)} title={isPreLaunch ? 'Available when contest starts' : stage.name}
+                disabled={isPreLaunch}
+                className={`w-full text-left rounded-lg py-2.5 transition-colors group relative ${collapsed ? 'px-0 flex justify-center items-center' : 'px-3'} ${isPreLaunch ? 'opacity-40 cursor-not-allowed' : ''}`}
                 style={{
                   background: active ? 'rgba(90,173,255,0.1)' : 'transparent',
-                  border: 'none', cursor: 'pointer',
+                  border: 'none', cursor: isPreLaunch ? 'not-allowed' : 'pointer',
                 }}>
                 {collapsed ? (
                   <div className="w-8 h-8 rounded-md flex items-center justify-center font-bold text-xs" 

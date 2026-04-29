@@ -135,12 +135,13 @@ export const GameProvider = ({ children }) => {
     }
   }, [globalMessage, addToast]);
 
-  // Show toast notification when admin sends an announcement
+  // Show toast notification when admin sends an announcement (only if not expired)
   useEffect(() => {
-    if (globalMessage?.announcement?.id && globalMessage.announcement.text) {
-      if (lastAnnouncementId.current !== globalMessage.announcement.id) {
-        lastAnnouncementId.current = globalMessage.announcement.id;
-        addToast(globalMessage.announcement.text, 'announcement', 10000);
+    const ann = globalMessage?.announcement;
+    if (ann?.id && ann.text && (!ann.expiresAt || ann.expiresAt > Date.now())) {
+      if (lastAnnouncementId.current !== ann.id) {
+        lastAnnouncementId.current = ann.id;
+        addToast(ann.text, 'announcement', 10000);
       }
     }
   }, [globalMessage, addToast]);

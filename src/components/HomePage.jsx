@@ -1,16 +1,27 @@
 import { Link } from 'react-router-dom';
 import { useGame } from '../contexts/GameContext';
 import { STAGES } from '../data/problems';
-import { ArrowRight, Check, Activity, Shield, Cpu } from 'lucide-react';
+import { ArrowRight, Check, Activity, Shield, Cpu, Clock } from 'lucide-react';
 import NetworkTimer from './NetworkTimer';
 
 const HomePage = () => {
-  const { teamName, totalSolved, totalProblems, levelProgress, hints } = useGame();
+  const { teamName, totalSolved, totalProblems, levelProgress, hints, globalPhase } = useGame();
+  const isPreLaunch = globalPhase === 'pre_launch';
   const pct = totalProblems > 0 ? Math.round((totalSolved / totalProblems) * 100) : 0;
 
   return (
     <div className="flex-1 overflow-y-auto" style={{ background: 'rgba(0,0,0,0.3)' }}>
       <div className="w-[90%] max-w-[1500px] mx-auto pt-16 pb-16">
+
+        {/* Pre-Launch Banner */}
+        {isPreLaunch && (
+          <div className="mb-8 p-4 rounded-xl flex items-center justify-center gap-3" style={{ background: 'rgba(90,173,255,0.08)', border: '1px solid rgba(90,173,255,0.2)' }}>
+            <Clock size={18} className="animate-pulse" style={{ color: '#5aadff' }} />
+            <p className="text-sm" style={{ color: '#a8b8d0' }}>
+              <strong style={{ color: '#5aadff' }}>Contest not started yet.</strong> Read the operations manual while you wait. Stages will unlock when the admin starts the event.
+            </p>
+          </div>
+        )}
 
         {/* Hero Section */}
         <div className="flex flex-col items-center justify-center text-center mb-20 mt-10">
@@ -63,9 +74,12 @@ const HomePage = () => {
             const visibleSolved = prog.solved.filter(id => !id.startsWith('hint-')).length;
             const done = visibleSolved >= prog.total;
 
+            const CardWrapper = isPreLaunch ? 'div' : Link;
+            const cardProps = isPreLaunch ? {} : { to: `/stage/${stage.id}` };
+
             return (
-              <Link key={stage.id} to={`/stage/${stage.id}`}
-                className="flex flex-col p-6 rounded-2xl transition-all duration-200 no-underline group hover:-translate-y-1"
+              <CardWrapper key={stage.id} {...cardProps}
+                className={`flex flex-col p-6 rounded-2xl transition-all duration-200 no-underline group ${isPreLaunch ? 'opacity-50 cursor-not-allowed' : 'hover:-translate-y-1'}`}
                 style={{
                   background: done ? 'rgba(74,222,128,0.05)' : 'rgba(255,255,255,0.03)',
                   border: `1px solid ${done ? 'rgba(74,222,128,0.15)' : 'rgba(255,255,255,0.07)'}`,
@@ -78,12 +92,12 @@ const HomePage = () => {
                     }}>
                     {done ? <Check size={18} /> : stage.id}
                   </div>
-                  <ArrowRight size={18} style={{ color: '#4a5468' }} className="opacity-0 translate-x-[-10px] group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300" />
+                  {!isPreLaunch && <ArrowRight size={18} style={{ color: '#4a5468' }} className="opacity-0 translate-x-[-10px] group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300" />}
                 </div>
-                
+
                 <h3 className="text-[16px] font-semibold mb-2" style={{ color: '#eef0f4' }}>{stage.name}</h3>
                 <p className="text-xs leading-relaxed mb-6 flex-1" style={{ color: '#8a94a8' }}>{stage.subtitle}</p>
-                
+
                 <div className="mt-auto">
                     <div className="flex items-center justify-between mb-2">
                         <span className="text-xs font-medium" style={{ color: '#6a7488' }}>{visibleSolved}/{prog.total} Tasks</span>
@@ -94,15 +108,15 @@ const HomePage = () => {
                     <div className="flex gap-[3px]">
                         {Array.from({ length: prog.total }).map((_, i) => (
                         <div key={i} className="h-1.5 rounded-full transition-all duration-500"
-                            style={{ 
+                            style={{
                                 flex: 1,
-                                background: i < visibleSolved ? '#4ade80' : 'rgba(255,255,255,0.08)' 
-                            }} 
+                                background: i < visibleSolved ? '#4ade80' : 'rgba(255,255,255,0.08)'
+                            }}
                         />
                         ))}
                     </div>
                 </div>
-              </Link>
+              </CardWrapper>
             );
           })}
         </div>
