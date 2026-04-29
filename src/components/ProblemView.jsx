@@ -191,10 +191,12 @@ const ProblemView = () => {
   if (!stage || !problem) return <div className="flex-1 flex items-center justify-center" style={{ color: '#6a7488' }}>Not found</div>;
 
   const solved = isProblemSolved(problemId);
+  const isHintProblem = problemId?.startsWith('hint-');
   const visibleProblems = stage.problems.filter(p => !p.isHidden);
   const idx = visibleProblems.findIndex(p => p.id === problemId);
-  const prev = idx > 0 ? visibleProblems[idx - 1] : null;
-  const next = idx < visibleProblems.length - 1 ? visibleProblems[idx + 1] : null;
+  // No prev/next navigation for hint problems (they're not in the visible list)
+  const prev = !isHintProblem && idx > 0 ? visibleProblems[idx - 1] : null;
+  const next = !isHintProblem && idx >= 0 && idx < visibleProblems.length - 1 ? visibleProblems[idx + 1] : null;
   const isDebugProblem = hasDebug;
   const debugCaseVerified = debugVerified[problemId] || false;
   const canSubmit = !compiling && !solved && attemptsLeft > 0 && (!isDebugProblem || debugCaseVerified);
@@ -329,10 +331,10 @@ const ProblemView = () => {
     <div className="flex-1 overflow-y-auto" style={{ background: 'rgba(0,0,0,0.3)' }}>
       <div className="w-[90%] max-w-[1400px] mx-auto pt-10 pb-12">
 
-        <button onClick={() => navigate(`/stage/${sid}`)}
+        <button onClick={() => navigate(isHintProblem ? '/' : `/stage/${sid}`)}
           className="flex items-center gap-1.5 text-sm mb-8 transition-colors"
           style={{ color: '#6a7488', background: 'none', border: 'none', cursor: 'pointer' }}>
-          <ArrowLeft size={14} /> {stage.name}
+          <ArrowLeft size={14} /> {isHintProblem ? 'Back' : stage.name}
         </button>
 
         <div className="mb-8">
@@ -347,7 +349,9 @@ const ProblemView = () => {
               </span>
             )}
           </div>
-          <p className="text-xs" style={{ color: '#6a7488' }}>Stage {sid} · Task {idx + 1} of {visibleProblems.length}</p>
+          <p className="text-xs" style={{ color: '#6a7488' }}>
+            {isHintProblem ? 'Emergency Broadcast Challenge' : `Stage ${sid} · Task ${idx + 1} of ${visibleProblems.length}`}
+          </p>
         </div>
 
         {/* Timer for hint broadcast problems */}

@@ -116,7 +116,9 @@ const Sidebar = () => {
         <nav className={`flex flex-col gap-0.5 ${collapsed ? 'mt-4' : ''}`}>
           {STAGES.map(stage => {
             const prog = levelProgress[stage.id];
-            const active = location.pathname.startsWith(`/stage/${stage.id}`);
+            // Don't highlight any stage when viewing a hint problem
+            const isViewingHint = location.pathname.includes('/problem/hint-');
+            const active = !isViewingHint && location.pathname.startsWith(`/stage/${stage.id}`);
             const visibleSolved = prog.solved.filter(id => !id.startsWith('hint-')).length;
             const done = visibleSolved >= prog.total;
 
