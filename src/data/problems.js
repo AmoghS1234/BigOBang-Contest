@@ -414,7 +414,7 @@ Output: [[1]]`,
         title: 'Fuel Surge Stabilizer',
         difficulty: 'easy',
         hint: 'Track the minimum value seen so far as you scan left-to-right. At each position, the best surge ending there is current value minus that minimum.',
-        story: '[FUEL SYSTEMS — CRITICAL] The fuel system logs pressure readings over time. Find the maximum pressure surge — the biggest increase where a higher reading comes AFTER a lower one.',
+        story: "[FUEL SYSTEMS — CRITICAL] Officer BM Sagar reporting: The fuel system logs pressure readings over time. We need to identify the maximum pressure surge — the biggest increase where a higher reading comes AFTER a lower one. Get this done, crew.",
         task: `Find the maximum "surge" in the pressure readings.
 
 A **surge** is defined as \`readings[j] - readings[i]\` where \`j > i\` (the later reading minus an earlier one). If no positive surge exists, return 0.
@@ -625,7 +625,11 @@ Output: false`,
         task: `**The System**
 The cargo loader selects items to maximize total value without exceeding capacity. Each item has a weight and value. Partial items are allowed — if only half an item fits, take half for half the value.
 
-The algorithm sorts items by some priority, then greedily takes items (or fractions) until capacity is full.
+The algorithm uses a **greedy approach**: it sorts items by some priority, then takes items one by one (or fractions) until capacity is full. Greedy works here because we can take fractions — we just need to pick the "best" items first.
+
+**Example:** With capacity 50 and items [(weight=30, value=120), (weight=20, value=100), (weight=10, value=60)]:
+- Taking items in the right order yields maximum value
+- Taking them in the wrong order wastes capacity on less efficient items
 
 ---
 
@@ -633,7 +637,7 @@ The algorithm sorts items by some priority, then greedily takes items (or fracti
 1. **Part A:** Find an input where the buggy code produces a wrong answer
 2. **Part B:** Fix the algorithm to produce correct results
 
-Study how items are sorted. Is that the right priority for this problem?`,
+**Key Question:** The code sorts items before processing. Look at the sorting key — is it using the right measure of "best"? Consider: a 10kg item worth $100 vs a 50kg item worth $200. Which is "better" when space is limited?`,
         code: {
           python: `def maximize_cargo(weights, values, n, capacity):
     items = list(zip(values, weights))
@@ -730,13 +734,19 @@ The algorithm repeatedly:
 2. Updates distances to its neighbors if a shorter path is found
 3. Marks the node as processed
 
+**Key Insight:** A node might be reachable via multiple paths. The first path found isn't always the shortest! For example:
+- Direct path: A → B with cost 10
+- Indirect path: A → C → B with cost 3 + 4 = 7
+
+The algorithm must allow updating a node's distance if a better path is discovered later.
+
 ---
 
 **Your Task**
 1. **Part A:** Find a graph where the buggy code produces incorrect shortest paths
 2. **Part B:** Fix the algorithm to compute correct distances
 
-Study when nodes get marked as "visited". Is that the right time?`,
+**Key Question:** The code uses a "visited" set to track processed nodes. Study WHEN nodes are added to this set. If a node is marked visited too early, can it still receive distance updates through alternative paths? Think about what happens when a shorter path to an already-visited node is discovered.`,
         code: {
           python: `def shortest_path(graph, source):
     import heapq
