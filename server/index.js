@@ -9,7 +9,7 @@
  *   1. Payload sizing   — 50KB hard cap
  *   2. Shape validation  — auto-driven by each verifier's `schema` export
  *   3. Rate limiting     — 30 requests per minute per IP
- *   4. Concurrency cap   — max 6 simultaneous execution tasks, max 500 queued
+ *   4. Concurrency cap   — max 4 simultaneous execution tasks, max 500 queued
  *   5. Circuit Breaker   — trips on 5 consecutive Judge0 failures
  */
 
@@ -177,7 +177,7 @@ const executeLimiter = rateLimit({
 });
 
 // ─── Safety Protocol 3: Concurrency Capping ──────────────────────────
-const queue = new ConcurrencyQueue(6, 500);
+const queue = new ConcurrencyQueue(4, 500);
 
 // ─── Circuit Breaker for Judge0  ─────────────────────────────────────
 class CircuitBreaker {
