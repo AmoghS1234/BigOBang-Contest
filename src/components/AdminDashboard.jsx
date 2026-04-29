@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Users, LogOut, Clock, Radio, RefreshCw, StopCircle, Play, Pause,
   Plus, Minus, RotateCcw, Send, MessageSquare, Trophy, Zap,
@@ -6,20 +7,17 @@ import {
 } from 'lucide-react';
 import { supabase } from '../services/supabaseClient';
 import { useAuth } from '../contexts/AuthContext';
-import TeamDetailPanel from './TeamDetailPanel';
-import HintBroadcastPanel from './HintBroadcastPanel';
 import ConfirmModal from './ConfirmModal';
 import NetworkTimer from './NetworkTimer';
 import { useGame } from '../contexts/GameContext';
 
 const AdminDashboard = () => {
+  const navigate = useNavigate();
   const { logout, session } = useAuth();
   const { globalMessage } = useGame();
   const [teams, setTeams] = useState([]);
   const [globalPhase, setGlobalPhase] = useState('pre_launch');
   const [isPaused, setIsPaused] = useState(false);
-  const [selectedTeam, setSelectedTeam] = useState(null);
-  const [showHintPanel, setShowHintPanel] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalAction, setModalAction] = useState(null);
   const [modalTitle, setModalTitle] = useState('');
@@ -125,14 +123,6 @@ const AdminDashboard = () => {
     await performAdminAction('TOGGLE_PAUSE', { isPaused: newPaused });
     setIsPaused(newPaused);
   };
-
-  if (showHintPanel) {
-    return <HintBroadcastPanel onClose={() => setShowHintPanel(false)} />;
-  }
-
-  if (selectedTeam) {
-    return <TeamDetailPanel team={selectedTeam} onClose={() => setSelectedTeam(null)} onRefresh={fetchTeams} />;
-  }
 
   const activeTeams = teams.filter(t => !t.is_disqualified).length;
   const sortedTeams = [...teams].sort((a, b) => b.score - a.score);
@@ -367,7 +357,7 @@ const AdminDashboard = () => {
             </h3>
             <div className="space-y-2">
               <button
-                onClick={() => setShowHintPanel(true)}
+                onClick={() => navigate('/aezakmi/hints')}
                 className="w-full p-3 rounded-xl text-sm font-semibold transition-all cursor-pointer active:scale-[0.98] flex items-center justify-between"
                 style={{ background: 'rgba(16,185,129,0.1)', color: '#10b981', border: '1px solid rgba(16,185,129,0.2)' }}
               >
@@ -453,7 +443,7 @@ const AdminDashboard = () => {
                 {sortedTeams.map((team, idx) => (
                   <div
                     key={team.id}
-                    onClick={() => setSelectedTeam(team)}
+                    onClick={() => navigate(`/aezakmi/team/${team.id}`)}
                     className="p-4 flex items-center gap-3 cursor-pointer transition-colors active:bg-white/5"
                   >
                     <div
@@ -504,7 +494,7 @@ const AdminDashboard = () => {
                     {sortedTeams.map((team, idx) => (
                       <tr
                         key={team.id}
-                        onClick={() => setSelectedTeam(team)}
+                        onClick={() => navigate(`/aezakmi/team/${team.id}`)}
                         className="cursor-pointer transition-colors hover:bg-white/[0.03]"
                       >
                         <td className="px-5 py-4">

@@ -36,7 +36,9 @@ export const GameProvider = ({ children }) => {
   const [savedCode, setSavedCode] = useState({});           // { [problemId]: { code, language } }
   const [debugVerified, setDebugVerified] = useState({});   // { [problemId]: true }
   const lastBroadcastId = useRef(null);
-  const lastAnnouncementId = useRef(null);
+  const lastAnnouncementId = useRef((() => {
+    try { return sessionStorage.getItem('lastAnnouncementId'); } catch { return null; }
+  })());
 
   useEffect(() => {
     if (!userProfile?.team_id || userRole === 'admin') return;
@@ -138,9 +140,12 @@ export const GameProvider = ({ children }) => {
   // Show toast notification when admin sends an announcement (only if not expired)
   useEffect(() => {
     const ann = globalMessage?.announcement;
-    if (ann?.id && ann.text && (!ann.expiresAt || ann.expiresAt > Date.now())) {
-      if (lastAnnouncementId.current !== ann.id) {
-        lastAnnouncementId.current = ann.id;
+    // Must have id, text, AND a valid non-expired expiresAt
+    if (ann?.id && ann.text && ann.expiresAt && ann.expiresAt > Date.now()) {
+      const annIdStr = String(ann.id);
+      if (lastAnnouncementId.current !== annIdStr) {
+        lastAnnouncementId.current = annIdStr;
+        try { sessionStorage.setItem('lastAnnouncementId', annIdStr); } catch {}
         addToast(ann.text, 'announcement', 10000);
       }
     }

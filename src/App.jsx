@@ -10,6 +10,8 @@ import ProblemView from './components/ProblemView';
 import ManualPage from './components/ManualPage';
 import AdminDashboard from './components/AdminDashboard';
 import AdminLogin from './components/AdminLogin';
+import TeamDetailPanel from './components/TeamDetailPanel';
+import HintBroadcastPanel from './components/HintBroadcastPanel';
 import Login from './components/Login';
 import LockdownOverlay from './components/LockdownOverlay';
 import ToastContainer from './components/ToastContainer';
@@ -69,12 +71,17 @@ const ProtectedAdmin = () => {
     const { userRole, loading } = useAuth();
     if (loading) return null;
     if (userRole !== 'admin') return <AdminLogin />;
-    
+
     return (
         <div className="h-screen w-screen text-white flex flex-col overflow-hidden relative" style={{ background: 'transparent' }}>
             <SpaceBackground />
             <div className="flex-1 flex flex-col overflow-hidden relative" style={{ zIndex: 1 }}>
-                <AdminDashboard />
+                <Routes>
+                    <Route path="/" element={<AdminDashboard />} />
+                    <Route path="/team/:teamId" element={<TeamDetailPanel />} />
+                    <Route path="/hints" element={<HintBroadcastPanel />} />
+                    <Route path="*" element={<Navigate to="/aezakmi" replace />} />
+                </Routes>
             </div>
         </div>
     );
@@ -88,7 +95,7 @@ function App() {
           <GameProvider>
             <Routes>
                <Route path="/login" element={<Login />} />
-               <Route path="/aezakmi" element={<ProtectedAdmin />} />
+               <Route path="/aezakmi/*" element={<ProtectedAdmin />} />
                <Route path="/*" element={<ProtectedContest />} />
             </Routes>
             <ToastContainer />

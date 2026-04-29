@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Radio, Play, Square, Clock } from 'lucide-react';
 import { supabase } from '../services/supabaseClient';
 import { useAuth } from '../contexts/AuthContext';
@@ -8,7 +9,8 @@ const HINT_PROBLEMS = [
   { id: 'hint-2', name: 'Happy Number', stage: 2, difficulty: 'Medium', desc: 'Check if a number reaches 1 via digit-square sums.' },
 ];
 
-const HintBroadcastPanel = ({ onClose }) => {
+const HintBroadcastPanel = () => {
+  const navigate = useNavigate();
   const { session } = useAuth();
   const [selectedHint, setSelectedHint] = useState('');
   const [duration, setDuration] = useState(5);
@@ -78,10 +80,10 @@ const HintBroadcastPanel = ({ onClose }) => {
   const activeName = currentBroadcast ? HINT_PROBLEMS.find(h => h.id === currentBroadcast.id)?.name || currentBroadcast.id : '';
 
   return (
-    <div className="flex-1 overflow-y-auto" style={{ background: 'rgba(0,0,0,0.3)' }}>
+    <div className="flex-1 overflow-y-auto" style={{ background: 'linear-gradient(180deg, rgba(10,12,20,0.95) 0%, rgba(5,8,15,0.98) 100%)' }}>
       <div className="max-w-2xl mx-auto px-4 sm:px-6 pt-6 sm:pt-10 pb-24">
 
-        <button onClick={onClose} className="flex items-center gap-2 mb-6 text-sm transition-colors hover:text-white cursor-pointer" style={{ color: '#8a94a8', background: 'none', border: 'none' }}>
+        <button onClick={() => navigate('/aezakmi')} className="flex items-center gap-2 mb-6 text-sm transition-colors hover:text-white cursor-pointer active:scale-95" style={{ color: '#8a94a8', background: 'none', border: 'none' }}>
           <ArrowLeft size={16} /> Back to Dashboard
         </button>
 
