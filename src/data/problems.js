@@ -4,15 +4,23 @@ export const STAGES = [
     name: 'Diagnostics',
     subtitle: 'Complexity Analysis',
     description: "Analyze algorithms to identify best and worst case performance. This data is critical for the ship's auto-pilot calibration.",
-    storyIntro: "[SYSTEMS CRITICAL] Multiple sub-system failures detected across the primary grid. Science Officer Vance and Flight Engineer Ramirez are requesting immediate assistance. Analyze the diagnostic routines and identify the exact inputs causing performance anomalies. Check the Operations Manual if you need to remember the standard thresholds.",
+    storyIntro: "[SYSTEMS CRITICAL] Multiple failures detected across the primary grid. Analyze the diagnostic routines and identify the exact inputs causing performance anomalies. See the Operations Manual for Big-O reference.",
     problems: [
       {
         id: '1-1',
         title: 'Thermal Grid Calibration',
 
-        hint: 'The inner `while` loop\'s exit condition depends on comparing consecutive elements. Think about which arrangement of values makes the condition `signatures[scan_idx] >= signatures[base_idx]` persist the longest vs. terminate the fastest.',
-        story: "[URGENT] SCIENCE OFFICER VANCE: The primary thermal grid is overheating. Our cooling system scans the memory segmentation blocks to dissipate heat, but the monitoring loop is eating up all our CPU cycles. I need you to find the exact thermal signatures that are causing the loop to run perfectly, and the ones causing it to spiral into a worst-case scenario.",
-        task: "Given the calibrate_thermal_grid subroutine, provide two arrays of exactly 5 integers and analyze the time & space complexity:\n\n• Best-Case Input: An array that causes the inner loop to skip execution as much as possible, resulting in absolute minimum cycles.\n\n• Worst-Case Input: An array that forces the inner loop to run to its absolute maximum limit.\n\nFor each case, select the Big-O time complexity and space complexity from the dropdowns.",
+        hint: 'The inner loop continues while elements are >= the base element. For best case, think: when does the loop exit immediately? For worst case: when does it scan all remaining elements?',
+        story: "[URGENT] The thermal grid's monitoring loop is consuming excessive CPU cycles. Find the exact inputs that trigger minimum and maximum iterations.",
+        task: `Analyze the \`calibrate_thermal_grid\` subroutine and provide:
+
+**Best-Case Input**
+An array of 5 integers that causes the inner \`while\` loop to execute the minimum number of times overall.
+
+**Worst-Case Input**
+An array of 5 integers that forces the inner \`while\` loop to execute the maximum number of times overall.
+
+For each case, also select the correct Big-O time and space complexity.`,
         code: {
           python: `def calibrate_thermal_grid(signatures):
     n = len(signatures)
@@ -64,9 +72,17 @@ void calibrate_thermal_grid(vector<int>& signatures) {
         id: '1-2',
         title: 'Frequency Array Partitioning',
 
-        hint: "Look at how reference_freq is chosen. It always picks the very first packet. What happens if the packets arrive perfectly sorted (ascending or descending)?",
-        story: "[COMM LINK DEGRADED] FLIGHT ENGINEER RAMIREZ: We are trying to route distress signals through the ship's decentralized frequency network, but the alignment algorithm is hanging. It's using an isolation method that locks onto the very first frequency it reads in a sector. We need to know what specific packet arrival order is triggering a fatal bottleneck.",
-        task: "Given the align_comms_array algorithm, provide two arrays of exactly 5 unique integers (representing packet frequencies) and analyze the time & space complexity:\\n\\n• Best-Case Input: An array that causes the algorithm to partition most efficiently, resulting in minimum cycles.\\n\\n• Worst-Case Input: An array that forces the algorithm into its absolute worst-case cycle time.\\n\\nFor each case, select the Big-O time complexity and space complexity from the dropdowns.",
+        hint: "This is a quicksort-style partition. The pivot is always the first element. Think about what input ordering causes balanced vs. maximally unbalanced partitions.",
+        story: "[COMM LINK DEGRADED] The signal alignment algorithm is hanging on certain inputs. It always picks the first element as the pivot. Find which input orderings trigger best and worst performance.",
+        task: `Analyze the \`align_comms_array\` algorithm (a recursive partitioning routine) and provide:
+
+**Best-Case Input**
+An array of 5 unique integers that causes the algorithm to partition most efficiently (balanced splits).
+
+**Worst-Case Input**
+An array of 5 unique integers that forces the algorithm into maximum recursion depth (unbalanced splits).
+
+For each case, also select the correct Big-O time and space complexity.`,
         code: {
           python: `def align_comms_array(signals, start_node, end_node):
     if start_node < end_node:
@@ -155,8 +171,16 @@ void align_comms_array(vector<int>& signals, int start_node, int end_node) {
         title: 'Data Stabilization System',
 
         hint: "The inner `while` loop shifts elements right. Think about which arrangement of 5 unique values forces the maximum number of shifts per outer `for` iteration.",
-        story: "[SENSOR MALFUNCTION] FLIGHT ENGINEER RAMIREZ: The incoming telemetry data stream is occasionally corrupted. The data stabilization system uses a sequential shift algorithm to align the packets. However, under certain data patterns, the shifting mechanism requires maximum processing time. We need to identify the exact 5-packet sequence that causes the system to stall.",
-        task: "Given the `stabilize` algorithm, provide two array sequences of exactly 5 unique integers each:\n\n• Best-Case Input: An array that causes the inner loop to do the minimum number of shifts.\n\n• Worst-Case Input: An array that forces the shifting loop into its absolute worst-case operation count.\n\nFor each case, select the Big-O time complexity and space complexity from the dropdowns.",
+        story: "[SENSOR MALFUNCTION] The data stabilization system uses a sequential shift algorithm. Certain data patterns cause excessive processing time. Identify which orderings trigger best and worst performance.",
+        task: `Analyze the \`stabilize\` algorithm (which shifts elements to their sorted positions) and provide:
+
+**Best-Case Input**
+An array of 5 unique integers that causes the inner \`while\` loop to perform the minimum number of shifts.
+
+**Worst-Case Input**
+An array of 5 unique integers that forces the inner \`while\` loop to perform the maximum number of shifts.
+
+For each case, also select the correct Big-O time and space complexity.`,
         code: {
           python: `def stabilize(data):
     n = len(data)
@@ -229,9 +253,17 @@ void stabilize(int* data, int n) {
         id: '1-4',
         title: 'Dual Signal Merge Engine',
 
-        hint: "The main `while` loop exits when either pointer reaches the end of its array. What relationship between the ranges of values in A and B would cause one pointer to advance much faster than the other?",
-        story: "[SIGNAL DESYNC] SCIENCE OFFICER VANCE: The communications arrays are receiving two sorted signal streams simultaneously. The `mergeSignals` engine combines them. However, we're trying to figure out which exact signal pairs cause it to process the streams most efficiently (the best case), where the primary comparison loop terminates as early as possible.",
-        task: "Given the `mergeSignals` engine, provide two sets of sorted arrays `A` and `B` of 3 integers each:\n\n• Best-Case Input: Two sorted arrays that result in the absolute minimum number of main loop comparisons.\n\n• Worst-Case Input: Two sorted arrays that result in the absolute maximum number of main loop comparisons.\n\nFor each case, identify the overall time and space complexity of the entire merge operation (where n is the combined length of A and B).",
+        hint: "The main loop exits when either array is exhausted. Best case: one array's values are all smaller than the other's. Worst case: values interleave perfectly.",
+        story: "[SIGNAL DESYNC] The communications array merges two sorted signal streams. Find which input pairs cause the main comparison loop to terminate earliest versus latest.",
+        task: `Analyze the \`mergeSignals\` algorithm (which merges two sorted arrays) and provide:
+
+**Best-Case Input**
+Two sorted arrays A and B (3 integers each) that cause the main \`while\` loop to terminate as early as possible.
+
+**Worst-Case Input**
+Two sorted arrays A and B (3 integers each) that cause the main \`while\` loop to run for the maximum number of iterations.
+
+**Note:** Both arrays must remain sorted. For complexity analysis, n = total length of A + B.`,
         code: {
           python: `def mergeSignals(A, B):
     i = 0
@@ -369,32 +401,37 @@ Output: [[1]]`,
     name: 'Core Reboot',
     subtitle: 'Problem Solving',
     description: 'Write solutions to restore critical sub-systems. These are the algorithms that will bring the ship back online.',
-    storyIntro: '[PRIORITY ALPHA — BRIDGE COMM] Chief Science Officer Vance: "Core systems are dark. Propulsion is gone, the forward shield array is offline, and our power grid is fragmented. We need working code — not theory. Get it done, crew."',
+    storyIntro: '[PRIORITY ALPHA] Core systems are dark. Propulsion is gone, shields offline, power grid fragmented. Write working code to bring systems back online.',
     problems: [
       {
         id: '2-1',
         title: 'Fuel Surge Stabilizer',
         difficulty: 'easy',
-        hint: 'You don\'t need to check every possible pair. As you scan the readings from left to right, what single piece of information from previous readings is enough to determine the best surge ending at the current position?',
-        story: '[FUEL SYSTEMS — CRITICAL] FLIGHT ENGINEER RAMIREZ: "The shuttle\'s fuel system logs pressure readings over time. We\'re seeing sudden surges that could rupture the internal pipelines. I need you to find the maximum pressure surge — the biggest jump where a higher reading comes AFTER a lower one."',
-        task: `Analyze the fuel pressure log and determine the maximum surge.
+        hint: 'Track the minimum value seen so far as you scan left-to-right. At each position, the best surge ending there is current value minus that minimum.',
+        story: '[FUEL SYSTEMS — CRITICAL] The fuel system logs pressure readings over time. Find the maximum pressure surge — the biggest increase where a higher reading comes AFTER a lower one.',
+        task: `Find the maximum "surge" in the pressure readings.
 
-A "surge" is defined as readings[j] - readings[i] where j > i.
+A **surge** is defined as \`readings[j] - readings[i]\` where \`j > i\` (the later reading minus an earlier one). If no positive surge exists, return 0.
 
+**Input Format**
+- Line 1: Integer n (number of readings)
+- Line 2: n space-separated integers
+
+**Output Format**
+- Single integer: the maximum surge value
+
+**Constraints**
+- 2 ≤ n ≤ 2×10⁵
+- -10⁹ ≤ readings[i] ≤ 10⁹
+
+**Example**
 Input:
-• First line: integer n
-• Second line: n integers a₁, a₂, ..., aₙ
+6
+7 1 5 3 6 4
 
-Output:
-• Print a single integer — the maximum surge
+Output: 5
 
-Constraints:
-• 2 ≤ n ≤ 2×10⁵
-• -10⁹ ≤ aᵢ ≤ 10⁹
-
-Example:
-Input: 6 / 7 1 5 3 6 4
-Output: 5`,
+(Explanation: Buy at 1, sell at 6 → surge = 5)`,
         code: null,
         answerTemplate: {
           python: `def max_fuel_surge(n, readings):
@@ -422,23 +459,28 @@ Output: 5`,
         title: 'Debris Shield Activation',
         difficulty: 'medium',
         hint: 'Computing the sum of every possible window from scratch is too slow. Can you reuse the sum from the previous window to compute the next one efficiently?',
-        story: '[SHIELD ARRAY — OFFLINE] SCIENCE OFFICER VANCE: "Our forward deflector shield can only be activated for exactly k consecutive time units. The sensor array is streaming debris density data: each time unit has a count of incoming debris. I need the optimal activation window — the k consecutive time units where we obliterate the maximum amount of debris."',
-        task: `Find the optimal shield activation window to destroy maximum debris.
+        story: '[SHIELD ARRAY — OFFLINE] The deflector shield can only activate for exactly k consecutive time units. Find the optimal window to destroy the maximum amount of debris.',
+        task: `Find the k consecutive time units with the maximum total debris count.
 
+**Input Format**
+- Line 1: Two integers n (total time units) and k (window size)
+- Line 2: n space-separated integers (debris count per time unit)
+
+**Output Format**
+- Single integer: maximum debris destroyed in any k-window
+
+**Constraints**
+- 1 ≤ k ≤ n ≤ 2×10⁵
+- 0 ≤ debris[i] ≤ 10⁹
+
+**Example**
 Input:
-• First line: two integers n and k
-• Second line: n integers a₁, a₂, ..., aₙ
+7 3
+2 1 5 1 3 2 1
 
-Output:
-• Print a single integer — maximum debris destroyed
+Output: 9
 
-Constraints:
-• 1 ≤ k ≤ n ≤ 2×10⁵
-• 0 ≤ aᵢ ≤ 10⁹
-
-Example:
-Input: 7 3 / 2 1 5 1 3 2 1
-Output: 9`,
+(Explanation: Window [5, 1, 3] has sum = 9)`,
         code: null,
         answerTemplate: {
           python: `def max_debris_destroyed(n, k, debris):
@@ -467,23 +509,36 @@ Output: 9`,
         difficulty: 'hard',
 
         hint: "Think of this as a graph problem. You want to connect all nodes with minimum total weight. Which well-known greedy strategy selects edges efficiently while avoiding cycles?",
-        story: '[POWER GRID — FRAGMENTED] SCIENCE OFFICER VANCE: "This is the big one. The shuttle\'s systems are connected through energy links, but the grid took heavy damage. Each link has a repair cost. Calculate the absolute minimum total repair cost to reconnect ALL systems. If it\'s physically impossible, report it immediately."',
-        task: `Determine the minimum total cost to connect all systems.
+        story: "[POWER GRID — FRAGMENTED] The ship's systems are connected through energy links, each with a repair cost. Find the minimum total cost to reconnect ALL systems, or report if impossible.",
+        task: `Connect all n systems using the minimum total repair cost.
 
+You're given n systems (nodes) and m possible repair links (edges). Each link connects two systems with a given cost. Find the minimum total cost to make all systems connected. If it's impossible to connect all systems, return -1.
+
+**Input Format**
+- Line 1: Two integers n (systems) and m (available links)
+- Lines 2 to m+1: Three integers u, v, w (link between system u and v with cost w)
+
+**Output Format**
+- Single integer: minimum total cost, or -1 if impossible
+
+**Constraints**
+- 1 ≤ n ≤ 2×10⁵
+- 0 ≤ m ≤ 2×10⁵
+- 1 ≤ u, v ≤ n
+- 1 ≤ w ≤ 10⁹
+
+**Example**
 Input:
-• First line: two integers n and m
-• Next m lines: three integers u, v, w — link between u and v with cost w
+4 5
+1 2 3
+2 3 2
+3 4 4
+4 1 1
+1 3 5
 
-Output:
-• Print a single integer — minimum cost, or -1 if impossible
+Output: 6
 
-Constraints:
-• 1 ≤ n ≤ 2×10⁵, 0 ≤ m ≤ 2×10⁵
-• 1 ≤ u, v ≤ n, 1 ≤ w ≤ 10⁹
-
-Example:
-Input: 4 5 / 1 2 3 / 2 3 2 / 3 4 4 / 4 1 1 / 1 3 5
-Output: 6`,
+(Explanation: Use links 4-1 (cost 1), 2-3 (cost 2), 1-2 (cost 3) = total 6)`,
         code: null,
         answerTemplate: {
           python: `def min_repair_cost(n, m, links):
@@ -547,29 +602,26 @@ Output: false`,
     name: 'Debugging',
     subtitle: 'Bug Hunt & Fix',
     description: 'Locate the bugs in critical ship algorithms. Provide failing test cases and submit the corrected code.',
-    storyIntro: '[AUTOMATED ALERT] Warning: Secondary systems generating inconsistent outputs. [COMM OVERRIDE] FLIGHT ENGINEER RAMIREZ: "Vance got the core systems back online, but they\'re producing wrong answers on specific inputs. The cargo optimizer just jettisoned our emergency rations, and the nav system is routing us into an asteroid belt. Find the bugs. Now."',
+    storyIntro: '[AUTOMATED ALERT] Secondary systems generating incorrect outputs. The algorithms are running but producing wrong answers on certain inputs. Find the bugs and fix them.',
     problems: [
       {
         id: '3-1',
         title: 'Cargo Optimization Failure',
 
-        hint: 'The algorithm sorts items by total value (descending), but the Fractional Knapsack algorithm requires sorting by value-to-weight RATIO. Think about what happens when a heavy, high-value item pushes out lighter items with better ratios.',
-        story: '[CARGO BAY — MALFUNCTION] FLIGHT ENGINEER RAMIREZ: "Our automated system uses a Fractional Knapsack approach — it should maximize the total value of selected cargo. But it\'s not choosing the optimal set. Something in the sort order is off."',
-        task: `**About the Algorithm: Fractional Knapsack**
-The Fractional Knapsack Algorithm is a greedy strategy used to maximize total value when items can be taken partially.
-Each item has:
-• a weight (resource usage)
-• a value (benefit)
+        hint: 'When you can take partial items, what makes one item "better" than another? Think about value per unit weight, not just total value.',
+        story: "[CARGO BAY — MALFUNCTION] The cargo optimizer maximizes payload value within a weight limit. Items can be taken partially (fractions allowed). The system isn't selecting optimal cargo — something in the selection priority is wrong.",
+        task: `**The System**
+The cargo loader selects items to maximize total value without exceeding capacity. Each item has a weight and value. Partial items are allowed — if only half an item fits, take half for half the value.
 
-Instead of selecting items purely by value, the algorithm prioritizes items based on their value-to-weight ratio, ensuring that each unit of capacity contributes as much value as possible. Items are considered in decreasing order of this ratio. If an item cannot be fully accommodated, a fraction of it is taken.
+The algorithm sorts items by some priority, then greedily takes items (or fractions) until capacity is full.
 
 ---
 
-**Mission Context**
-The shuttle must load critical cargo before initiating emergency warp. Each cargo unit contributes to mission success but occupies limited storage capacity. An automated system uses the Fractional Knapsack approach to maximize the total value of selected cargo. However, engineers have observed that the system does not always choose the optimal set of cargo.
+**Your Task**
+1. **Part A:** Find an input where the buggy code produces a wrong answer
+2. **Part B:** Fix the algorithm to produce correct results
 
-Your Task:
-Modify the algorithm below to ensure correctness.`,
+Study how items are sorted. Is that the right priority for this problem?`,
         code: {
           python: `def maximize_cargo(weights, values, n, capacity):
     items = list(zip(values, weights))
@@ -656,20 +708,23 @@ public class Main {
         id: '3-2',
         title: 'Navigation System Failure',
 
-        hint: "Look closely at when a node is marked as 'visited'. A node's shortest path isn't guaranteed until it is POPPED from the priority queue, not when it is PUSHED.",
-        story: '[NAVIGATION — CRITICAL ERROR] SCIENCE OFFICER VANCE: "The shuttle\'s navigation system relies on Dijkstra\'s Algorithm to compute optimal routes between waypoints. During testing, engineers observed that the system sometimes produces incorrect shortest path values. The algorithm processes nodes but doesn\'t guard against re-processing."',
-        task: `**About the Algorithm: Dijkstra's Algorithm**
-Dijkstra's Algorithm is used to compute the shortest path from a source node to all other nodes in a graph with non-negative edge weights.
-It maintains a distance array and repeatedly selects the node with the smallest known distance. For each selected node, it attempts to improve (relax) the distances to its neighbors. A priority queue is typically used to efficiently determine the next node to process.
+        hint: "Look at when nodes are added to the visited set. The bug causes some shorter paths to be missed. Create a graph where an indirect path is shorter than a direct one.",
+        story: "[NAVIGATION — CRITICAL ERROR] The navigation system computes shortest routes between waypoints. It uses a priority-based approach that always processes the closest unvisited node next. But it's producing wrong distances on some graphs.",
+        task: `**The System**
+The pathfinder computes the shortest distance from a source node to all other nodes in a weighted graph. It maintains a "best known distance" for each node and uses a priority queue to efficiently select which node to process next.
+
+The algorithm repeatedly:
+1. Picks the unprocessed node with smallest known distance
+2. Updates distances to its neighbors if a shorter path is found
+3. Marks the node as processed
 
 ---
 
-**Mission Context**
-The shuttle navigation system relies on Dijkstra's Algorithm to compute optimal routes between waypoints, minimizing travel cost and avoiding hazards.
-During testing, engineers observed that the system sometimes produces incorrect shortest path values in certain configurations.
+**Your Task**
+1. **Part A:** Find a graph where the buggy code produces incorrect shortest paths
+2. **Part B:** Fix the algorithm to compute correct distances
 
-Your Task:
-Modify the algorithm below to ensure correctness.`,
+Study when nodes get marked as "visited". Is that the right time?`,
         code: {
           python: `def shortest_path(graph, source):
     import heapq

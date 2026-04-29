@@ -158,14 +158,20 @@ const AdminDashboard = () => {
             <NetworkTimer />
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <button onClick={() => adjustTimer('start')} className="px-4 py-2 bg-green-500/10 text-green-400 border border-green-500/20 hover:bg-green-500/20 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1"><Play size={12} />Start</button>
-            <button onClick={() => adjustTimer('stop')} className="px-4 py-2 bg-orange-500/10 text-orange-400 border border-orange-500/20 hover:bg-orange-500/20 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1"><Pause size={12} />Pause</button>
+            <div className="flex gap-2">
+              <button onClick={() => adjustTimer('start')} className="px-3 sm:px-4 py-2 bg-green-500/10 text-green-400 border border-green-500/20 hover:bg-green-500/20 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1"><Play size={12} /><span className="hidden xs:inline">Start</span></button>
+              <button onClick={() => adjustTimer('stop')} className="px-3 sm:px-4 py-2 bg-orange-500/10 text-orange-400 border border-orange-500/20 hover:bg-orange-500/20 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1"><Pause size={12} /><span className="hidden xs:inline">Pause</span></button>
+            </div>
             <div className="w-px h-5 bg-white/10 mx-0.5 hidden sm:block" />
-            <button onClick={() => adjustTimer('add', 5)} className="px-3 py-2 bg-blue-500/10 text-blue-400 border border-blue-500/20 hover:bg-blue-500/20 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-0.5"><Plus size={12} />5m</button>
-            <button onClick={() => adjustTimer('add', -5)} className="px-3 py-2 bg-blue-500/10 text-blue-400 border border-blue-500/20 hover:bg-blue-500/20 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-0.5"><Minus size={12} />5m</button>
+            <div className="flex gap-2">
+              <button onClick={() => adjustTimer('add', 5)} className="px-2 sm:px-3 py-2 bg-blue-500/10 text-blue-400 border border-blue-500/20 hover:bg-blue-500/20 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-0.5"><Plus size={12} />5m</button>
+              <button onClick={() => adjustTimer('add', -5)} className="px-2 sm:px-3 py-2 bg-blue-500/10 text-blue-400 border border-blue-500/20 hover:bg-blue-500/20 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-0.5"><Minus size={12} />5m</button>
+            </div>
             <div className="w-px h-5 bg-white/10 mx-0.5 hidden sm:block" />
-            <button onClick={() => adjustTimer('reset', 60)} className="px-3 py-2 bg-white/5 text-gray-300 border border-white/10 hover:bg-white/10 rounded-lg text-xs font-bold transition cursor-pointer"><RotateCcw size={12} className="inline mr-1" />60m</button>
-            <button onClick={() => adjustTimer('reset', 120)} className="px-3 py-2 bg-white/5 text-gray-300 border border-white/10 hover:bg-white/10 rounded-lg text-xs font-bold transition cursor-pointer"><RotateCcw size={12} className="inline mr-1" />120m</button>
+            <div className="flex gap-2">
+              <button onClick={() => adjustTimer('reset', 60)} className="px-2 sm:px-3 py-2 bg-white/5 text-gray-300 border border-white/10 hover:bg-white/10 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1"><RotateCcw size={12} />60m</button>
+              <button onClick={() => adjustTimer('reset', 120)} className="px-2 sm:px-3 py-2 bg-white/5 text-gray-300 border border-white/10 hover:bg-white/10 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1"><RotateCcw size={12} />120m</button>
+            </div>
           </div>
         </div>
 
@@ -220,6 +226,12 @@ const AdminDashboard = () => {
 
         {/* Mobile: cards */}
         <div className="sm:hidden flex flex-col gap-2">
+          {teams.length === 0 && (
+            <div className="p-8 rounded-xl bg-white/5 border border-white/10 text-center">
+              <Users size={32} className="mx-auto mb-3 text-gray-600" />
+              <p className="text-sm text-gray-500">No teams registered yet</p>
+            </div>
+          )}
           {teams.sort((a, b) => b.score - a.score).map((team, idx) => (
             <div
               key={team.id}
@@ -256,6 +268,14 @@ const AdminDashboard = () => {
               </tr>
             </thead>
             <tbody>
+              {teams.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="p-8 text-center">
+                    <Users size={32} className="mx-auto mb-3 text-gray-600" />
+                    <p className="text-sm text-gray-500">No teams registered yet</p>
+                  </td>
+                </tr>
+              )}
               {teams.sort((a, b) => b.score - a.score).map((team, idx) => (
                 <tr key={team.id}
                     onClick={() => setSelectedTeam(team)}

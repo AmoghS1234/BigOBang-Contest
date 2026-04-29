@@ -95,7 +95,7 @@ app.post('/api/admin/action', async (req, res) => {
           if (!timer.endTime) timer.endTime = Date.now() + (timer.frozenRemaining * 1000);
         } else if (actionType === 'stop') {
           if (timer.endTime) {
-            timer.frozenRemaining = Math.floor((timer.endTime - Date.now()) / 1000);
+            timer.frozenRemaining = Math.max(0, Math.floor((timer.endTime - Date.now()) / 1000));
             timer.endTime = null;
           }
         } else if (actionType === 'reset') {
@@ -104,7 +104,7 @@ app.post('/api/admin/action', async (req, res) => {
         } else if (actionType === 'add') {
           const addedSec = valueMin * 60;
           if (timer.endTime) timer.endTime += (addedSec * 1000);
-          else timer.frozenRemaining += addedSec;
+          else timer.frozenRemaining = Math.max(0, timer.frozenRemaining + addedSec);
         }
 
         timerMsg.timer = timer;
@@ -172,7 +172,7 @@ const executeLimiter = rateLimit({
   validate: { trustProxy: false },
   message: {
     status: 'error',
-    message: 'Rate limit exceeded. System allows 30 code executions per minute.',
+    message: 'Rate limit exceeded. System allows 500 code executions per minute.',
   },
 });
 
@@ -257,9 +257,13 @@ function validatePayload(body) {
           return `submission.${field} must contain exactly ${rules.length} elements. Received ${value.length}.`;
         }
         if (rules.elementType) {
+          const MAX_VALUE = 1000000; // Limit to ±10^6 for Stage 1 diagnostics
           for (let i = 0; i < value.length; i++) {
             if (typeof value[i] !== rules.elementType || !Number.isFinite(value[i])) {
               return `submission.${field}[${i}] must be a finite ${rules.elementType}. Received: ${typeof value[i]}.`;
+            }
+            if (Math.abs(value[i]) > MAX_VALUE) {
+              return `submission.${field}[${i}] exceeds allowed range. Values must be between -${MAX_VALUE} and ${MAX_VALUE}.`;
             }
           }
         }

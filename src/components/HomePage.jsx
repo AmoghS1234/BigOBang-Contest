@@ -33,21 +33,21 @@ const HomePage = () => {
         </div>
 
         {/* Status Dashboard */}
-        <div className="grid grid-cols-3 gap-4 mb-16">
-          <div className="p-6 rounded-2xl flex flex-col items-center justify-center text-center" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
-            <Activity className="mb-3" style={{ color: '#4ade80' }} size={24} />
-            <div className="text-3xl font-bold mb-1" style={{ color: '#eef0f4' }}>{pct}%</div>
-            <div className="text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>Hull Integrity</div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-12 sm:mb-16">
+          <div className="p-4 sm:p-6 rounded-2xl flex flex-col items-center justify-center text-center" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
+            <Activity className="mb-2 sm:mb-3" style={{ color: '#4ade80' }} size={20} />
+            <div className="text-2xl sm:text-3xl font-bold mb-1" style={{ color: '#eef0f4' }}>{pct}%</div>
+            <div className="text-[10px] sm:text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>Hull Integrity</div>
           </div>
-          <div className="p-6 rounded-2xl flex flex-col items-center justify-center text-center" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
-            <Cpu className="mb-3" style={{ color: '#5aadff' }} size={24} />
-            <div className="text-3xl font-bold mb-1" style={{ color: '#eef0f4' }}>{totalSolved}/{totalProblems}</div>
-            <div className="text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>Systems Online</div>
+          <div className="p-4 sm:p-6 rounded-2xl flex flex-col items-center justify-center text-center" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
+            <Cpu className="mb-2 sm:mb-3" style={{ color: '#5aadff' }} size={20} />
+            <div className="text-2xl sm:text-3xl font-bold mb-1" style={{ color: '#eef0f4' }}>{totalSolved}/{totalProblems}</div>
+            <div className="text-[10px] sm:text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>Systems Online</div>
           </div>
-          <div className="p-6 rounded-2xl flex flex-col items-center justify-center text-center" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
-            <Shield className="mb-3" style={{ color: '#fbbf24' }} size={24} />
-            <div className="text-3xl font-bold mb-1" style={{ color: '#eef0f4' }}><NetworkTimer /></div>
-            <div className="text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>Mission Time</div>
+          <div className="p-4 sm:p-6 rounded-2xl flex flex-col items-center justify-center text-center" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
+            <Shield className="mb-2 sm:mb-3" style={{ color: '#fbbf24' }} size={20} />
+            <div className="text-2xl sm:text-3xl font-bold mb-1" style={{ color: '#eef0f4' }}><NetworkTimer /></div>
+            <div className="text-[10px] sm:text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>Mission Time</div>
           </div>
         </div>
 
@@ -108,7 +108,7 @@ const HomePage = () => {
         </div>
 
          {/* Info grid */}
-         <div className="grid grid-cols-2 gap-8 pt-8 border-t" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
+         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-8 pt-8 border-t" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
           <div className="p-6 rounded-2xl" style={{ background: 'rgba(255,255,255,0.01)' }}>
             <h4 className="text-xs font-semibold uppercase tracking-wider mb-4 flex items-center gap-2" style={{ color: '#5aadff' }}>
               <div className="w-1.5 h-1.5 rounded-full" style={{ background: '#5aadff' }} />

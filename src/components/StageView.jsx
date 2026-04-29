@@ -58,6 +58,12 @@ const StageView = () => {
         </div>
 
           <div className="space-y-3 mb-10">
+            {visibleProblems.length === 0 && (
+              <div className="p-8 rounded-xl text-center" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                <AlertTriangle size={32} className="mx-auto mb-3" style={{ color: '#6a7488' }} />
+                <p className="text-sm" style={{ color: '#6a7488' }}>No tasks available in this stage yet</p>
+              </div>
+            )}
             {visibleProblems.map((prob, i) => {
               const solved = isProblemSolved(prob.id);
               const diffColor = DIFF_COLORS[prob.difficulty] || '#6a7488';

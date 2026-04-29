@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, BookOpen, AlertTriangle, ShieldCheck, Lightbulb, Code2, Swords } from 'lucide-react';
+import { ArrowLeft, BookOpen, AlertTriangle, ShieldCheck, Lightbulb, Code2, Swords, HelpCircle, User } from 'lucide-react';
 
 const ManualPage = () => {
   const navigate = useNavigate();
@@ -26,6 +26,21 @@ const ManualPage = () => {
 
         <div className="space-y-10">
           
+          {/* Quick Reference */}
+          <section>
+            <h2 className="text-lg font-semibold mb-4 flex items-center gap-2" style={{ color: '#eef0f4' }}>
+               <div className="w-1 h-4 rounded-full" style={{ background: '#8b5cf6' }} />
+               Quick Reference
+            </h2>
+            <div className="p-5 rounded-2xl space-y-4" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
+              <div className="space-y-2 text-sm pl-2" style={{ color: '#a8b0c0' }}>
+                <p>• Your <strong style={{ color: '#eef0f4' }}>team name and member info</strong> can be found in the <strong style={{ color: '#5aadff' }}>top-right corner</strong> of the screen.</p>
+                <p>• Progress is saved automatically — you can close the browser and resume later.</p>
+                <p>• All stages are unlocked from the start — solve in any order.</p>
+              </div>
+            </div>
+          </section>
+
           {/* Section 1 */}
           <section>
             <h2 className="text-lg font-semibold mb-4 flex items-center gap-2" style={{ color: '#eef0f4' }}>
@@ -38,6 +53,7 @@ const ManualPage = () => {
               </p>
               <div className="space-y-2 text-sm pl-2" style={{ color: '#a8b0c0' }}>
                 <p>• Provide specific arrays of integers that demonstrate <strong style={{ color: '#eef0f4' }}>both best-case and worst-case</strong> behavior.</p>
+                <p>• <strong style={{ color: '#eef0f4' }}>Value limit:</strong> All integers must be between <span style={{ fontFamily: 'monospace' }}>-1,000,000</span> and <span style={{ fontFamily: 'monospace' }}>1,000,000</span>.</p>
                 <p>• Select the Big-O <strong style={{ color: '#eef0f4' }}>time complexity</strong> and <strong style={{ color: '#eef0f4' }}>space complexity</strong> for each case from dropdown menus.</p>
                 <p>• Both the input arrays and complexity selections are verified server-side.</p>
                 <p>• You have <strong style={{ color: '#fbbf24' }}>3 submission attempts</strong> per problem.</p>
@@ -56,9 +72,10 @@ const ManualPage = () => {
                 Total system failure requires rewriting sub-routines from scratch. Write working solutions in <strong style={{ color: '#eef0f4' }}>Python, C++, C, or Java</strong>.
               </p>
               <div className="space-y-2 text-sm pl-2" style={{ color: '#a8b0c0' }}>
-                <p>• Solutions are evaluated against both <strong style={{ color: '#eef0f4' }}>visible</strong> and <strong style={{ color: '#eef0f4' }}>hidden</strong> test cases on Judge0.</p>
-                <p>• Passing all visible test cases marks the problem as solved. However, the <strong style={{ color: '#4ade80' }}>points rewarded</strong> will depend entirely on the number of hidden test cases your code successfully passes.</p>
-                <p>• <strong style={{ color: '#eef0f4' }}>Time limit:</strong> 5 seconds. <strong style={{ color: '#eef0f4' }}>Memory limit:</strong> 256 MB.</p>
+                <p>• Solutions are evaluated against both <strong style={{ color: '#eef0f4' }}>visible</strong> and <strong style={{ color: '#eef0f4' }}>hidden</strong> test cases.</p>
+                <p>• Passing all <strong style={{ color: '#eef0f4' }}>visible</strong> test cases marks the problem as solved. Your <strong style={{ color: '#4ade80' }}>points</strong> depend on how many hidden test cases pass.</p>
+                <p>• <strong style={{ color: '#eef0f4' }}>Time limit:</strong> 2 seconds per test case. <strong style={{ color: '#eef0f4' }}>Memory limit:</strong> 128 MB.</p>
+                <p>• You have <strong style={{ color: '#fbbf24' }}>3 submission attempts</strong> per problem.</p>
               </div>
             </div>
           </section>
@@ -125,6 +142,56 @@ const ManualPage = () => {
                 <p>• Code solutions support: <strong style={{ color: '#eef0f4' }}>Python, C++, C, and Java</strong>.</p>
                 <p>• Speed bonus: faster teams earn more points.</p>
               </div>
+            </div>
+          </section>
+
+          {/* Complexity Reference */}
+          <section>
+            <h2 className="text-lg font-semibold mb-4 flex items-center gap-2" style={{ color: '#eef0f4' }}>
+               <div className="w-1 h-4 rounded-full" style={{ background: '#06b6d4' }} />
+               6. Complexity Reference
+            </h2>
+            <div className="p-5 rounded-2xl space-y-4" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
+              <p className="text-sm leading-relaxed" style={{ color: '#8a94a8' }}>
+                Standard Big-O notations used in Stage 1 diagnostics:
+              </p>
+              <div className="grid grid-cols-2 gap-x-8 gap-y-1 text-sm font-mono pl-2" style={{ color: '#a8b0c0' }}>
+                <p><span style={{ color: '#4ade80' }}>O(1)</span> — Constant</p>
+                <p><span style={{ color: '#4ade80' }}>O(log n)</span> — Logarithmic</p>
+                <p><span style={{ color: '#fbbf24' }}>O(n)</span> — Linear</p>
+                <p><span style={{ color: '#fbbf24' }}>O(n log n)</span> — Linearithmic</p>
+                <p><span style={{ color: '#f97316' }}>O(n²)</span> — Quadratic</p>
+                <p><span style={{ color: '#f97316' }}>O(n³)</span> — Cubic</p>
+                <p><span style={{ color: '#f87171' }}>O(2ⁿ)</span> — Exponential</p>
+                <p><span style={{ color: '#f87171' }}>O(n!)</span> — Factorial</p>
+              </div>
+              <p className="text-xs mt-3" style={{ color: '#6a7488' }}>
+                Note: O(√n) may also appear in some problems.
+              </p>
+            </div>
+          </section>
+
+          {/* Contact */}
+          <section>
+            <h2 className="text-lg font-semibold mb-4 flex items-center gap-2" style={{ color: '#eef0f4' }}>
+               <div className="w-1 h-4 rounded-full" style={{ background: '#ec4899' }} />
+               Need Assistance?
+            </h2>
+            <div className="p-5 rounded-2xl" style={{ background: 'rgba(236,72,153,0.05)', border: '1px solid rgba(236,72,153,0.15)' }}>
+              <p className="text-sm leading-relaxed mb-4" style={{ color: '#8a94a8' }}>
+                For technical issues, rule clarifications, or emergencies, contact Ground Control:
+              </p>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {['Officer Vance', 'Officer Ramirez', 'Officer Chen', 'BM Sagar'].map(name => (
+                  <div key={name} className="flex items-center gap-2 px-3 py-2 rounded-lg" style={{ background: 'rgba(255,255,255,0.03)' }}>
+                    <User size={14} style={{ color: '#ec4899' }} />
+                    <span className="text-xs font-medium" style={{ color: '#eef0f4' }}>{name}</span>
+                  </div>
+                ))}
+              </div>
+              <p className="text-xs mt-4" style={{ color: '#6a7488' }}>
+                Raise your hand or approach the control desk. Do not leave your station without notifying an officer.
+              </p>
             </div>
           </section>
 

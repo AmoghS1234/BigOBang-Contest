@@ -1,7 +1,8 @@
-import { createContext, useState, useContext, useCallback, useEffect } from 'react';
+import { createContext, useState, useContext, useCallback, useEffect, useRef } from 'react';
 import { STAGES } from '../data/problems';
 import { supabase } from '../services/supabaseClient';
 import { useAuth } from './AuthContext';
+import { useToast } from './ToastContext';
 
 const GameContext = createContext();
 
@@ -16,7 +17,8 @@ const buildInitialProgress = () => {
 
 export const GameProvider = ({ children }) => {
   const { session, userProfile, userRole } = useAuth();
-  
+  const { addToast } = useToast();
+
   const [currentLevel, setCurrentLevel] = useState(1);
   const [teamName, setTeamName] = useState('UNASSIGNED');
   const [teamId, setTeamId] = useState(null);
@@ -33,6 +35,7 @@ export const GameProvider = ({ children }) => {
   const [savedResults, setSavedResults] = useState({});    // { [problemId]: lastResultJSON }
   const [savedCode, setSavedCode] = useState({});           // { [problemId]: { code, language } }
   const [debugVerified, setDebugVerified] = useState({});   // { [problemId]: true }
+  const lastBroadcastId = useRef(null);
 
   useEffect(() => {
     if (!userProfile?.team_id || userRole === 'admin') return;
@@ -90,7 +93,7 @@ export const GameProvider = ({ children }) => {
            if (globalData.global_message) {
               try {
                  setGlobalMessage(JSON.parse(globalData.global_message));
-              } catch(e) { 
+              } catch(e) {
                  setGlobalMessage(null);
               }
            } else {
@@ -110,11 +113,26 @@ export const GameProvider = ({ children }) => {
         console.error('Poll failed:', err);
       }
     };
-    
+
     pollStates();
-    const interval = setInterval(pollStates, 15000);
+    const interval = setInterval(pollStates, teamId ? 15000 : 30000);
     return () => clearInterval(interval);
   }, [teamId]);
+
+  // Show toast notification when a new hint broadcast arrives
+  useEffect(() => {
+    if (globalMessage?.type === 'HINT' && globalMessage.id && globalMessage.expiresAt > Date.now()) {
+      if (lastBroadcastId.current !== globalMessage.id) {
+        lastBroadcastId.current = globalMessage.id;
+        const timeLeft = Math.ceil((globalMessage.expiresAt - Date.now()) / 1000);
+        addToast(
+          `EMERGENCY BROADCAST: Hint challenge available! ${Math.floor(timeLeft / 60)}m ${timeLeft % 60}s remaining.`,
+          'broadcast',
+          8000
+        );
+      }
+    }
+  }, [globalMessage, addToast]);
 
   const solveProblem = useCallback(async (stageId, problemId, code = '') => {
     setLevelProgress(prev => {
@@ -178,21 +196,48 @@ export const GameProvider = ({ children }) => {
         if (!stage || stage.solved.includes(problemId)) return prev;
         return { ...prev, [stageId]: { ...stage, solved: [...stage.solved, problemId] } };
       });
-      
+
       if (problemId.startsWith('hint-')) {
-          setHints(prev => {
-              const currentAvailable = prev.available || 0;
-              const newBonus = prev.bonusPoints || 0;
-              if (currentAvailable < 2) {
-                  const newTotal = currentAvailable + 1;
-                  supabase.from('teams').update({ hints_available: newTotal }).eq('id', teamId).then(({error})=> { if(error) console.error(error); });
-                  return { ...prev, available: newTotal };
-              } else {
-                  const finalBonus = newBonus + 50;
-                  supabase.from('teams').update({ bonus_score: finalBonus }).eq('id', teamId).then();
-                  return { ...prev, bonusPoints: finalBonus };
-              }
-          });
+          // Fetch current values from DB to ensure accuracy
+          const { data: teamData, error: fetchErr } = await supabase
+            .from('teams')
+            .select('hints_available, bonus_score')
+            .eq('id', teamId)
+            .single();
+
+          if (fetchErr) {
+            console.error('Failed to fetch team data for hint award:', fetchErr);
+            return;
+          }
+
+          const currentAvailable = teamData?.hints_available || 0;
+          const currentBonus = teamData?.bonus_score || 0;
+
+          if (currentAvailable < 2) {
+            const newTotal = currentAvailable + 1;
+            const { error: updateErr } = await supabase
+              .from('teams')
+              .update({ hints_available: newTotal })
+              .eq('id', teamId);
+
+            if (updateErr) {
+              console.error('Failed to award hint:', updateErr);
+            } else {
+              setHints(prev => ({ ...prev, available: newTotal }));
+            }
+          } else {
+            const finalBonus = currentBonus + 50;
+            const { error: updateErr } = await supabase
+              .from('teams')
+              .update({ bonus_score: finalBonus })
+              .eq('id', teamId);
+
+            if (updateErr) {
+              console.error('Failed to award bonus points:', updateErr);
+            } else {
+              setHints(prev => ({ ...prev, bonusPoints: finalBonus }));
+            }
+          }
       }
     }
   }, [teamId]);

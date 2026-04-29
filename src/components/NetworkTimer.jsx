@@ -18,21 +18,23 @@ const NetworkTimer = () => {
   useEffect(() => {
     const tick = () => {
       const t = dataRef.current;
-      if (!t) { setDisplay('00:00:00'); return; }
+      if (!t) { setDisplay('--:--:--'); return; }
 
       let rem;
       if (t.endTime) {
         rem = Math.floor((t.endTime - Date.now()) / 1000);
       } else {
-        rem = t.frozenRemaining || 0;
+        rem = t.frozenRemaining ?? 0;
       }
 
+      // Show paused indicator if timer exists but not running
+      const isPaused = t && !t.endTime && t.frozenRemaining > 0;
       const neg = rem < 0;
       const abs = Math.abs(rem);
       const h = String(Math.floor(abs / 3600)).padStart(2, '0');
       const m = String(Math.floor((abs % 3600) / 60)).padStart(2, '0');
       const s = String(abs % 60).padStart(2, '0');
-      setDisplay(`${neg ? '-' : ''}${h}:${m}:${s}`);
+      setDisplay(`${neg ? '-' : ''}${h}:${m}:${s}${isPaused ? ' ⏸' : ''}`);
     };
 
     tick();

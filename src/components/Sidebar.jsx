@@ -11,9 +11,19 @@ const Sidebar = () => {
   const { levelProgress, hintsRemaining, globalMessage } = useGame();
   const { logout } = useAuth();
   const isHome = location.pathname === '/';
-  
-  const [collapsed, setCollapsed] = useState(false);
+
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('sidebar_collapsed') === 'true';
+    } catch { return false; }
+  });
   const [time, setTime] = useState(Date.now());
+
+  const toggleCollapsed = () => {
+    const newVal = !collapsed;
+    setCollapsed(newVal);
+    try { localStorage.setItem('sidebar_collapsed', String(newVal)); } catch {}
+  };
 
   const totalTasksDone = STAGES.reduce((acc, stage) => {
     const solved = levelProgress[stage.id]?.solved || [];
@@ -49,7 +59,7 @@ const Sidebar = () => {
             </span>
           )}
         </button>
-        <button onClick={() => setCollapsed(!collapsed)} className="text-[#6a7488] hover:text-[#eef0f4] transition-colors" style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
+        <button onClick={toggleCollapsed} className="text-[#6a7488] hover:text-[#eef0f4] transition-colors" style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
           {collapsed ? <PanelLeft size={18} /> : <PanelLeftClose size={18} />}
         </button>
       </div>
@@ -67,23 +77,35 @@ const Sidebar = () => {
           {!collapsed && <span>Overview</span>}
         </button>
 
-        {!collapsed && activeBroadcast && (
-            <div className="mt-4 mb-2">
-               <button 
-                 onClick={() => navigate(`/stage/${globalMessage.stage || 1}/problem/${globalMessage.id}`)}
-                 className="w-full relative overflow-hidden p-3 rounded-xl border flex flex-col items-start text-left cursor-pointer transition-all hover:scale-[1.02]"
-                 style={{ background: 'rgba(74,222,128,0.05)', borderColor: 'rgba(74,222,128,0.2)' }}
-               >
-                  <div className="flex items-center gap-2 mb-1 w-full text-xs font-bold uppercase tracking-wider" style={{ color: '#4ade80' }}>
-                     <Radio size={14} className="animate-pulse" /> Comm Intercepted
-                  </div>
-                  <p className="text-xs mb-1" style={{ color: '#eef0f4' }}>Hint Signal: {globalMessage.id}</p>
-                  <div className="w-full bg-black/50 h-1 mt-1 rounded-full overflow-hidden">
-                     <div className="h-full rounded-full" style={{ background: '#4ade80', width: `${Math.max(0, (globalMessage.expiresAt - time) / (5 * 60 * 1000)) * 100}%` }} />
-                  </div>
-               </button>
-            </div>
-        )}
+        {!collapsed && activeBroadcast && (() => {
+            const timeLeft = Math.max(0, Math.floor((globalMessage.expiresAt - time) / 1000));
+            const mins = Math.floor(timeLeft / 60);
+            const secs = timeLeft % 60;
+            const progressPct = Math.max(0, (globalMessage.expiresAt - time) / (5 * 60 * 1000)) * 100;
+
+            return (
+              <div className="mt-4 mb-2">
+                 <button
+                   onClick={() => navigate(`/stage/${globalMessage.stage || 1}/problem/${globalMessage.id}`)}
+                   className="w-full relative overflow-hidden p-3 rounded-xl border flex flex-col items-start text-left cursor-pointer transition-all hover:scale-[1.02]"
+                   style={{ background: 'rgba(74,222,128,0.05)', borderColor: 'rgba(74,222,128,0.2)' }}
+                 >
+                    <div className="flex items-center justify-between w-full mb-1">
+                      <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider" style={{ color: '#4ade80' }}>
+                         <Radio size={14} className="animate-pulse" /> Emergency
+                      </div>
+                      <span className="text-xs font-mono font-bold tabular-nums" style={{ color: timeLeft < 60 ? '#f87171' : '#4ade80' }}>
+                        {mins}:{secs.toString().padStart(2, '0')}
+                      </span>
+                    </div>
+                    <p className="text-xs mb-2" style={{ color: '#a0a8b8' }}>Solve to earn a hint!</p>
+                    <div className="w-full bg-black/50 h-1.5 rounded-full overflow-hidden">
+                       <div className="h-full rounded-full transition-all duration-1000" style={{ background: timeLeft < 60 ? '#f87171' : '#4ade80', width: `${progressPct}%` }} />
+                    </div>
+                 </button>
+              </div>
+            );
+        })()}
 
         {!collapsed && (
           <div className="mt-5 mb-2 px-1 transition-opacity duration-200 whitespace-nowrap">

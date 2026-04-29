@@ -229,6 +229,12 @@ const ProblemView = () => {
               setCompiling(false);
               return;
             }
+            const MAX_VALUE = 1000000;
+            if (nums.some(n => Math.abs(n) > MAX_VALUE)) {
+              setResult({ status: 'error', message: `Values in "${cfg.label || field}" must be between -${MAX_VALUE.toLocaleString()} and ${MAX_VALUE.toLocaleString()}.` });
+              setCompiling(false);
+              return;
+            }
             submission[submitKey] = nums;
           } else {
             submission[submitKey] = fieldValues[field];
@@ -344,6 +350,39 @@ const ProblemView = () => {
           <p className="text-xs" style={{ color: '#6a7488' }}>Stage {sid} · Task {idx + 1} of {visibleProblems.length}</p>
         </div>
 
+        {/* Timer for hint broadcast problems */}
+        {problemId?.startsWith('hint-') && globalMessage?.type === 'HINT' && globalMessage.id === problemId && globalMessage.expiresAt > currentTime && (() => {
+          const timeLeft = Math.max(0, Math.floor((globalMessage.expiresAt - currentTime) / 1000));
+          const mins = Math.floor(timeLeft / 60);
+          const secs = timeLeft % 60;
+          const progressPct = Math.max(0, (globalMessage.expiresAt - currentTime) / (5 * 60 * 1000)) * 100;
+
+          return (
+            <div className="mb-6 p-4 rounded-xl flex items-center justify-between gap-4"
+              style={{ background: 'rgba(139,92,246,0.08)', border: '1px solid rgba(139,92,246,0.2)' }}>
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: 'rgba(139,92,246,0.15)' }}>
+                  <AlertTriangle size={16} style={{ color: timeLeft < 60 ? '#f87171' : '#8b5cf6' }} />
+                </div>
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: '#8b5cf6' }}>
+                    Emergency Broadcast
+                  </p>
+                  <p className="text-xs" style={{ color: '#a0a8b8' }}>Solve to earn a hint token</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-4">
+                <div className="w-32 h-2 rounded-full overflow-hidden" style={{ background: 'rgba(0,0,0,0.3)' }}>
+                  <div className="h-full rounded-full transition-all duration-1000" style={{ background: timeLeft < 60 ? '#f87171' : '#8b5cf6', width: `${progressPct}%` }} />
+                </div>
+                <span className="text-lg font-mono font-bold tabular-nums" style={{ color: timeLeft < 60 ? '#f87171' : '#eef0f4' }}>
+                  {mins}:{secs.toString().padStart(2, '0')}
+                </span>
+              </div>
+            </div>
+          );
+        })()}
+
         <div className="rounded-xl p-5 mb-6" style={{ background: 'rgba(90,173,255,0.04)', borderLeft: '3px solid rgba(90,173,255,0.4)' }}>
           <p className="text-sm leading-relaxed italic" style={{ color: '#8a94a8' }}>
             {problem.story}
@@ -361,12 +400,13 @@ const ProblemView = () => {
               <button onClick={revealHint} disabled={hintsRemaining <= 0}
                 className="flex items-center gap-2 text-sm px-4 py-2 rounded-lg transition-colors"
                 style={{
-                  background: hintsRemaining > 0 ? 'rgba(251,191,36,0.08)' : 'transparent',
-                  border: `1px solid ${hintsRemaining > 0 ? 'rgba(251,191,36,0.2)' : 'rgba(255,255,255,0.07)'}`,
-                  color: hintsRemaining > 0 ? '#fbbf24' : '#4a5468',
-                  cursor: hintsRemaining > 0 ? 'pointer' : 'default',
+                  background: hintsRemaining > 0 ? 'rgba(251,191,36,0.08)' : 'rgba(255,255,255,0.02)',
+                  border: `1px solid ${hintsRemaining > 0 ? 'rgba(251,191,36,0.2)' : 'rgba(255,255,255,0.1)'}`,
+                  color: hintsRemaining > 0 ? '#fbbf24' : '#6a7488',
+                  cursor: hintsRemaining > 0 ? 'pointer' : 'not-allowed',
+                  opacity: hintsRemaining > 0 ? 1 : 0.6,
                 }}>
-                <Lightbulb size={14} /> Use a hint ({hintsRemaining} left)
+                <Lightbulb size={14} /> {hintsRemaining > 0 ? `Use a hint (${hintsRemaining} left)` : 'No hints available'}
               </button>
             ) : (
               <div className="text-sm px-4 py-3 rounded-lg" style={{ background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.15)', color: '#fbbf24' }}>
@@ -881,19 +921,24 @@ const ProblemView = () => {
         {/* Verification Result */}
         {result && (
           <div
-            className="mb-4 px-4 py-3 rounded-lg text-sm leading-relaxed"
+            className="mb-4 px-4 py-3 rounded-lg text-sm leading-relaxed flex items-start gap-3"
             style={{
               background: result.status === 'success' ? 'rgba(74,222,128,0.08)' : 'rgba(248,113,113,0.08)',
               border: `1px solid ${result.status === 'success' ? 'rgba(74,222,128,0.2)' : 'rgba(248,113,113,0.2)'}`,
               color: result.status === 'success' ? '#4ade80' : '#f87171',
             }}
           >
-            <span className="font-medium">
-              {result.status === 'success' ? '✓ VERIFIED' : '✗ REJECTED'}
-            </span>
-            <span style={{ color: result.status === 'success' ? '#86efac' : '#fca5a5' }}>
-              {' — '}{result.message}
-            </span>
+            <div className="shrink-0 mt-0.5">
+              {result.status === 'success' ? <Check size={16} /> : <AlertTriangle size={16} />}
+            </div>
+            <div>
+              <span className="font-medium">
+                {result.status === 'success' ? 'VERIFIED' : 'REJECTED'}
+              </span>
+              <span style={{ color: result.status === 'success' ? '#86efac' : '#fca5a5' }}>
+                {' — '}{result.message}
+              </span>
+            </div>
           </div>
         )}
 
@@ -967,7 +1012,7 @@ const ProblemView = () => {
                   {hasResults ? 'Test Results' : 'Sample Test Cases'}
                 </span>
               </div>
-              <div className="divide-y" style={{ borderColor: 'rgba(255,255,255,0.04)' }}>
+              <div className="divide-y max-h-[500px] overflow-y-auto" style={{ borderColor: 'rgba(255,255,255,0.04)' }}>
                 {problem.visibleTestCases.map((tc, i) => {
                   const tcResult = visibleResults[i]; // may be undefined pre-submission
                   const statusColor = tcResult ? (tcResult.passed ? '#4ade80' : '#f87171') : '#5aadff';

@@ -1,6 +1,7 @@
 import { GameProvider } from './contexts/GameContext';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { ToastProvider } from './contexts/ToastContext';
 import SpaceBackground from './components/SpaceBackground';
 import Sidebar from './components/Sidebar';
 import HomePage from './components/HomePage';
@@ -11,6 +12,7 @@ import AdminDashboard from './components/AdminDashboard';
 import AdminLogin from './components/AdminLogin';
 import Login from './components/Login';
 import LockdownOverlay from './components/LockdownOverlay';
+import ToastContainer from './components/ToastContainer';
 
 import PreLaunchPage from './components/PreLaunchPage';
 import AccountWidget from './components/AccountWidget';
@@ -73,17 +75,20 @@ const ProtectedAdmin = () => {
 
 function App() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <GameProvider>
-          <Routes>
-             <Route path="/login" element={<Login />} />
-             <Route path="/aezakmi" element={<ProtectedAdmin />} />
-             <Route path="/*" element={<ProtectedContest />} />
-          </Routes>
-        </GameProvider>
-      </AuthProvider>
-    </BrowserRouter>
+    <ToastProvider>
+      <BrowserRouter>
+        <AuthProvider>
+          <GameProvider>
+            <Routes>
+               <Route path="/login" element={<Login />} />
+               <Route path="/aezakmi" element={<ProtectedAdmin />} />
+               <Route path="/*" element={<ProtectedContest />} />
+            </Routes>
+            <ToastContainer />
+          </GameProvider>
+        </AuthProvider>
+      </BrowserRouter>
+    </ToastProvider>
   );
 }
 

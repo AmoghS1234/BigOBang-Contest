@@ -37,10 +37,10 @@ const PreLaunchPage = () => {
       <div className="relative z-10 flex flex-col items-center p-10 rounded-3xl max-w-2xl w-full" style={{ background: 'rgba(20, 25, 45, 0.4)', border: '1px solid rgba(255,255,255,0.05)' }}>
         <Clock size={48} className="mb-6 animate-pulse" style={{ color: '#5aadff' }} />
         <h1 className="text-2xl font-bold tracking-tight mb-2 text-center text-white">
-          Waiting for Launch
+          Contest Not Started
         </h1>
         <p className="text-sm text-center mb-6 text-gray-400">
-          The contest hasn't started yet. Sit tight — the admin will begin the event shortly.
+          The contest will begin when the admin starts the event. Stay on this page — it will automatically update.
         </p>
 
         <div className="w-full p-5 rounded-xl mb-6" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}>
