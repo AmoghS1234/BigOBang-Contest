@@ -128,12 +128,26 @@ app.post('/api/admin/action', async (req, res) => {
         const { data: sbData } = await supabaseAdmin.from('global_settings').select('global_message').eq('id', 1).single();
         let sbMsg = {};
         if (sbData?.global_message) { try { sbMsg = JSON.parse(sbData.global_message); } catch {} }
-        
+
         delete sbMsg.type;
         delete sbMsg.id;
         delete sbMsg.expiresAt;
 
         await supabaseAdmin.from('global_settings').update({ global_message: JSON.stringify(sbMsg) }).eq('id', 1);
+        break;
+
+      case 'SEND_ANNOUNCEMENT':
+        const { data: annData } = await supabaseAdmin.from('global_settings').select('global_message').eq('id', 1).single();
+        let annMsg = {};
+        if (annData?.global_message) { try { annMsg = JSON.parse(annData.global_message); } catch {} }
+
+        annMsg.announcement = {
+          id: Date.now(),
+          text: payload.text,
+          sentAt: Date.now(),
+        };
+
+        await supabaseAdmin.from('global_settings').update({ global_message: JSON.stringify(annMsg) }).eq('id', 1);
         break;
 
       case 'TOGGLE_DISQUALIFIED':

@@ -1,5 +1,5 @@
 import { useToast } from '../contexts/ToastContext';
-import { AlertTriangle, CheckCircle, Info, X, Radio } from 'lucide-react';
+import { AlertTriangle, CheckCircle, Info, X, Radio, Megaphone } from 'lucide-react';
 
 const TOAST_STYLES = {
   info: {
@@ -31,6 +31,12 @@ const TOAST_STYLES = {
     border: 'rgba(139, 92, 246, 0.3)',
     icon: Radio,
     iconColor: '#8b5cf6',
+  },
+  announcement: {
+    bg: 'rgba(6, 182, 212, 0.15)',
+    border: 'rgba(6, 182, 212, 0.3)',
+    icon: Megaphone,
+    iconColor: '#06b6d4',
   },
 };
 

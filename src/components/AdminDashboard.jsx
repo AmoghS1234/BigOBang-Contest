@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Users, Activity, LogOut, Clock, Radio, RefreshCw, Zap, StopCircle, Play, Pause, Plus, Minus, RotateCcw } from 'lucide-react';
+import { Users, Activity, LogOut, Clock, Radio, RefreshCw, Zap, StopCircle, Play, Pause, Plus, Minus, RotateCcw, Send, MessageSquare } from 'lucide-react';
 import { supabase } from '../services/supabaseClient';
 import { useAuth } from '../contexts/AuthContext';
 import TeamDetailPanel from './TeamDetailPanel';
@@ -20,6 +20,8 @@ const AdminDashboard = () => {
   const [modalTitle, setModalTitle] = useState('');
   const [modalMsg, setModalMsg] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
+  const [announcementText, setAnnouncementText] = useState('');
+  const [announcementSending, setAnnouncementSending] = useState(false);
 
   useEffect(() => {
     fetchTeams();
@@ -93,6 +95,17 @@ const AdminDashboard = () => {
 
   const adjustTimer = async (action, valueMin = 0) => {
     await performAdminAction('ADJUST_TIMER', { actionType: action, valueMin });
+  };
+
+  const sendAnnouncement = async () => {
+    if (!announcementText.trim()) return;
+    setAnnouncementSending(true);
+    try {
+      await performAdminAction('SEND_ANNOUNCEMENT', { text: announcementText.trim() });
+      setAnnouncementText('');
+    } finally {
+      setAnnouncementSending(false);
+    }
   };
 
   if (showHintPanel) {
@@ -173,6 +186,33 @@ const AdminDashboard = () => {
               <button onClick={() => adjustTimer('reset', 120)} className="px-2 sm:px-3 py-2 bg-white/5 text-gray-300 border border-white/10 hover:bg-white/10 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1"><RotateCcw size={12} />120m</button>
             </div>
           </div>
+        </div>
+
+        {/* Announcement */}
+        <div className="p-4 sm:p-5 rounded-xl bg-purple-500/5 border border-purple-500/10 mb-6">
+          <h3 className="text-[9px] sm:text-[10px] font-bold text-purple-400/60 uppercase tracking-widest mb-3 flex items-center gap-1.5">
+            <MessageSquare size={11} /> Send Announcement
+          </h3>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={announcementText}
+              onChange={(e) => setAnnouncementText(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && sendAnnouncement()}
+              placeholder="Type a message to broadcast to all teams..."
+              className="flex-1 bg-black/50 border border-white/10 rounded-lg px-4 py-2.5 text-white text-sm outline-none focus:border-purple-500/50 placeholder:text-gray-600"
+              disabled={announcementSending}
+            />
+            <button
+              onClick={sendAnnouncement}
+              disabled={announcementSending || !announcementText.trim()}
+              className="px-4 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2 transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+              style={{ background: 'rgba(168,85,247,0.15)', color: '#a855f7', border: '1px solid rgba(168,85,247,0.2)' }}
+            >
+              <Send size={14} /> Send
+            </button>
+          </div>
+          <p className="text-[10px] text-gray-600 mt-2">Message will appear as a toast notification on all team screens.</p>
         </div>
 
         {/* Phase Controls + Actions */}

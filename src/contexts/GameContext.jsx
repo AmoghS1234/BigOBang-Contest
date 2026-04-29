@@ -36,6 +36,7 @@ export const GameProvider = ({ children }) => {
   const [savedCode, setSavedCode] = useState({});           // { [problemId]: { code, language } }
   const [debugVerified, setDebugVerified] = useState({});   // { [problemId]: true }
   const lastBroadcastId = useRef(null);
+  const lastAnnouncementId = useRef(null);
 
   useEffect(() => {
     if (!userProfile?.team_id || userRole === 'admin') return;
@@ -130,6 +131,16 @@ export const GameProvider = ({ children }) => {
           'broadcast',
           8000
         );
+      }
+    }
+  }, [globalMessage, addToast]);
+
+  // Show toast notification when admin sends an announcement
+  useEffect(() => {
+    if (globalMessage?.announcement?.id && globalMessage.announcement.text) {
+      if (lastAnnouncementId.current !== globalMessage.announcement.id) {
+        lastAnnouncementId.current = globalMessage.announcement.id;
+        addToast(globalMessage.announcement.text, 'announcement', 10000);
       }
     }
   }, [globalMessage, addToast]);
