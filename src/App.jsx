@@ -18,8 +18,7 @@ import ToastContainer from './components/ToastContainer';
 import ErrorBoundary from './components/ErrorBoundary';
 import OfflineIndicator from './components/OfflineIndicator';
 import ProjectorPage from './components/ProjectorPage';
-
-import PreLaunchPage from './components/PreLaunchPage';
+import LeaderboardPage from './components/LeaderboardPage';
 import AccountWidget from './components/AccountWidget';
 import { useGame } from './contexts/GameContext';
 
@@ -32,6 +31,11 @@ const ProtectedContest = () => {
     if (!session || !userProfile) return <Navigate to="/login" replace />;
     if (userRole === 'admin') return <Navigate to="/aezakmi" replace />;
     if (!userProfile.team_id) return <Navigate to="/login" replace />;
+
+    // If leaderboard phase, show leaderboard page
+    if (globalPhase === 'leaderboard') {
+      return <LeaderboardPage />;
+    }
 
     const isPreLaunch = globalPhase === 'pre_launch';
 
@@ -100,6 +104,7 @@ function App() {
               <Routes>
                  <Route path="/login" element={<Login />} />
                  <Route path="/projector" element={<ProjectorPage />} />
+                 <Route path="/leaderboard" element={<LeaderboardPage />} />
                  <Route path="/aezakmi/*" element={<ProtectedAdmin />} />
                  <Route path="/*" element={<ProtectedContest />} />
               </Routes>

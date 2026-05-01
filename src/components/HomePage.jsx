@@ -132,17 +132,17 @@ const HomePage = () => {
               <li className="flex gap-2"><div style={{ color: '#4a5568' }}>—</div>Solve repair tasks to bring systems back online</li>
               <li className="flex gap-2"><div style={{ color: '#4a5568' }}>—</div>All stages are unlocked from the start</li>
               <li className="flex gap-2"><div style={{ color: '#4a5568' }}>—</div>Hints may be granted mid-contest (max 2)</li>
-              <li className="flex gap-2"><div style={{ color: '#4a5568' }}>—</div>Unused hints earn +50 bonus points each</li>
+              <li className="flex gap-2"><div style={{ color: '#4a5568' }}>—</div>Unused hints earn +20 bonus points each</li>
             </ul>
           </div>
           <div className="p-6 rounded-2xl" style={{ background: 'rgba(255,255,255,0.01)' }}>
             <h4 className="text-xs font-semibold uppercase tracking-wider mb-4 flex items-center gap-2" style={{ color: '#fbbf24' }}>
                <div className="w-1.5 h-1.5 rounded-full" style={{ background: '#fbbf24' }} />
-               Scoring Phase
+               Scoring
             </h4>
             <ul className="space-y-3 text-sm" style={{ color: '#8a94a8' }}>
               <li className="flex gap-2"><div style={{ color: '#4a5568' }}>—</div>Points awarded per repaired system</li>
-              <li className="flex gap-2"><div style={{ color: '#4a5568' }}>—</div>Speed bonus for faster completion</li>
+              <li className="flex gap-2"><div style={{ color: '#4a5568' }}>—</div>Ties broken by solve time (faster wins)</li>
             </ul>
           </div>
         </div>

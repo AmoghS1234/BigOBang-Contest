@@ -47,7 +47,7 @@ const TeamDetailPanel = () => {
     if (!team) return;
     const newVal = !team.is_disqualified;
     if (confirm(`Are you sure you want to ${newVal ? 'disqualify' : 're-qualify'} ${team.name}?`)) {
-      await performAdminAction('TOGGLE_DISQUALIFIED', { teamId: team.id, is_disqualified: newVal });
+      await performAdminAction('SET_DISQUALIFIED', { teamId: team.id, is_disqualified: newVal });
       setTeam({ ...team, is_disqualified: newVal });
     }
   };

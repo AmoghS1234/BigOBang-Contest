@@ -23,6 +23,29 @@ const { VERIFIERS } = require('./registry');
 const { TEST_CASES } = require('./testCaseRegistry');
 
 const app = express();
+
+// ─── Points Configuration ────────────────────────────────────────────
+const POINTS_CONFIG = {
+  // Stage 1: 20 points each (no split)
+  '1-1': { base: 20, split: false },
+  '1-2': { base: 20, split: false },
+  '1-3': { base: 20, split: false },
+  '1-4': { base: 20, split: false },
+  // Stage 2: Split by 16 hidden tests
+  '2-1': { base: 30, split: true, difficulty: 'easy' },    // Easy
+  '2-2': { base: 50, split: true, difficulty: 'medium' },  // Medium
+  '2-3': { base: 75, split: true, difficulty: 'hard' },    // Hard
+  // Stage 3: 100 points each, split by 16 hidden tests
+  '3-1': { base: 100, split: true },
+  '3-2': { base: 100, split: true },
+  // Hint problems: 20 points (only if team already has 2 hints)
+  'hint-1': { base: 20, isHint: true },
+  'hint-2': { base: 20, isHint: true },
+  'hint-3': { base: 20, isHint: true },
+};
+
+const UNUSED_HINT_BONUS = 20; // Points per unused hint at contest end
+const TOTAL_PROBLEMS = 9; // Non-hint problems count for "all kill"
 const PORT = process.env.PORT || 3000;
 const JUDGE0_URL = process.env.JUDGE0_URL || 'http://localhost:2358';
 
@@ -71,15 +94,55 @@ app.post('/api/admin/action', async (req, res) => {
         await supabaseAdmin.from('global_settings').update({ current_phase: payload.phase }).eq('id', 1);
         break;
 
-      case 'RESET_ALL':
-        await supabaseAdmin.from('global_settings').update({ current_phase: 'pre_launch', global_message: '' }).eq('id', 1);
-        // Reset progress rows to initial state (don't delete — they were initialized by import-teams)
-        await supabaseAdmin.from('problem_progress').update({
-          status: 'unsolved', attempts: 0, hints_used: 0,
-          last_code: null, last_result: null, last_language: 'python', solved_at: null,
-          debug_case_verified: false
-        }).not('id', 'is', null);
-        await supabaseAdmin.from('teams').update({ score: 0, bonus_score: 0, hints_available: 0, is_disqualified: false }).not('id', 'is', null);
+      case 'RESET_PROGRESS':
+        // Reset contest progress while preserving teams, users, and timer config
+        // Does NOT affect: team names, user accounts, disqualification status, timer duration
+        try {
+          // Get current global_message to preserve timer config
+          const { data: resetData } = await supabaseAdmin.from('global_settings').select('global_message').eq('id', 1).single();
+          let resetMsg = {};
+          if (resetData?.global_message) {
+            try { resetMsg = JSON.parse(resetData.global_message); } catch {}
+          }
+
+          // Preserve timer duration but reset its state
+          if (resetMsg.timer) {
+            resetMsg.timer.endTime = null;
+            resetMsg.timer.startedAt = null;
+            // Keep frozenRemaining as-is (the configured duration)
+          }
+
+          // Clear broadcasts, announcements, leaderboard
+          delete resetMsg.type;
+          delete resetMsg.id;
+          delete resetMsg.expiresAt;
+          delete resetMsg.stage;
+          delete resetMsg.announcement;
+          delete resetMsg.leaderboard;
+
+          await supabaseAdmin.from('global_settings').update({
+            current_phase: 'pre_launch',
+            is_paused: false,
+            global_message: JSON.stringify(resetMsg)
+          }).eq('id', 1);
+
+          // Reset problem progress (preserves team_id, problem_id structure)
+          await supabaseAdmin.from('problem_progress').update({
+            status: 'unsolved', attempts: 0, hints_used: 0,
+            last_code: null, last_result: null, last_language: 'python', solved_at: null,
+            debug_case_verified: false, points: 0
+          }).not('id', 'is', null);
+
+          // Reset team scores and hints (preserves team name, join_code, disqualification status)
+          await supabaseAdmin.from('teams').update({
+            score: 0, bonus_score: 0, hints_available: 0
+          }).not('id', 'is', null);
+
+          console.log('[RESET_PROGRESS] Contest progress reset successfully');
+        } catch (resetErr) {
+          console.error('[RESET_PROGRESS ERROR]', resetErr);
+          return res.status(500).json({ success: false, message: 'Failed to reset progress.' });
+        }
         break;
 
       case 'ADJUST_TIMER':
@@ -92,7 +155,10 @@ app.post('/api/admin/action', async (req, res) => {
         const valueMin = payload.valueMin || 0;
 
         if (actionType === 'start') {
-          if (!timer.endTime) timer.endTime = Date.now() + (timer.frozenRemaining * 1000);
+          if (!timer.endTime) {
+            timer.endTime = Date.now() + (timer.frozenRemaining * 1000);
+            timer.startedAt = Date.now(); // Store start time for leaderboard tie-breaking
+          }
         } else if (actionType === 'stop') {
           if (timer.endTime) {
             timer.frozenRemaining = Math.max(0, Math.floor((timer.endTime - Date.now()) / 1000));
@@ -101,6 +167,7 @@ app.post('/api/admin/action', async (req, res) => {
         } else if (actionType === 'reset') {
           timer.frozenRemaining = valueMin * 60;
           timer.endTime = null;
+          timer.startedAt = null; // Clear start time on reset
         } else if (actionType === 'add') {
           const addedSec = valueMin * 60;
           if (timer.endTime) timer.endTime += (addedSec * 1000);
@@ -152,12 +219,159 @@ app.post('/api/admin/action', async (req, res) => {
         await supabaseAdmin.from('global_settings').update({ global_message: JSON.stringify(annMsg) }).eq('id', 1);
         break;
 
-      case 'TOGGLE_DISQUALIFIED':
+      case 'SET_DISQUALIFIED':
         await supabaseAdmin.from('teams').update({ is_disqualified: payload.is_disqualified }).eq('id', payload.teamId);
         break;
 
-      case 'TOGGLE_PAUSE':
+      case 'SET_PAUSED':
         await supabaseAdmin.from('global_settings').update({ is_paused: payload.isPaused }).eq('id', 1);
+        break;
+
+      case 'TABULATE_SCORES':
+        // Calculate and finalize all team scores
+        // NOTE: This is idempotent - can be called multiple times safely
+        try {
+          const { data: allTeams } = await supabaseAdmin.from('teams').select('id, hints_available, bonus_score');
+          const { data: allProgress } = await supabaseAdmin.from('problem_progress').select('*');
+
+          for (const team of allTeams || []) {
+            // Sum points from all solved problems for this team
+            const teamProgress = (allProgress || []).filter(p => p.team_id === team.id && p.status === 'solved');
+            let totalPoints = 0;
+
+            for (const prog of teamProgress) {
+              totalPoints += prog.points || 0;
+            }
+
+            // Add bonus_score (includes hint bonus when team had 2 hints)
+            // bonus_score is set during gameplay, not during tabulation
+            totalPoints += team.bonus_score || 0;
+
+            // Add unused hints bonus (20 points each)
+            // This is calculated fresh each time, not stored in bonus_score
+            const unusedHints = team.hints_available || 0;
+            const hintBonus = unusedHints * UNUSED_HINT_BONUS;
+            totalPoints += hintBonus;
+
+            // Update team's final score only (don't modify bonus_score)
+            await supabaseAdmin.from('teams').update({
+              score: totalPoints
+            }).eq('id', team.id);
+          }
+
+          console.log(`[TABULATE] Scores calculated for ${(allTeams || []).length} teams`);
+        } catch (tabErr) {
+          console.error('[TABULATE ERROR]', tabErr);
+          return res.status(500).json({ success: false, message: 'Failed to tabulate scores.' });
+        }
+        break;
+
+      case 'REVEAL_LEADERBOARD':
+        // Calculate final rankings with tie-breaker and reveal leaderboard
+        try {
+          // Get all teams with their progress
+          const { data: teams } = await supabaseAdmin.from('teams').select('*');
+          const { data: progress } = await supabaseAdmin.from('problem_progress').select('*');
+          const { data: globalData } = await supabaseAdmin.from('global_settings').select('global_message').eq('id', 1).single();
+
+          // Get contest start time from timer
+          let contestStartTime = null;
+          if (globalData?.global_message) {
+            try {
+              const msg = JSON.parse(globalData.global_message);
+              if (msg.timer) {
+                // Calculate start time: endTime - total duration (assume 2 hours = 7200000ms)
+                // Or use a stored start time if available
+                contestStartTime = msg.timer.startedAt || (msg.timer.endTime ? msg.timer.endTime - 7200000 : Date.now() - 7200000);
+              }
+            } catch (e) {}
+          }
+          contestStartTime = contestStartTime || Date.now() - 7200000; // Default fallback
+
+          // Calculate rankings
+          const rankings = (teams || [])
+            .filter(t => !t.is_disqualified)
+            .map(team => {
+              const teamProgress = (progress || []).filter(p => p.team_id === team.id && p.status === 'solved');
+              const solvedCount = teamProgress.filter(p => !p.problem_id.startsWith('hint-')).length;
+
+              // Calculate total solve time (sum of all solve times relative to contest start)
+              let totalSolveTime = 0;
+              for (const prog of teamProgress) {
+                if (prog.solved_at) {
+                  const solveTime = new Date(prog.solved_at).getTime() - contestStartTime;
+                  totalSolveTime += Math.max(0, solveTime);
+                }
+              }
+
+              const isAllKill = solvedCount >= TOTAL_PROBLEMS;
+
+              return {
+                team_id: team.id,
+                team_name: team.name,
+                score: team.score || 0,
+                solved_count: solvedCount,
+                total_solve_time: totalSolveTime,
+                is_all_kill: isAllKill,
+              };
+            })
+            .sort((a, b) => {
+              // Sort by score descending
+              if (b.score !== a.score) return b.score - a.score;
+              // Tie-breaker 1: More problems solved
+              if (b.solved_count !== a.solved_count) return b.solved_count - a.solved_count;
+              // Tie-breaker 2: Lower total solve time
+              return a.total_solve_time - b.total_solve_time;
+            });
+
+          // Assign ranks (accounting for ties)
+          let currentRank = 1;
+          for (let i = 0; i < rankings.length; i++) {
+            if (i > 0 && rankings[i].score === rankings[i-1].score &&
+                rankings[i].solved_count === rankings[i-1].solved_count &&
+                rankings[i].total_solve_time === rankings[i-1].total_solve_time) {
+              rankings[i].rank = rankings[i-1].rank;
+            } else {
+              rankings[i].rank = currentRank;
+            }
+            currentRank++;
+          }
+
+          // Store leaderboard in global_message and set phase to 'leaderboard'
+          let gMsg = {};
+          if (globalData?.global_message) {
+            try { gMsg = JSON.parse(globalData.global_message); } catch {}
+          }
+          gMsg.leaderboard = rankings;
+
+          await supabaseAdmin.from('global_settings').update({
+            global_message: JSON.stringify(gMsg),
+            current_phase: 'leaderboard'
+          }).eq('id', 1);
+
+          console.log(`[LEADERBOARD] Revealed with ${rankings.length} teams`);
+        } catch (lbErr) {
+          console.error('[LEADERBOARD ERROR]', lbErr);
+          return res.status(500).json({ success: false, message: 'Failed to reveal leaderboard.' });
+        }
+        break;
+
+      case 'HIDE_LEADERBOARD':
+        // Hide the leaderboard and go back to completed phase
+        try {
+          const { data: hideData } = await supabaseAdmin.from('global_settings').select('global_message').eq('id', 1).single();
+          let hideMsg = {};
+          if (hideData?.global_message) {
+            try { hideMsg = JSON.parse(hideData.global_message); } catch {}
+          }
+          delete hideMsg.leaderboard;
+          await supabaseAdmin.from('global_settings').update({
+            global_message: JSON.stringify(hideMsg),
+            current_phase: 'completed'
+          }).eq('id', 1);
+        } catch (e) {
+          console.error('[HIDE LEADERBOARD ERROR]', e);
+        }
         break;
 
       default:
@@ -713,41 +927,54 @@ app.post('/api/execute', executeLimiter, async (req, res) => {
     let hintAwarded = false;
     if (isHintProblem && overallStatus === 'success') {
       try {
-        // Fetch current team hints
-        const { data: teamData, error: fetchErr } = await supabaseAdmin
-          .from('teams')
-          .select('hints_available, bonus_score')
-          .eq('id', teamId)
+        // First check if this hint problem was already solved (prevent double-awarding)
+        const { data: existingProgress } = await supabaseAdmin
+          .from('problem_progress')
+          .select('status')
+          .eq('team_id', teamId)
+          .eq('problem_id', problemId)
           .single();
 
-        if (fetchErr) {
-          console.error(`[HINT] Failed to fetch team ${teamId}:`, fetchErr.message);
-        } else if (teamData) {
-          const currentHints = teamData.hints_available || 0;
-          const currentBonus = teamData.bonus_score || 0;
+        if (existingProgress?.status === 'solved') {
+          // Already solved this hint problem, don't award again
+          console.log(`[HINT] Team ${teamId} already solved ${problemId}, skipping hint award`);
+        } else {
+          // Fetch current team hints
+          const { data: teamData, error: fetchErr } = await supabaseAdmin
+            .from('teams')
+            .select('hints_available, bonus_score')
+            .eq('id', teamId)
+            .single();
 
-          if (currentHints < 2) {
-            const { error: updateErr } = await supabaseAdmin
-              .from('teams')
-              .update({ hints_available: currentHints + 1 })
-              .eq('id', teamId);
+          if (fetchErr) {
+            console.error(`[HINT] Failed to fetch team ${teamId}:`, fetchErr.message);
+          } else if (teamData) {
+            const currentHints = teamData.hints_available || 0;
+            const currentBonus = teamData.bonus_score || 0;
 
-            if (updateErr) {
-              console.error(`[HINT] Failed to award hint to team ${teamId}:`, updateErr.message);
+            if (currentHints < 2) {
+              const { error: updateErr } = await supabaseAdmin
+                .from('teams')
+                .update({ hints_available: currentHints + 1 })
+                .eq('id', teamId);
+
+              if (updateErr) {
+                console.error(`[HINT] Failed to award hint to team ${teamId}:`, updateErr.message);
+              } else {
+                hintAwarded = true;
+              }
             } else {
-              hintAwarded = true;
-            }
-          } else {
-            // Already at max hints, award bonus points instead
-            const { error: updateErr } = await supabaseAdmin
-              .from('teams')
-              .update({ bonus_score: currentBonus + 50 })
-              .eq('id', teamId);
+              // Already at max hints, award 20 bonus points instead
+              const { error: updateErr } = await supabaseAdmin
+                .from('teams')
+                .update({ bonus_score: currentBonus + 20 })
+                .eq('id', teamId);
 
-            if (updateErr) {
-              console.error(`[HINT] Failed to award bonus to team ${teamId}:`, updateErr.message);
-            } else {
-              hintAwarded = true;
+              if (updateErr) {
+                console.error(`[HINT] Failed to award bonus to team ${teamId}:`, updateErr.message);
+              } else {
+                hintAwarded = true;
+              }
             }
           }
         }
@@ -987,9 +1214,15 @@ app.post('/api/retract', async (req, res) => {
     return res.status(400).json({ status: 'error', message: 'Missing teamId or problemId.' });
   }
   try {
+    // Clear status, solved_at (will be updated on next solve), but keep points_earned
+    // so that on re-solve, the points are recalculated
     const { error } = await supabaseAdmin
       .from('problem_progress')
-      .update({ status: 'unsolved' })
+      .update({
+        status: 'unsolved',
+        solved_at: null,
+        points: 0
+      })
       .eq('team_id', teamId)
       .eq('problem_id', problemId);
     if (error) throw error;

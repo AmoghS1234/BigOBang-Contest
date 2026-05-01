@@ -6,6 +6,22 @@ import { useToast } from './ToastContext';
 
 const GameContext = createContext();
 
+// Points configuration matching server
+const POINTS_CONFIG = {
+  '1-1': { base: 20, split: false },
+  '1-2': { base: 20, split: false },
+  '1-3': { base: 20, split: false },
+  '1-4': { base: 20, split: false },
+  '2-1': { base: 30, split: true },
+  '2-2': { base: 50, split: true },
+  '2-3': { base: 75, split: true },
+  '3-1': { base: 100, split: true },
+  '3-2': { base: 100, split: true },
+  'hint-1': { base: 20, isHint: true },
+  'hint-2': { base: 20, isHint: true },
+  'hint-3': { base: 20, isHint: true },
+};
+
 const buildInitialProgress = () => {
   const p = {};
   STAGES.forEach(s => { 
@@ -24,7 +40,6 @@ export const GameProvider = ({ children }) => {
   const [teamId, setTeamId] = useState(null);
   const [levelProgress, setLevelProgress] = useState(buildInitialProgress());
   const [hints, setHints] = useState({ available: 0, bonusPoints: 0 });
-  const [events, setEvents] = useState([]);
   const [globalPhase, setGlobalPhase] = useState('pre_launch');
   const [isGlobalPaused, setIsGlobalPaused] = useState(false);
   const [globalMessage, setGlobalMessage] = useState(null);
@@ -151,26 +166,28 @@ export const GameProvider = ({ children }) => {
     }
   }, [globalMessage, addToast]);
 
-  const solveProblem = useCallback(async (stageId, problemId, code = '') => {
-    setLevelProgress(prev => {
-      const stage = prev[stageId];
-      if (!stage || stage.solved.includes(problemId)) return prev;
-      return { ...prev, [stageId]: { ...stage, solved: [...stage.solved, problemId] } };
-    });
-  }, []);
-
   // Called on EVERY submission attempt (pass or fail)
   const recordSubmission = useCallback(async (stageId, problemId, code, status, language = 'python', resultObj = null) => {
     if (!teamId) return;
-    
+
     let calculatedPoints = 0;
     if (status === 'solved') {
-      if (stageId === 1) {
-        calculatedPoints = 100;
-      } else if (resultObj && resultObj.totalHidden > 0) {
-        calculatedPoints = Math.round((resultObj.hiddenPassed / resultObj.totalHidden) * 100);
+      const config = POINTS_CONFIG[problemId];
+      if (config) {
+        if (config.isHint) {
+          // Hint problems: 0 points via points_earned
+          // If team already had 2 hints, server adds 20 to bonus_score instead
+          calculatedPoints = 0;
+        } else if (config.split && resultObj && resultObj.totalHidden > 0) {
+          // Stage 2/3: Points split by hidden test cases (16 parts)
+          calculatedPoints = Math.round((resultObj.hiddenPassed / resultObj.totalHidden) * config.base);
+        } else {
+          // Stage 1: Full points (no split)
+          calculatedPoints = config.base;
+        }
       } else {
-        calculatedPoints = 100;
+        // Fallback for unknown problems
+        calculatedPoints = 20;
       }
     }
 
@@ -260,10 +277,6 @@ export const GameProvider = ({ children }) => {
     return false;
   }, [teamId]);
 
-  const getStageWarning = useCallback((stageId) => {
-    return null;
-  }, []);
-
   const useHintOnProblem = useCallback(async (problemId, stageId) => {
     const currentOnProblem = problemHints[problemId] || 0;
     if (currentOnProblem >= 1) return;
@@ -304,19 +317,17 @@ export const GameProvider = ({ children }) => {
     setCurrentLevel(1);
     setLevelProgress(buildInitialProgress());
     setHints({ available: 0, bonusPoints: 0 });
-    setEvents([]);
-    setDebugVerified({}); 
+    setDebugVerified({});
   }, []);
 
   return (
     <GameContext.Provider value={{
-      currentLevel, setCurrentLevel, levelProgress, solveProblem, isProblemSolved,
-      teamId, teamName, hints, hintsRemaining, useHintOnProblem, events,
-      totalSolved, totalProblems, resetGame, getStageWarning,
+      currentLevel, setCurrentLevel, levelProgress, isProblemSolved,
+      teamId, teamName, hints, hintsRemaining, useHintOnProblem,
+      totalSolved, totalProblems, resetGame,
       globalPhase, isGlobalPaused, globalMessage, isGlobalLoaded, isDisqualified,
       submissionCounts, recordSubmission, retractSubmission, problemHints,
-      savedResults, savedCode,
-      debugVerified, setDebugVerified,
+      savedResults, savedCode, debugVerified, setDebugVerified,
     }}>
       {children}
     </GameContext.Provider>

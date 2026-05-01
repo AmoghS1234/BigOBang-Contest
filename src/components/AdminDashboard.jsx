@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   Users, LogOut, Clock, Radio, RefreshCw, StopCircle, Play, Pause,
   Plus, Minus, RotateCcw, Send, MessageSquare, Trophy, Zap,
-  ChevronRight, AlertCircle, CheckCircle2, Timer, Megaphone
+  ChevronRight, AlertCircle, CheckCircle2, Timer, Megaphone, Calculator, Eye, EyeOff
 } from 'lucide-react';
 import { supabase } from '../services/supabaseClient';
 import { useAuth } from '../contexts/AuthContext';
@@ -16,6 +16,7 @@ const AdminDashboard = () => {
   const { logout, session } = useAuth();
   const { globalMessage } = useGame();
   const [teams, setTeams] = useState([]);
+  const [teamSolvedCounts, setTeamSolvedCounts] = useState({});
   const [globalPhase, setGlobalPhase] = useState('pre_launch');
   const [isPaused, setIsPaused] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
@@ -26,6 +27,8 @@ const AdminDashboard = () => {
   const [announcementText, setAnnouncementText] = useState('');
   const [announcementSending, setAnnouncementSending] = useState(false);
   const [announcementDuration, setAnnouncementDuration] = useState(15);
+  const [leaderboardRevealed, setLeaderboardRevealed] = useState(false);
+  const [scoresTabulated, setScoresTabulated] = useState(false);
 
   useEffect(() => {
     fetchTeams();
@@ -40,6 +43,21 @@ const AdminDashboard = () => {
   const fetchTeams = async () => {
     const { data } = await supabase.from('teams').select('*');
     if (data) setTeams(data);
+
+    // Fetch solved problem counts per team
+    const { data: progress } = await supabase
+      .from('problem_progress')
+      .select('team_id, problem_id, status');
+
+    if (progress) {
+      const counts = {};
+      progress.forEach(p => {
+        if (p.status === 'solved' && !p.problem_id.startsWith('hint-')) {
+          counts[p.team_id] = (counts[p.team_id] || 0) + 1;
+        }
+      });
+      setTeamSolvedCounts(counts);
+    }
   };
 
   const fetchGlobalSettings = async () => {
@@ -47,6 +65,7 @@ const AdminDashboard = () => {
     if (data) {
       setGlobalPhase(data.current_phase);
       setIsPaused(data.is_paused || false);
+      setLeaderboardRevealed(data.current_phase === 'leaderboard');
     }
   };
 
@@ -91,12 +110,12 @@ const AdminDashboard = () => {
     );
   };
 
-  const resetAll = () => {
+  const resetProgress = () => {
     confirmAction(
-      'Reset all progress?',
-      'This will wipe all submission progress, scores, and hint usage. Teams and users are NOT deleted.',
+      'Reset contest progress?',
+      'This will wipe all submission progress, scores, and hint usage. Teams, users, timer duration, and disqualification status are preserved.',
       async () => {
-        await performAdminAction('RESET_ALL');
+        await performAdminAction('RESET_PROGRESS');
         fetchTeams();
         setGlobalPhase('pre_launch');
       }
@@ -120,12 +139,54 @@ const AdminDashboard = () => {
 
   const togglePause = async () => {
     const newPaused = !isPaused;
-    await performAdminAction('TOGGLE_PAUSE', { isPaused: newPaused });
+    await performAdminAction('SET_PAUSED', { isPaused: newPaused });
     setIsPaused(newPaused);
   };
 
+  const tabulateScores = () => {
+    confirmAction(
+      'Tabulate Final Scores?',
+      'This will calculate and finalize all team scores including bonus points and unused hint rewards. This should only be done after the contest ends.',
+      async () => {
+        await performAdminAction('TABULATE_SCORES');
+        setScoresTabulated(true);
+        fetchTeams();
+      }
+    );
+  };
+
+  const revealLeaderboard = () => {
+    confirmAction(
+      'Reveal Leaderboard?',
+      'This will calculate final rankings with tie-breakers and redirect ALL participants to the leaderboard page. Make sure scores are tabulated first!',
+      async () => {
+        await performAdminAction('REVEAL_LEADERBOARD');
+        setLeaderboardRevealed(true);
+        fetchGlobalSettings();
+      }
+    );
+  };
+
+  const hideLeaderboard = () => {
+    confirmAction(
+      'Hide Leaderboard?',
+      'This will hide the leaderboard from participants. They will return to normal contest view.',
+      async () => {
+        await performAdminAction('HIDE_LEADERBOARD');
+        setLeaderboardRevealed(false);
+        fetchGlobalSettings();
+      }
+    );
+  };
+
   const activeTeams = teams.filter(t => !t.is_disqualified).length;
-  const sortedTeams = [...teams].sort((a, b) => b.score - a.score);
+  // Sort by solved count (desc), then by score (desc)
+  const sortedTeams = [...teams].sort((a, b) => {
+    const solvedA = teamSolvedCounts[a.id] || 0;
+    const solvedB = teamSolvedCounts[b.id] || 0;
+    if (solvedB !== solvedA) return solvedB - solvedA;
+    return b.score - a.score;
+  });
   const avgScore = teams.length > 0 ? Math.round(teams.reduce((s, t) => s + t.score, 0) / teams.length) : 0;
   const topScore = sortedTeams[0]?.score || 0;
 
@@ -366,17 +427,78 @@ const AdminDashboard = () => {
               </button>
 
               <button
-                onClick={resetAll}
+                onClick={resetProgress}
                 disabled={actionLoading}
                 className="w-full p-3 rounded-xl text-sm font-semibold transition-all cursor-pointer active:scale-[0.98] flex items-center justify-between disabled:opacity-40"
                 style={{ background: 'rgba(248,113,113,0.08)', color: '#f87171', border: '1px solid rgba(248,113,113,0.15)' }}
               >
-                <span className="flex items-center gap-2"><RotateCcw size={16} /> Reset All Progress</span>
+                <span className="flex items-center gap-2"><RotateCcw size={16} /> Reset Contest Progress</span>
                 <ChevronRight size={16} className="opacity-50" />
               </button>
             </div>
-            <p className="text-[10px] text-gray-600 mt-3 px-1">Reset clears scores & submissions. Teams remain intact.</p>
+            <p className="text-[10px] text-gray-600 mt-3 px-1">Reset clears scores, submissions & hints. Teams, timer config & DQ status preserved.</p>
           </div>
+        </div>
+
+        {/* Score & Leaderboard Controls */}
+        <div className="mb-6 p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-yellow-500/[0.08] to-amber-500/[0.04] border border-yellow-500/20">
+          <h3 className="text-xs font-bold text-yellow-400/80 uppercase tracking-wider mb-4 flex items-center gap-2">
+            <Trophy size={14} /> Final Scores & Leaderboard
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button
+              onClick={tabulateScores}
+              disabled={actionLoading || globalPhase !== 'completed'}
+              className="p-3 rounded-xl text-sm font-semibold transition-all cursor-pointer active:scale-[0.98] flex items-center justify-between disabled:opacity-40 disabled:cursor-not-allowed"
+              style={{ background: 'rgba(251,191,36,0.1)', color: '#fbbf24', border: '1px solid rgba(251,191,36,0.25)' }}
+            >
+              <span className="flex items-center gap-2">
+                <Calculator size={16} />
+                Tabulate Scores
+              </span>
+              {scoresTabulated && <CheckCircle2 size={16} className="text-green-400" />}
+            </button>
+
+            {!leaderboardRevealed ? (
+              <button
+                onClick={revealLeaderboard}
+                disabled={actionLoading || globalPhase !== 'completed'}
+                className="p-3 rounded-xl text-sm font-semibold transition-all cursor-pointer active:scale-[0.98] flex items-center justify-between disabled:opacity-40 disabled:cursor-not-allowed"
+                style={{ background: 'rgba(139,92,246,0.1)', color: '#a78bfa', border: '1px solid rgba(139,92,246,0.25)' }}
+              >
+                <span className="flex items-center gap-2">
+                  <Eye size={16} />
+                  Reveal Leaderboard
+                </span>
+              </button>
+            ) : (
+              <button
+                onClick={hideLeaderboard}
+                disabled={actionLoading}
+                className="p-3 rounded-xl text-sm font-semibold transition-all cursor-pointer active:scale-[0.98] flex items-center justify-between disabled:opacity-40"
+                style={{ background: 'rgba(248,113,113,0.1)', color: '#f87171', border: '1px solid rgba(248,113,113,0.25)' }}
+              >
+                <span className="flex items-center gap-2">
+                  <EyeOff size={16} />
+                  Hide Leaderboard
+                </span>
+                <span className="text-xs opacity-60">Live</span>
+              </button>
+            )}
+          </div>
+          <p className="text-[10px] text-gray-500 mt-3 px-1">
+            {globalPhase !== 'completed'
+              ? 'End the contest first to enable score tabulation.'
+              : 'Tabulate scores first, then reveal the leaderboard to all participants.'}
+          </p>
+          {leaderboardRevealed && (
+            <div className="mt-3 p-2 rounded-lg flex items-center gap-2" style={{ background: 'rgba(139,92,246,0.1)' }}>
+              <div className="w-2 h-2 rounded-full animate-pulse" style={{ background: '#a78bfa' }} />
+              <span className="text-xs font-medium" style={{ color: '#a78bfa' }}>
+                Leaderboard is LIVE — all participants are redirected to /leaderboard
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Announcement Section */}
@@ -440,7 +562,9 @@ const AdminDashboard = () => {
             <>
               {/* Mobile Cards */}
               <div className="lg:hidden divide-y divide-white/[0.04]">
-                {sortedTeams.map((team, idx) => (
+                {sortedTeams.map((team, idx) => {
+                  const solvedCount = teamSolvedCounts[team.id] || 0;
+                  return (
                   <div
                     key={team.id}
                     onClick={() => navigate(`/aezakmi/team/${team.id}`)}
@@ -458,6 +582,7 @@ const AdminDashboard = () => {
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-white truncate">{team.name}</p>
                       <div className="flex items-center gap-3 mt-0.5">
+                        <span className="text-xs text-green-400 font-semibold">{solvedCount} solved</span>
                         <span className="text-xs text-yellow-400 font-semibold">{team.score} pts</span>
                         <span className="text-xs text-gray-500">{team.hints_available} hints</span>
                       </div>
@@ -475,7 +600,7 @@ const AdminDashboard = () => {
                       <ChevronRight size={16} className="text-gray-600" />
                     </div>
                   </div>
-                ))}
+                );})}
               </div>
 
               {/* Desktop Table */}
@@ -485,13 +610,16 @@ const AdminDashboard = () => {
                     <tr className="border-b border-white/[0.06]">
                       <th className="px-5 py-3 text-left text-[10px] font-bold text-gray-500 uppercase tracking-wider w-16">Rank</th>
                       <th className="px-5 py-3 text-left text-[10px] font-bold text-gray-500 uppercase tracking-wider">Team</th>
+                      <th className="px-5 py-3 text-left text-[10px] font-bold text-gray-500 uppercase tracking-wider w-20">Solved</th>
                       <th className="px-5 py-3 text-left text-[10px] font-bold text-gray-500 uppercase tracking-wider w-24">Score</th>
-                      <th className="px-5 py-3 text-left text-[10px] font-bold text-gray-500 uppercase tracking-wider w-24">Hints</th>
+                      <th className="px-5 py-3 text-left text-[10px] font-bold text-gray-500 uppercase tracking-wider w-20">Hints</th>
                       <th className="px-5 py-3 text-left text-[10px] font-bold text-gray-500 uppercase tracking-wider w-24">Status</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/[0.04]">
-                    {sortedTeams.map((team, idx) => (
+                    {sortedTeams.map((team, idx) => {
+                      const solvedCount = teamSolvedCounts[team.id] || 0;
+                      return (
                       <tr
                         key={team.id}
                         onClick={() => navigate(`/aezakmi/team/${team.id}`)}
@@ -512,6 +640,9 @@ const AdminDashboard = () => {
                           <p className="text-sm font-medium text-white">{team.name}</p>
                         </td>
                         <td className="px-5 py-4">
+                          <p className="text-sm font-bold text-green-400">{solvedCount}/9</p>
+                        </td>
+                        <td className="px-5 py-4">
                           <p className="text-sm font-bold text-yellow-400">{team.score}</p>
                         </td>
                         <td className="px-5 py-4">
@@ -529,7 +660,7 @@ const AdminDashboard = () => {
                           </span>
                         </td>
                       </tr>
-                    ))}
+                    );})}
                   </tbody>
                 </table>
               </div>

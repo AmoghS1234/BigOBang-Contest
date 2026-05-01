@@ -116,11 +116,31 @@ const ManualPage = () => {
                4. Scoring System
             </h2>
             <div className="p-5 rounded-2xl space-y-4" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
+              <p className="text-sm font-medium mb-3" style={{ color: '#eef0f4' }}>Points per Problem:</p>
               <div className="space-y-2 text-sm pl-2" style={{ color: '#a8b0c0' }}>
-                <p>• <strong style={{ color: '#5aadff' }}>Stage 1:</strong> Full points awarded for correct analysis (inputs + complexities).</p>
-                <p>• <strong style={{ color: '#4ade80' }}>Stage 2 & 3:</strong> Points scale with hidden test cases passed (e.g., 8/10 hidden = 80 points).</p>
-                <p>• <strong style={{ color: '#fbbf24' }}>Hints:</strong> Unused hints convert to +50 bonus points each at mission end.</p>
-                <p>• <strong style={{ color: '#eef0f4' }}>Tiebreaker:</strong> Earlier completion time wins.</p>
+                <p>• <strong style={{ color: '#5aadff' }}>Stage 1 (Diagnostics):</strong> <span style={{ color: '#4ade80' }}>20 points</span> each — full points for correct analysis.</p>
+                <p>• <strong style={{ color: '#4ade80' }}>Stage 2 (Core Reboot):</strong></p>
+                <div className="pl-4 space-y-1">
+                  <p>— Easy: <span style={{ color: '#4ade80' }}>30 points</span> (scaled by hidden tests passed)</p>
+                  <p>— Medium: <span style={{ color: '#fbbf24' }}>50 points</span> (scaled by hidden tests passed)</p>
+                  <p>— Hard: <span style={{ color: '#f87171' }}>75 points</span> (scaled by hidden tests passed)</p>
+                </div>
+                <p>• <strong style={{ color: '#f87171' }}>Stage 3 (Debugging):</strong> <span style={{ color: '#4ade80' }}>100 points</span> each (scaled by hidden tests passed).</p>
+              </div>
+              <div className="mt-4 p-3 rounded-lg" style={{ background: 'rgba(251,191,36,0.05)', border: '1px solid rgba(251,191,36,0.1)' }}>
+                <p className="text-sm font-medium mb-2" style={{ color: '#fbbf24' }}>Bonus Points:</p>
+                <div className="space-y-1 text-sm pl-2" style={{ color: '#a8b0c0' }}>
+                  <p>• Unused hints at contest end: <strong style={{ color: '#4ade80' }}>+20 points</strong> each</p>
+                  <p>• Solving hint challenge when hints are full (2/2): <strong style={{ color: '#4ade80' }}>+20 points</strong></p>
+                </div>
+              </div>
+              <div className="mt-4 p-3 rounded-lg" style={{ background: 'rgba(139,92,246,0.05)', border: '1px solid rgba(139,92,246,0.1)' }}>
+                <p className="text-sm font-medium mb-2" style={{ color: '#a78bfa' }}>Tie-Breaking (in order):</p>
+                <div className="space-y-1 text-sm pl-2" style={{ color: '#a8b0c0' }}>
+                  <p>1. Higher total score wins</p>
+                  <p>2. More problems solved wins</p>
+                  <p>3. Lower total solve time wins (sum of time taken for each problem)</p>
+                </div>
               </div>
             </div>
           </section>
@@ -139,7 +159,7 @@ const ManualPage = () => {
                 <p>• You can hold a maximum of <strong style={{ color: '#eef0f4' }}>2 hints</strong> at any time.</p>
                 <p>• Broadcast challenges appear in the sidebar with a <strong style={{ color: '#fbbf24' }}>countdown timer</strong>.</p>
                 <p>• Using a hint <strong style={{ color: '#eef0f4' }}>permanently reveals</strong> a clue for that problem.</p>
-                <p>• If hints are full (2/2), solving a broadcast awards <strong style={{ color: '#4ade80' }}>+50 points</strong> instead.</p>
+                <p>• If hints are full (2/2), solving a broadcast awards <strong style={{ color: '#4ade80' }}>+20 points</strong> instead.</p>
               </div>
               <div className="p-3 rounded-lg flex items-start gap-3" style={{ background: 'rgba(251,191,36,0.05)', border: '1px solid rgba(251,191,36,0.1)' }}>
                 <Lightbulb size={16} className="mt-0.5 shrink-0" style={{ color: '#fbbf24' }} />

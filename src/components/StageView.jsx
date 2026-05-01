@@ -9,7 +9,7 @@ const DIFF_COLORS = { easy: '#4ade80', medium: '#fbbf24', hard: '#f87171' };
 const StageView = () => {
   const { stageId } = useParams();
   const navigate = useNavigate();
-  const { isProblemSolved, levelProgress, setCurrentLevel, getStageWarning } = useGame();
+  const { isProblemSolved, levelProgress, setCurrentLevel } = useGame();
   const sid = parseInt(stageId, 10);
   const stage = STAGES.find(s => s.id === sid);
 
@@ -17,7 +17,6 @@ const StageView = () => {
   if (!stage) return <div className="flex-1 flex items-center justify-center" style={{ color: '#6a7488' }}>Stage not found</div>;
 
   const prog = levelProgress[sid];
-  const warning = getStageWarning(sid);
   const visibleProblems = stage.problems.filter(p => !p.isHidden);
   const solvedCount = prog.solved.filter(id => !id.startsWith('hint-')).length;
 
