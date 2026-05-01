@@ -28,9 +28,10 @@ const AdminDashboard = () => {
   const [scoresTabulated, setScoresTabulated] = useState(false);
 
   // Timer state - managed directly for faster admin updates
-  const [timerDisplay, setTimerDisplay] = useState('--:--:--');
+  const [timerDisplay, setTimerDisplay] = useState('T-00:00:00');
   const [timerRunning, setTimerRunning] = useState(false);
   const [timerSet, setTimerSet] = useState(false);
+  const [timerOvertime, setTimerOvertime] = useState(false);
   const [customMinutes, setCustomMinutes] = useState('');
   const timerDataRef = useRef(null);
 
@@ -49,9 +50,10 @@ const AdminDashboard = () => {
     const tick = () => {
       const t = timerDataRef.current;
       if (!t) {
-        setTimerDisplay('--:--:--');
+        setTimerDisplay('T-00:00:00');
         setTimerRunning(false);
         setTimerSet(false);
+        setTimerOvertime(false);
         return;
       }
 
@@ -65,12 +67,14 @@ const AdminDashboard = () => {
         setTimerRunning(false);
       }
 
-      const neg = rem < 0;
+      // Space mission format: T- for time remaining, T+ for overtime
+      const isOvertime = rem <= 0;
+      setTimerOvertime(isOvertime);
       const abs = Math.abs(rem);
       const h = String(Math.floor(abs / 3600)).padStart(2, '0');
       const m = String(Math.floor((abs % 3600) / 60)).padStart(2, '0');
       const s = String(abs % 60).padStart(2, '0');
-      setTimerDisplay(`${neg ? '-' : ''}${h}:${m}:${s}`);
+      setTimerDisplay(`T${isOvertime ? '+' : '-'}${h}:${m}:${s}`);
     };
 
     tick();
@@ -350,9 +354,12 @@ const AdminDashboard = () => {
           </div>
 
           <div className="text-center mb-3">
-            <div className="text-3xl sm:text-5xl font-mono font-bold text-amber-400 tracking-tight">
+            <div className={`text-3xl sm:text-5xl font-mono font-bold tracking-tight ${timerOvertime ? 'text-red-400' : 'text-amber-400'}`}>
               {timerDisplay}
             </div>
+            {timerOvertime && (
+              <p className="text-xs font-bold uppercase mt-1 text-red-400">OVERTIME</p>
+            )}
           </div>
 
           {/* Timer Controls */}

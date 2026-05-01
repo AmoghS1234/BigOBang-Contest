@@ -57,8 +57,10 @@ const HomePage = () => {
           </div>
           <div className="p-4 sm:p-6 rounded-2xl flex flex-col items-center justify-center text-center" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
             <Shield className="mb-2 sm:mb-3" style={{ color: '#fbbf24' }} size={20} />
-            <div className="text-2xl sm:text-3xl font-bold mb-1" style={{ color: '#eef0f4' }}><NetworkTimer /></div>
-            <div className="text-[10px] sm:text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>Mission Time</div>
+            <div className="w-full">
+              <NetworkTimer showProgress />
+            </div>
+            <div className="text-[10px] sm:text-xs uppercase tracking-wider mt-2" style={{ color: '#6a7488' }}>Mission Time</div>
           </div>
         </div>
 

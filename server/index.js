@@ -157,8 +157,10 @@ app.post('/api/admin/action', async (req, res) => {
         if (actionType === 'start') {
           if (!timer) timer = { endTime: null, frozenRemaining: 0 };
           if (!timer.endTime) {
-            timer.endTime = Date.now() + ((timer.frozenRemaining || 0) * 1000);
+            const duration = (timer.frozenRemaining || 0) * 1000;
+            timer.endTime = Date.now() + duration;
             timer.startedAt = Date.now();
+            timer.totalDuration = duration; // Store for progress bar
           }
         } else if (actionType === 'stop') {
           if (timer?.endTime) {
@@ -171,7 +173,8 @@ app.post('/api/admin/action', async (req, res) => {
           timer = {
             endTime: null,
             frozenRemaining: valueMin * 60,
-            startedAt: null
+            startedAt: null,
+            totalDuration: valueMin * 60 * 1000 // Store for progress bar
           };
         } else if (actionType === 'add') {
           if (!timer) timer = { endTime: null, frozenRemaining: 0 };

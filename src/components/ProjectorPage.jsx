@@ -16,7 +16,9 @@ const ProjectorPage = () => {
   const [globalPhase, setGlobalPhase] = useState('pre_launch');
   const [isPaused, setIsPaused] = useState(false);
   const [timer, setTimer] = useState(null);
-  const [displayTime, setDisplayTime] = useState('--:--:--');
+  const [displayTime, setDisplayTime] = useState('T-00:00:00');
+  const [timerProgress, setTimerProgress] = useState(0);
+  const [isOvertime, setIsOvertime] = useState(false);
   const [announcement, setAnnouncement] = useState(null);
   const [leaderboardRevealed, setLeaderboardRevealed] = useState(false);
   const timerRef = useRef(null);
@@ -90,23 +92,41 @@ const ProjectorPage = () => {
   useEffect(() => {
     const tick = () => {
       if (!timer) {
-        setDisplayTime('--:--:--');
+        setDisplayTime('T-00:00:00');
+        setTimerProgress(0);
+        setIsOvertime(false);
         return;
       }
 
-      let rem;
+      let remaining;
       if (timer.endTime) {
-        rem = Math.floor((timer.endTime - Date.now()) / 1000);
+        remaining = Math.floor((timer.endTime - Date.now()) / 1000);
       } else {
-        rem = timer.frozenRemaining ?? 0;
+        remaining = timer.frozenRemaining ?? 0;
       }
 
-      const neg = rem < 0;
-      const abs = Math.abs(rem);
+      // Calculate progress
+      if (timer.totalDuration && timer.totalDuration > 0) {
+        const totalSec = timer.totalDuration / 1000;
+        if (remaining > 0) {
+          setTimerProgress(Math.min(100, Math.max(0, ((totalSec - remaining) / totalSec) * 100)));
+        } else {
+          setTimerProgress(100);
+        }
+      } else {
+        setTimerProgress(0);
+      }
+
+      // Space mission format
+      const overtime = remaining <= 0;
+      setIsOvertime(overtime);
+      const abs = Math.abs(remaining);
       const h = String(Math.floor(abs / 3600)).padStart(2, '0');
       const m = String(Math.floor((abs % 3600) / 60)).padStart(2, '0');
       const s = String(abs % 60).padStart(2, '0');
-      setDisplayTime(`${neg ? '-' : ''}${h}:${m}:${s}`);
+
+      const isPausedTimer = timer && !timer.endTime && timer.frozenRemaining > 0;
+      setDisplayTime(`T${overtime ? '+' : '-'}${h}:${m}:${s}${isPausedTimer ? ' ⏸' : ''}`);
     };
 
     tick();
@@ -130,6 +150,23 @@ const ProjectorPage = () => {
   };
 
   const { label: phaseLabel, color: phaseColor, icon: PhaseIcon } = phaseConfig[effectivePhase] || phaseConfig.pre_launch;
+
+  // Progress bar component
+  const TimerProgressBar = ({ large = false }) => (
+    <div className={`w-full ${large ? 'h-3' : 'h-2'} rounded-full overflow-hidden`} style={{ background: 'rgba(255,255,255,0.1)' }}>
+      <div
+        className="h-full rounded-full transition-all duration-1000 ease-linear"
+        style={{
+          width: `${timerProgress}%`,
+          background: isOvertime
+            ? 'linear-gradient(90deg, #f87171, #ef4444)'
+            : timerProgress > 80
+              ? 'linear-gradient(90deg, #fbbf24, #f59e0b)'
+              : 'linear-gradient(90deg, #4ade80, #22c55e)'
+        }}
+      />
+    </div>
+  );
 
   // Pre-launch screen
   if (effectivePhase === 'pre_launch') {
@@ -217,13 +254,14 @@ const ProjectorPage = () => {
           </div>
 
           {/* Timer Frozen */}
-          <div className="mb-8 p-8 rounded-3xl text-center"
+          <div className="mb-8 p-8 rounded-3xl text-center max-w-lg w-full"
             style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.2)' }}>
             <Clock size={40} className="mx-auto mb-4" style={{ color: '#f87171' }} />
-            <div className="text-6xl font-mono font-bold mb-2" style={{ color: '#eef0f4' }}>
+            <div className="text-6xl font-mono font-bold mb-3" style={{ color: '#eef0f4' }}>
               {displayTime}
             </div>
-            <p className="text-sm uppercase tracking-wider" style={{ color: '#f87171' }}>
+            <TimerProgressBar large />
+            <p className="text-sm uppercase tracking-wider mt-3" style={{ color: '#f87171' }}>
               Timer Paused
             </p>
           </div>
@@ -382,94 +420,86 @@ const ProjectorPage = () => {
           </div>
         )}
 
-        {/* Main Stats Grid */}
-        <div className="flex-1 grid grid-cols-2 lg:grid-cols-4 gap-5 max-w-6xl mx-auto w-full">
-          {/* Timer */}
-          <div className="col-span-2 p-6 rounded-3xl flex flex-col items-center justify-center"
+        {/* Main Content */}
+        <div className="flex-1 flex flex-col items-center justify-center max-w-6xl mx-auto w-full">
+          {/* Large Timer with Progress */}
+          <div className="w-full max-w-2xl mb-8 p-8 rounded-3xl text-center"
             style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
-            <Clock size={28} className="mb-3" style={{ color: '#5aadff' }} />
-            <div className="text-5xl font-mono font-bold tracking-wider mb-1" style={{ color: '#eef0f4' }}>
+            <div className="text-7xl sm:text-8xl font-mono font-bold tracking-wider mb-4"
+              style={{ color: isOvertime ? '#f87171' : '#fbbf24' }}>
               {displayTime}
             </div>
-            <p className="text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>
-              Time Remaining
-            </p>
-          </div>
-
-          {/* Active Teams */}
-          <div className="p-5 rounded-3xl flex flex-col items-center justify-center"
-            style={{ background: 'rgba(74,222,128,0.05)', border: '1px solid rgba(74,222,128,0.15)' }}>
-            <Users size={24} className="mb-2" style={{ color: '#4ade80' }} />
-            <div className="text-4xl font-bold mb-1" style={{ color: '#eef0f4' }}>
-              {stats.activeTeams}
-            </div>
-            <p className="text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>
-              Active Teams
-            </p>
-          </div>
-
-          {/* Total Solved */}
-          <div className="p-5 rounded-3xl flex flex-col items-center justify-center"
-            style={{ background: 'rgba(90,173,255,0.05)', border: '1px solid rgba(90,173,255,0.15)' }}>
-            <Trophy size={24} className="mb-2" style={{ color: '#5aadff' }} />
-            <div className="text-4xl font-bold mb-1" style={{ color: '#eef0f4' }}>
-              {stats.totalSolved}
-            </div>
-            <p className="text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>
-              Problems Solved
-            </p>
-          </div>
-
-          {/* Total Submissions */}
-          <div className="p-5 rounded-3xl flex flex-col items-center justify-center"
-            style={{ background: 'rgba(251,191,36,0.05)', border: '1px solid rgba(251,191,36,0.15)' }}>
-            <Activity size={24} className="mb-2" style={{ color: '#fbbf24' }} />
-            <div className="text-4xl font-bold mb-1" style={{ color: '#eef0f4' }}>
-              {stats.totalSubmissions}
-            </div>
-            <p className="text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>
-              Submissions
-            </p>
-          </div>
-
-          {/* Hint Broadcast Status */}
-          {globalMessage?.type === 'HINT' && globalMessage.expiresAt > Date.now() ? (
-            <div className="p-5 rounded-3xl flex flex-col items-center justify-center"
-              style={{ background: 'rgba(139,92,246,0.08)', border: '1px solid rgba(139,92,246,0.2)' }}>
-              <Zap size={24} className="mb-2 animate-pulse" style={{ color: '#8b5cf6' }} />
-              <div className="text-lg font-bold mb-1" style={{ color: '#8b5cf6' }}>
-                HINT ACTIVE
-              </div>
-              <p className="text-xs uppercase tracking-wider text-center" style={{ color: '#6a7488' }}>
-                Emergency Broadcast
+            <TimerProgressBar large />
+            {isOvertime && (
+              <p className="text-sm uppercase tracking-wider mt-3 font-bold" style={{ color: '#f87171' }}>
+                OVERTIME
               </p>
-            </div>
-          ) : (
-            <div className="p-5 rounded-3xl flex flex-col items-center justify-center"
-              style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
-              <Globe size={24} className="mb-2" style={{ color: '#8a94a8' }} />
-              <div className="text-lg font-mono font-medium mb-1 text-center" style={{ color: '#eef0f4' }}>
-                {websiteUrl.replace('https://', '').replace('http://', '')}
+            )}
+          </div>
+
+          {/* Stats Grid */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 w-full">
+            {/* Active Teams */}
+            <div className="p-5 rounded-2xl flex flex-col items-center justify-center"
+              style={{ background: 'rgba(74,222,128,0.05)', border: '1px solid rgba(74,222,128,0.15)' }}>
+              <Users size={24} className="mb-2" style={{ color: '#4ade80' }} />
+              <div className="text-4xl font-bold mb-1" style={{ color: '#eef0f4' }}>
+                {stats.activeTeams}
               </div>
               <p className="text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>
-                Contest URL
+                Active Teams
               </p>
             </div>
-          )}
 
-          {/* Website URL (shown separately when hint is active) */}
-          {globalMessage?.type === 'HINT' && globalMessage.expiresAt > Date.now() && (
-            <div className="p-5 rounded-3xl flex flex-col items-center justify-center"
-              style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
-              <Globe size={24} className="mb-2" style={{ color: '#8a94a8' }} />
-              <div className="text-lg font-mono font-medium mb-1 text-center" style={{ color: '#eef0f4' }}>
-                {websiteUrl.replace('https://', '').replace('http://', '')}
+            {/* Total Solved */}
+            <div className="p-5 rounded-2xl flex flex-col items-center justify-center"
+              style={{ background: 'rgba(90,173,255,0.05)', border: '1px solid rgba(90,173,255,0.15)' }}>
+              <Trophy size={24} className="mb-2" style={{ color: '#5aadff' }} />
+              <div className="text-4xl font-bold mb-1" style={{ color: '#eef0f4' }}>
+                {stats.totalSolved}
               </div>
               <p className="text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>
-                Contest URL
+                Problems Solved
               </p>
             </div>
-          )}
+
+            {/* Total Submissions */}
+            <div className="p-5 rounded-2xl flex flex-col items-center justify-center"
+              style={{ background: 'rgba(251,191,36,0.05)', border: '1px solid rgba(251,191,36,0.15)' }}>
+              <Activity size={24} className="mb-2" style={{ color: '#fbbf24' }} />
+              <div className="text-4xl font-bold mb-1" style={{ color: '#eef0f4' }}>
+                {stats.totalSubmissions}
+              </div>
+              <p className="text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>
+                Submissions
+              </p>
+            </div>
+
+            {/* Hint Broadcast Status or URL */}
+            {globalMessage?.type === 'HINT' && globalMessage.expiresAt > Date.now() ? (
+              <div className="p-5 rounded-2xl flex flex-col items-center justify-center"
+                style={{ background: 'rgba(139,92,246,0.08)', border: '1px solid rgba(139,92,246,0.2)' }}>
+                <Zap size={24} className="mb-2 animate-pulse" style={{ color: '#8b5cf6' }} />
+                <div className="text-lg font-bold mb-1" style={{ color: '#8b5cf6' }}>
+                  HINT ACTIVE
+                </div>
+                <p className="text-xs uppercase tracking-wider text-center" style={{ color: '#6a7488' }}>
+                  Emergency Broadcast
+                </p>
+              </div>
+            ) : (
+              <div className="p-5 rounded-2xl flex flex-col items-center justify-center"
+                style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                <Globe size={24} className="mb-2" style={{ color: '#8a94a8' }} />
+                <div className="text-sm font-mono font-medium mb-1 text-center" style={{ color: '#eef0f4' }}>
+                  {websiteUrl.replace('https://', '').replace('http://', '')}
+                </div>
+                <p className="text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>
+                  Contest URL
+                </p>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Footer */}
