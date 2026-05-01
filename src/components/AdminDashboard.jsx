@@ -108,10 +108,16 @@ const AdminDashboard = () => {
       if (data.global_message) {
         try {
           const msg = JSON.parse(data.global_message);
-          timerDataRef.current = msg.timer || null;
+          // Handle both null and undefined timer
+          timerDataRef.current = msg.timer ?? null;
+          setTimerSet(!!msg.timer);
         } catch {
           timerDataRef.current = null;
+          setTimerSet(false);
         }
+      } else {
+        timerDataRef.current = null;
+        setTimerSet(false);
       }
     }
   };
