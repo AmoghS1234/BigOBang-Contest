@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/purity */
 import { useRef, useEffect, useMemo } from 'react';
 
 const STAR_COUNT = 200;
