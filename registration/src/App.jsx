@@ -9,7 +9,7 @@ const EVENT_INFO = {
   date: 'Coming Soon',
   duration: '2 Hours',
   teamSize: '1-2 Members',
-  venue: 'RVCE Campus'
+  venue: 'Design Thinking Huddle'
 };
 
 const InputField = ({ label, name, value, onChange, type = 'text', placeholder, required, uppercase, error }) => (
