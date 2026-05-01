@@ -357,9 +357,6 @@ const AdminDashboard = () => {
             <div className={`text-3xl sm:text-5xl font-mono font-bold tracking-tight ${timerOvertime ? 'text-red-400' : 'text-amber-400'}`}>
               {timerDisplay}
             </div>
-            {timerOvertime && (
-              <p className="text-xs font-bold uppercase mt-1 text-red-400">OVERTIME</p>
-            )}
           </div>
 
           {/* Timer Controls */}

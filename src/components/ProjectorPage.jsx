@@ -105,16 +105,16 @@ const ProjectorPage = () => {
         remaining = timer.frozenRemaining ?? 0;
       }
 
-      // Calculate progress
+      // Calculate progress (100 -> 0, decreasing)
       if (timer.totalDuration && timer.totalDuration > 0) {
         const totalSec = timer.totalDuration / 1000;
         if (remaining > 0) {
-          setTimerProgress(Math.min(100, Math.max(0, ((totalSec - remaining) / totalSec) * 100)));
+          setTimerProgress(Math.min(100, Math.max(0, (remaining / totalSec) * 100)));
         } else {
-          setTimerProgress(100);
+          setTimerProgress(0);
         }
       } else {
-        setTimerProgress(0);
+        setTimerProgress(remaining > 0 ? 100 : 0);
       }
 
       // Space mission format
@@ -151,7 +151,7 @@ const ProjectorPage = () => {
 
   const { label: phaseLabel, color: phaseColor, icon: PhaseIcon } = phaseConfig[effectivePhase] || phaseConfig.pre_launch;
 
-  // Progress bar component
+  // Progress bar component (decreasing: 100% = full time, 0% = overtime)
   const TimerProgressBar = ({ large = false }) => (
     <div className={`w-full ${large ? 'h-3' : 'h-2'} rounded-full overflow-hidden`} style={{ background: 'rgba(255,255,255,0.1)' }}>
       <div
@@ -160,9 +160,11 @@ const ProjectorPage = () => {
           width: `${timerProgress}%`,
           background: isOvertime
             ? 'linear-gradient(90deg, #f87171, #ef4444)'
-            : timerProgress > 80
-              ? 'linear-gradient(90deg, #fbbf24, #f59e0b)'
-              : 'linear-gradient(90deg, #4ade80, #22c55e)'
+            : timerProgress < 20
+              ? 'linear-gradient(90deg, #f87171, #ef4444)'
+              : timerProgress < 50
+                ? 'linear-gradient(90deg, #fbbf24, #f59e0b)'
+                : 'linear-gradient(90deg, #4ade80, #22c55e)'
         }}
       />
     </div>
@@ -430,11 +432,6 @@ const ProjectorPage = () => {
               {displayTime}
             </div>
             <TimerProgressBar large />
-            {isOvertime && (
-              <p className="text-sm uppercase tracking-wider mt-3 font-bold" style={{ color: '#f87171' }}>
-                OVERTIME
-              </p>
-            )}
           </div>
 
           {/* Stats Grid */}

@@ -28,19 +28,19 @@ const NetworkTimer = ({ showProgress = false, size = 'normal' }) => {
         remaining = t.frozenRemaining ?? 0;
       }
 
-      // Calculate progress (0-100)
-      // Progress = how much time has elapsed out of total
+      // Calculate progress (100 -> 0)
+      // Progress = how much time is left out of total (decreasing)
       if (t.totalDuration && t.totalDuration > 0) {
         const totalSec = t.totalDuration / 1000;
         if (remaining > 0) {
-          // Time remaining: progress increases as time passes
-          setProgress(Math.min(100, Math.max(0, ((totalSec - remaining) / totalSec) * 100)));
+          // Time remaining: progress decreases as time passes
+          setProgress(Math.min(100, Math.max(0, (remaining / totalSec) * 100)));
         } else {
-          // Overtime: progress is 100%
-          setProgress(100);
+          // Overtime: progress is 0%
+          setProgress(0);
         }
       } else {
-        setProgress(0);
+        setProgress(remaining > 0 ? 100 : 0);
       }
 
       // Space mission format: negative = time remaining, positive = overtime
@@ -81,15 +81,14 @@ const NetworkTimer = ({ showProgress = false, size = 'normal' }) => {
             width: `${progress}%`,
             background: isOvertime
               ? 'linear-gradient(90deg, #f87171, #ef4444)'
-              : progress > 80
-                ? 'linear-gradient(90deg, #fbbf24, #f59e0b)'
-                : 'linear-gradient(90deg, #4ade80, #22c55e)'
+              : progress < 20
+                ? 'linear-gradient(90deg, #f87171, #ef4444)'
+                : progress < 50
+                  ? 'linear-gradient(90deg, #fbbf24, #f59e0b)'
+                  : 'linear-gradient(90deg, #4ade80, #22c55e)'
           }}
         />
       </div>
-      {isOvertime && (
-        <p className="text-xs mt-1 font-medium" style={{ color: '#f87171' }}>OVERTIME</p>
-      )}
     </div>
   );
 };
