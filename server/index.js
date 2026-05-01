@@ -172,6 +172,8 @@ app.post('/api/admin/action', async (req, res) => {
           const addedSec = valueMin * 60;
           if (timer.endTime) timer.endTime += (addedSec * 1000);
           else timer.frozenRemaining = Math.max(0, timer.frozenRemaining + addedSec);
+        } else if (actionType === 'clear') {
+          timer = null;
         }
 
         timerMsg.timer = timer;

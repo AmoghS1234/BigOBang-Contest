@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Users, LogOut, Clock, Radio, RefreshCw, StopCircle, Play, Pause,
-  Plus, Minus, RotateCcw, Send, Trophy, Zap,
+  Users, LogOut, Radio, RefreshCw, StopCircle, Play, Pause,
+  Plus, Minus, RotateCcw, Send, Trophy, Zap, X,
   ChevronRight, AlertCircle, CheckCircle2, Timer, Megaphone, Calculator, Eye, EyeOff
 } from 'lucide-react';
 import { supabase } from '../services/supabaseClient';
@@ -30,6 +30,8 @@ const AdminDashboard = () => {
   // Timer state - managed directly for faster admin updates
   const [timerDisplay, setTimerDisplay] = useState('--:--:--');
   const [timerRunning, setTimerRunning] = useState(false);
+  const [timerSet, setTimerSet] = useState(false);
+  const [customMinutes, setCustomMinutes] = useState('');
   const timerDataRef = useRef(null);
 
   useEffect(() => {
@@ -49,9 +51,11 @@ const AdminDashboard = () => {
       if (!t) {
         setTimerDisplay('--:--:--');
         setTimerRunning(false);
+        setTimerSet(false);
         return;
       }
 
+      setTimerSet(true);
       let rem;
       if (t.endTime) {
         rem = Math.floor((t.endTime - Date.now()) / 1000);
@@ -70,7 +74,7 @@ const AdminDashboard = () => {
     };
 
     tick();
-    const interval = setInterval(tick, 1000);
+    const interval = setInterval(tick, 500); // Faster tick for admin
     return () => clearInterval(interval);
   }, []);
 
@@ -330,7 +334,9 @@ const AdminDashboard = () => {
               <Timer size={14} className="text-amber-400" />
               <span className="text-[10px] font-bold text-amber-400/80 uppercase tracking-wider">Timer</span>
             </div>
-            {timerRunning ? (
+            {!timerSet ? (
+              <span className="text-[9px] font-bold uppercase px-2 py-0.5 rounded-full bg-gray-500/20 text-gray-400">Not Set</span>
+            ) : timerRunning ? (
               <span className="text-[9px] font-bold uppercase px-2 py-0.5 rounded-full bg-green-500/20 text-green-400">Running</span>
             ) : (
               <span className="text-[9px] font-bold uppercase px-2 py-0.5 rounded-full bg-yellow-500/20 text-yellow-400">Stopped</span>
@@ -343,13 +349,13 @@ const AdminDashboard = () => {
             </div>
           </div>
 
-          {/* Timer Controls - Stacked on mobile */}
+          {/* Timer Controls */}
           <div className="space-y-2">
-            {/* Start/Stop row */}
+            {/* Start/Stop/Clear row */}
             <div className="flex gap-2">
               <button
                 onClick={() => adjustTimer('start')}
-                disabled={timerRunning}
+                disabled={timerRunning || !timerSet}
                 className="flex-1 px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer active:scale-95 flex items-center justify-center gap-1.5 disabled:opacity-40"
                 style={{ background: 'rgba(74,222,128,0.15)', color: '#4ade80', border: '1px solid rgba(74,222,128,0.25)' }}
               >
@@ -362,6 +368,14 @@ const AdminDashboard = () => {
                 style={{ background: 'rgba(251,191,36,0.15)', color: '#fbbf24', border: '1px solid rgba(251,191,36,0.25)' }}
               >
                 <Pause size={12} /> Stop
+              </button>
+              <button
+                onClick={() => adjustTimer('clear')}
+                disabled={timerRunning}
+                className="px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer active:scale-95 flex items-center justify-center gap-1.5 disabled:opacity-40"
+                style={{ background: 'rgba(248,113,113,0.15)', color: '#f87171', border: '1px solid rgba(248,113,113,0.25)' }}
+              >
+                <X size={12} /> Clear
               </button>
             </div>
 
@@ -383,13 +397,43 @@ const AdminDashboard = () => {
                 onClick={() => adjustTimer('reset', 60)}
                 className="flex-1 px-2 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer active:scale-95 flex items-center justify-center gap-1 bg-white/5 text-white/70 border border-white/10"
               >
-                <RotateCcw size={10} />60m
+                60m
               </button>
               <button
                 onClick={() => adjustTimer('reset', 120)}
                 className="flex-1 px-2 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer active:scale-95 flex items-center justify-center gap-1 bg-white/5 text-white/70 border border-white/10"
               >
-                <RotateCcw size={10} />120m
+                120m
+              </button>
+            </div>
+
+            {/* Custom time row */}
+            <div className="flex gap-2">
+              <input
+                type="number"
+                value={customMinutes}
+                onChange={(e) => setCustomMinutes(e.target.value)}
+                placeholder="Custom minutes..."
+                className="flex-1 min-w-0 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white text-xs outline-none focus:border-amber-500/50 placeholder:text-gray-600"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && customMinutes) {
+                    adjustTimer('reset', parseInt(customMinutes, 10));
+                    setCustomMinutes('');
+                  }
+                }}
+              />
+              <button
+                onClick={() => {
+                  if (customMinutes) {
+                    adjustTimer('reset', parseInt(customMinutes, 10));
+                    setCustomMinutes('');
+                  }
+                }}
+                disabled={!customMinutes}
+                className="px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer active:scale-95 flex items-center justify-center gap-1.5 disabled:opacity-40"
+                style={{ background: 'rgba(251,191,36,0.15)', color: '#fbbf24', border: '1px solid rgba(251,191,36,0.25)' }}
+              >
+                <RotateCcw size={12} /> Set
               </button>
             </div>
           </div>
