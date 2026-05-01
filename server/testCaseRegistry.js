@@ -823,6 +823,154 @@ public class Main {
   },
 
   // ═══════════════════════════════════════════════════════════════════════
+  // STAGE 3 HIDDEN PROBLEM: Sector Coordinate Decoder (Excel Column Number)
+  // ═══════════════════════════════════════════════════════════════════════
+  'hint-3': {
+    langIds: LANG_IDS,
+    wrappers: {
+      python: `
+import sys
+if __name__ == "__main__":
+    data = sys.stdin.read().split()
+    idx = 0
+    T = int(data[idx]); idx += 1
+    for _t in range(T):
+        s = data[idx]; idx += 1
+        ans = decode_sector(s)
+        print(ans)
+        print("---CASE_END---")`,
+      cpp: `#include <iostream>
+#include <string>
+using namespace std;
+
+%%USER_CODE%%
+
+int main() {
+    int T; cin >> T;
+    for(int t=0; t<T; t++){
+        string s; cin >> s;
+        cout << decode_sector(s) << endl;
+        cout << "---CASE_END---" << endl;
+    }
+    return 0;
+}`,
+      c: `#include <stdio.h>
+#include <string.h>
+
+%%USER_CODE%%
+
+int main() {
+    int T; scanf("%d", &T);
+    for(int t=0; t<T; t++){
+        char s[20]; scanf("%s", s);
+        printf("%d\\n", decode_sector(s));
+        printf("---CASE_END---\\n");
+    }
+    return 0;
+}`,
+      java: `import java.util.*;
+
+public class Main {
+    %%USER_CODE%%
+
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        int T = sc.nextInt();
+        for(int t=0; t<T; t++){
+            String s = sc.next();
+            System.out.println(decodeSector(s));
+            System.out.println("---CASE_END---");
+        }
+    }
+}`,
+    },
+    visibleCases: [
+          {
+                "input": "A",
+                "expectedOutput": "1"
+          },
+          {
+                "input": "AB",
+                "expectedOutput": "28"
+          },
+          {
+                "input": "ZY",
+                "expectedOutput": "701"
+          },
+          {
+                "input": "Z",
+                "expectedOutput": "26"
+          }
+    ],
+    hiddenCases: [
+          {
+                "input": "B",
+                "expectedOutput": "2"
+          },
+          {
+                "input": "AA",
+                "expectedOutput": "27"
+          },
+          {
+                "input": "AZ",
+                "expectedOutput": "52"
+          },
+          {
+                "input": "BA",
+                "expectedOutput": "53"
+          },
+          {
+                "input": "ZZ",
+                "expectedOutput": "702"
+          },
+          {
+                "input": "AAA",
+                "expectedOutput": "703"
+          },
+          {
+                "input": "ABC",
+                "expectedOutput": "731"
+          },
+          {
+                "input": "XYZ",
+                "expectedOutput": "16900"
+          },
+          {
+                "input": "FXSHRXW",
+                "expectedOutput": "2147483647"
+          },
+          {
+                "input": "M",
+                "expectedOutput": "13"
+          },
+          {
+                "input": "ABA",
+                "expectedOutput": "729"
+          },
+          {
+                "input": "ZAZ",
+                "expectedOutput": "17628"
+          },
+          {
+                "input": "C",
+                "expectedOutput": "3"
+          },
+          {
+                "input": "YZ",
+                "expectedOutput": "676"
+          },
+          {
+                "input": "CAB",
+                "expectedOutput": "2056"
+          },
+          {
+                "input": "BZ",
+                "expectedOutput": "78"
+          }
+    ],
+  },
+
+  // ═══════════════════════════════════════════════════════════════════════
   // STAGE 3-1: Cargo Optimization Failure (Fractional Knapsack debug)
   // ═══════════════════════════════════════════════════════════════════════
   '3-1': {

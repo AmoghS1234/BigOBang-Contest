@@ -857,6 +857,54 @@ public class Main {
           mode: 'judge0',
         },
       },
+      {
+        id: 'hint-3',
+        title: 'Sector Coordinate Decoder',
+
+        isHidden: true,
+        hint: 'Think of this as a base-26 number system. Process each character from left to right, multiplying the running total by 26 and adding the current letter value.',
+        story: '[BROADCAST HINT] ALIEN TRANSMISSION DECODED: "The navigation grid uses alphabetic sector codes. Each sector is labeled with letters A-Z, then AA, AB... like columns in a data matrix. Convert the sector code to its numeric coordinate for precise targeting."',
+        task: `Given a string \`sectorCode\` that represents the sector label (like Excel column titles), return its corresponding numeric coordinate.
+
+The mapping follows this pattern:
+A → 1
+B → 2
+C → 3
+...
+Z → 26
+AA → 27
+AB → 28
+...
+
+Example 1:
+Input: sectorCode = "A"
+Output: 1
+
+Example 2:
+Input: sectorCode = "AB"
+Output: 28
+Explanation: A = 1, B = 2. Result = 1 * 26 + 2 = 28
+
+Example 3:
+Input: sectorCode = "ZY"
+Output: 701`,
+        code: null,
+        answerTemplate: {
+          python: `def decode_sector(sectorCode):\n    pass`,
+          cpp: `int decode_sector(string sectorCode) {\n    return 0;\n}`,
+          c: `int decode_sector(char* sectorCode) {\n    return 0;\n}`,
+          java: `public static int decodeSector(String sectorCode) {\n    return 0;\n}`,
+        },
+        visibleTestCases: [
+          { input: 'A', expectedOutput: '1' },
+          { input: 'AB', expectedOutput: '28' },
+          { input: 'ZY', expectedOutput: '701' },
+          { input: 'Z', expectedOutput: '26' },
+        ],
+        verification: {
+          mode: 'judge0',
+        },
+      },
     ],
   },
 ];
