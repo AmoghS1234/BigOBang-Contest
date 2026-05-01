@@ -155,23 +155,32 @@ app.post('/api/admin/action', async (req, res) => {
         const valueMin = payload.valueMin || 0;
 
         if (actionType === 'start') {
+          if (!timer) timer = { endTime: null, frozenRemaining: 0 };
           if (!timer.endTime) {
-            timer.endTime = Date.now() + (timer.frozenRemaining * 1000);
-            timer.startedAt = Date.now(); // Store start time for leaderboard tie-breaking
+            timer.endTime = Date.now() + ((timer.frozenRemaining || 0) * 1000);
+            timer.startedAt = Date.now();
           }
         } else if (actionType === 'stop') {
-          if (timer.endTime) {
-            timer.frozenRemaining = Math.max(0, Math.floor((timer.endTime - Date.now()) / 1000));
+          if (timer?.endTime) {
+            // Preserve negative values (overtime)
+            timer.frozenRemaining = Math.floor((timer.endTime - Date.now()) / 1000);
             timer.endTime = null;
           }
         } else if (actionType === 'reset') {
-          timer.frozenRemaining = valueMin * 60;
-          timer.endTime = null;
-          timer.startedAt = null; // Clear start time on reset
+          // Create new timer object (works even if timer was null/cleared)
+          timer = {
+            endTime: null,
+            frozenRemaining: valueMin * 60,
+            startedAt: null
+          };
         } else if (actionType === 'add') {
+          if (!timer) timer = { endTime: null, frozenRemaining: 0 };
           const addedSec = valueMin * 60;
-          if (timer.endTime) timer.endTime += (addedSec * 1000);
-          else timer.frozenRemaining = Math.max(0, timer.frozenRemaining + addedSec);
+          if (timer.endTime) {
+            timer.endTime += (addedSec * 1000);
+          } else {
+            timer.frozenRemaining = (timer.frozenRemaining || 0) + addedSec;
+          }
         } else if (actionType === 'clear') {
           timer = null;
         }
