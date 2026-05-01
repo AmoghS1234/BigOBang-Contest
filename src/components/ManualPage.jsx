@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, BookOpen, AlertTriangle, Lightbulb, Swords, User, Clock, Target, Zap } from 'lucide-react';
+import { ArrowLeft, BookOpen, AlertTriangle, Lightbulb, Swords, User } from 'lucide-react';
 
 const ManualPage = () => {
   const navigate = useNavigate();
@@ -37,12 +37,14 @@ const ManualPage = () => {
                 <p>• Your <strong style={{ color: '#eef0f4' }}>team name and members</strong> are displayed in the <strong style={{ color: '#5aadff' }}>top-right corner</strong>.</p>
                 <p>• Progress is <strong style={{ color: '#eef0f4' }}>saved automatically</strong> — you can close and resume anytime.</p>
                 <p>• All stages are <strong style={{ color: '#eef0f4' }}>unlocked from the start</strong> — tackle them in any order.</p>
-                <p>• Each problem allows <strong style={{ color: '#fbbf24' }}>3 submission attempts</strong> — use them wisely.</p>
+                <p>• Supported languages: <strong style={{ color: '#eef0f4' }}>Python, C++, C, Java</strong>.</p>
+                <p>• Each problem allows <strong style={{ color: '#fbbf24' }}>3 submission attempts</strong>. You can retract a solved submission to improve it if attempts remain.</p>
+                <p>• External resources (documentation, notes) are allowed. <strong style={{ color: '#f87171' }}>AI tools are not permitted</strong>.</p>
               </div>
             </div>
           </section>
 
-          {/* Section 1 */}
+          {/* Stage 1 */}
           <section>
             <h2 className="text-lg font-semibold mb-4 flex items-center gap-2" style={{ color: '#eef0f4' }}>
                <div className="w-1 h-4 rounded-full" style={{ background: '#5aadff' }} />
@@ -56,12 +58,12 @@ const ManualPage = () => {
                 <p>• Provide arrays of integers demonstrating both best and worst case behavior.</p>
                 <p>• <strong style={{ color: '#eef0f4' }}>Value limit:</strong> Integers must be between <span style={{ fontFamily: 'monospace' }}>-1,000,000</span> and <span style={{ fontFamily: 'monospace' }}>1,000,000</span>.</p>
                 <p>• Select the correct <strong style={{ color: '#eef0f4' }}>time complexity</strong> and <strong style={{ color: '#eef0f4' }}>space complexity</strong> from the dropdown menus.</p>
-                <p>• Both inputs and complexity selections are <strong style={{ color: '#eef0f4' }}>verified server-side</strong>.</p>
+                <p>• <strong style={{ color: '#4ade80' }}>20 points</strong> per problem — full points for correct analysis.</p>
               </div>
             </div>
           </section>
 
-          {/* Section 2 */}
+          {/* Stage 2 */}
           <section>
             <h2 className="text-lg font-semibold mb-4 flex items-center gap-2" style={{ color: '#eef0f4' }}>
                <div className="w-1 h-4 rounded-full" style={{ background: '#4ade80' }} />
@@ -69,12 +71,12 @@ const ManualPage = () => {
             </h2>
             <div className="p-5 rounded-2xl space-y-4" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
               <p className="text-sm leading-relaxed" style={{ color: '#8a94a8' }}>
-                Write working solutions in <strong style={{ color: '#eef0f4' }}>Python, C++, C, or Java</strong> to restore critical sub-systems.
+                Write working solutions to restore critical sub-systems.
               </p>
               <div className="space-y-2 text-sm pl-2" style={{ color: '#a8b0c0' }}>
                 <p>• Solutions are tested against <strong style={{ color: '#eef0f4' }}>visible</strong> (shown) and <strong style={{ color: '#eef0f4' }}>hidden</strong> (secret) test cases.</p>
-                <p>• Passing all visible cases marks the problem as <strong style={{ color: '#4ade80' }}>solved</strong>, but this doesn't guarantee full correctness.</p>
-                <p>• Your <strong style={{ color: '#4ade80' }}>points</strong> are determined by how many <strong style={{ color: '#eef0f4' }}>hidden test cases</strong> your solution passes.</p>
+                <p>• Passing all visible cases marks the problem as <strong style={{ color: '#4ade80' }}>solved</strong>, but your <strong style={{ color: '#4ade80' }}>points</strong> depend on how many hidden tests pass.</p>
+                <p>• Points: Easy <span style={{ color: '#4ade80' }}>30</span>, Medium <span style={{ color: '#fbbf24' }}>50</span>, Hard <span style={{ color: '#f87171' }}>75</span> (scaled by hidden tests passed).</p>
                 <p>• <strong style={{ color: '#eef0f4' }}>Limits:</strong> 2 seconds per test case, 128 MB memory.</p>
               </div>
               <div className="p-3 rounded-lg flex items-start gap-3" style={{ background: 'rgba(251,191,36,0.05)', border: '1px solid rgba(251,191,36,0.1)' }}>
@@ -86,7 +88,7 @@ const ManualPage = () => {
             </div>
           </section>
 
-          {/* Section 3 */}
+          {/* Stage 3 */}
           <section>
             <h2 className="text-lg font-semibold mb-4 flex items-center gap-2" style={{ color: '#eef0f4' }}>
                <div className="w-1 h-4 rounded-full" style={{ background: '#f87171' }} />
@@ -99,57 +101,22 @@ const ManualPage = () => {
               <div className="space-y-2 text-sm pl-2" style={{ color: '#a8b0c0' }}>
                 <p><strong style={{ color: '#f87171' }}>Part A — Find the Bug:</strong> Provide an input where the buggy code produces a wrong answer. This must be verified before proceeding.</p>
                 <p><strong style={{ color: '#60a5fa' }}>Part B — Fix the Code:</strong> Submit a corrected version. Your fix is tested against hidden test cases.</p>
+                <p>• <strong style={{ color: '#4ade80' }}>100 points</strong> per problem (scaled by hidden tests passed in Part B).</p>
               </div>
               <div className="p-3 rounded-lg flex items-start gap-3" style={{ background: 'rgba(248,113,113,0.05)', border: '1px solid rgba(248,113,113,0.1)' }}>
                 <Swords size={16} className="mt-0.5 shrink-0" style={{ color: '#f87171' }} />
                 <p className="text-xs leading-relaxed" style={{ color: '#a8b0c0' }}>
-                  <strong style={{ color: '#eef0f4' }}>Dual-Gate:</strong> Part A must be completed before Part B unlocks. Points are based on hidden test cases passed in Part B.
+                  <strong style={{ color: '#eef0f4' }}>Dual-Gate:</strong> Part A must be completed before Part B unlocks.
                 </p>
               </div>
             </div>
           </section>
 
-          {/* Section 4 - Scoring */}
-          <section>
-            <h2 className="text-lg font-semibold mb-4 flex items-center gap-2" style={{ color: '#eef0f4' }}>
-               <div className="w-1 h-4 rounded-full" style={{ background: '#06b6d4' }} />
-               4. Scoring System
-            </h2>
-            <div className="p-5 rounded-2xl space-y-4" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
-              <p className="text-sm font-medium mb-3" style={{ color: '#eef0f4' }}>Points per Problem:</p>
-              <div className="space-y-2 text-sm pl-2" style={{ color: '#a8b0c0' }}>
-                <p>• <strong style={{ color: '#5aadff' }}>Stage 1 (Diagnostics):</strong> <span style={{ color: '#4ade80' }}>20 points</span> each — full points for correct analysis.</p>
-                <p>• <strong style={{ color: '#4ade80' }}>Stage 2 (Core Reboot):</strong></p>
-                <div className="pl-4 space-y-1">
-                  <p>— Easy: <span style={{ color: '#4ade80' }}>30 points</span> (scaled by hidden tests passed)</p>
-                  <p>— Medium: <span style={{ color: '#fbbf24' }}>50 points</span> (scaled by hidden tests passed)</p>
-                  <p>— Hard: <span style={{ color: '#f87171' }}>75 points</span> (scaled by hidden tests passed)</p>
-                </div>
-                <p>• <strong style={{ color: '#f87171' }}>Stage 3 (Debugging):</strong> <span style={{ color: '#4ade80' }}>100 points</span> each (scaled by hidden tests passed).</p>
-              </div>
-              <div className="mt-4 p-3 rounded-lg" style={{ background: 'rgba(251,191,36,0.05)', border: '1px solid rgba(251,191,36,0.1)' }}>
-                <p className="text-sm font-medium mb-2" style={{ color: '#fbbf24' }}>Bonus Points:</p>
-                <div className="space-y-1 text-sm pl-2" style={{ color: '#a8b0c0' }}>
-                  <p>• Unused hints at contest end: <strong style={{ color: '#4ade80' }}>+20 points</strong> each</p>
-                  <p>• Solving hint challenge when hints are full (2/2): <strong style={{ color: '#4ade80' }}>+20 points</strong></p>
-                </div>
-              </div>
-              <div className="mt-4 p-3 rounded-lg" style={{ background: 'rgba(139,92,246,0.05)', border: '1px solid rgba(139,92,246,0.1)' }}>
-                <p className="text-sm font-medium mb-2" style={{ color: '#a78bfa' }}>Tie-Breaking (in order):</p>
-                <div className="space-y-1 text-sm pl-2" style={{ color: '#a8b0c0' }}>
-                  <p>1. Higher total score wins</p>
-                  <p>2. More problems solved wins</p>
-                  <p>3. Lower total solve time wins (sum of time taken for each problem)</p>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* Section 5 - Hints */}
+          {/* Hints */}
           <section>
             <h2 className="text-lg font-semibold mb-4 flex items-center gap-2" style={{ color: '#eef0f4' }}>
                <div className="w-1 h-4 rounded-full" style={{ background: '#fbbf24' }} />
-               5. Tactical Reserves (Hints)
+               4. Tactical Reserves (Hints)
             </h2>
             <div className="p-5 rounded-2xl space-y-4" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
               <p className="text-sm leading-relaxed" style={{ color: '#8a94a8' }}>
@@ -159,7 +126,6 @@ const ManualPage = () => {
                 <p>• You can hold a maximum of <strong style={{ color: '#eef0f4' }}>2 hints</strong> at any time.</p>
                 <p>• Broadcast challenges appear in the sidebar with a <strong style={{ color: '#fbbf24' }}>countdown timer</strong>.</p>
                 <p>• Using a hint <strong style={{ color: '#eef0f4' }}>permanently reveals</strong> a clue for that problem.</p>
-                <p>• If hints are full (2/2), solving a broadcast awards <strong style={{ color: '#4ade80' }}>+20 points</strong> instead.</p>
               </div>
               <div className="p-3 rounded-lg flex items-start gap-3" style={{ background: 'rgba(251,191,36,0.05)', border: '1px solid rgba(251,191,36,0.1)' }}>
                 <Lightbulb size={16} className="mt-0.5 shrink-0" style={{ color: '#fbbf24' }} />
@@ -170,19 +136,27 @@ const ManualPage = () => {
             </div>
           </section>
 
-          {/* Section 6 - General Rules */}
+          {/* Scoring & Ranking */}
           <section>
             <h2 className="text-lg font-semibold mb-4 flex items-center gap-2" style={{ color: '#eef0f4' }}>
-               <div className="w-1 h-4 rounded-full" style={{ background: '#b8c0cc' }} />
-               6. General Rules
+               <div className="w-1 h-4 rounded-full" style={{ background: '#06b6d4' }} />
+               5. Scoring & Ranking
             </h2>
             <div className="p-5 rounded-2xl space-y-4" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
-              <div className="space-y-2 text-sm pl-2" style={{ color: '#a8b0c0' }}>
-                <p>• <strong style={{ color: '#fbbf24' }}>3 attempts maximum</strong> per problem — plan your submissions.</p>
-                <p>• You can <strong style={{ color: '#f87171' }}>retract a solved submission</strong> to improve it, if you have attempts remaining.</p>
-                <p>• Supported languages: <strong style={{ color: '#eef0f4' }}>Python, C++, C, Java</strong>.</p>
-                <p>• Do not refresh during submission — wait for the result.</p>
-                <p>• External resources (documentation, notes) are allowed. AI tools are <strong style={{ color: '#f87171' }}>not permitted</strong>.</p>
+              <div className="p-3 rounded-lg" style={{ background: 'rgba(251,191,36,0.05)', border: '1px solid rgba(251,191,36,0.1)' }}>
+                <p className="text-sm font-medium mb-2" style={{ color: '#fbbf24' }}>Bonus Points:</p>
+                <div className="space-y-1 text-sm pl-2" style={{ color: '#a8b0c0' }}>
+                  <p>• Unused hints at contest end: <strong style={{ color: '#4ade80' }}>+20 points</strong> each</p>
+                  <p>• Solving hint challenge when hints are full (2/2): <strong style={{ color: '#4ade80' }}>+20 points</strong></p>
+                </div>
+              </div>
+              <div className="p-3 rounded-lg" style={{ background: 'rgba(139,92,246,0.05)', border: '1px solid rgba(139,92,246,0.1)' }}>
+                <p className="text-sm font-medium mb-2" style={{ color: '#a78bfa' }}>Tie-Breaking (in order):</p>
+                <div className="space-y-1 text-sm pl-2" style={{ color: '#a8b0c0' }}>
+                  <p>1. Higher total score wins</p>
+                  <p>2. More problems solved wins</p>
+                  <p>3. Lower total solve time wins (sum of time taken for each problem)</p>
+                </div>
               </div>
             </div>
           </section>
@@ -191,7 +165,7 @@ const ManualPage = () => {
           <section>
             <h2 className="text-lg font-semibold mb-4 flex items-center gap-2" style={{ color: '#eef0f4' }}>
                <div className="w-1 h-4 rounded-full" style={{ background: '#a855f7' }} />
-               7. Complexity Reference
+               6. Complexity Reference
             </h2>
             <div className="p-5 rounded-2xl space-y-4" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
               <p className="text-sm leading-relaxed" style={{ color: '#8a94a8' }}>
