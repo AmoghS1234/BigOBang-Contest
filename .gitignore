@@ -25,3 +25,10 @@ dist-ssr
 
 .env
 .env.local
+
+# Scratch and Data Files
+server/teams.csv
+server/schema.sql
+server/test-*.js
+server/load-test*.js
+server/single-test.js
