@@ -309,7 +309,7 @@ function App() {
                     <span className="text-[10px] sm:text-xs font-bold uppercase tracking-widest" style={{ color: '#a78bfa' }}>Team Details</span>
                   </div>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-                    <InputField label="Team Name" name="team_name" value={formData.team_name} onChange={handleChange} placeholder="e.g. Binary Bandits" required error={fieldErrors.team_name} />
+                    <InputField label="Team Name" name="team_name" value={formData.team_name} onChange={handleChange} placeholder="Team Name" required error={fieldErrors.team_name} />
                     <InputField label="College email id" name="college_email" value={formData.college_email} onChange={handleChange} type="email" placeholder="name.is24@rvce.edu.in" required error={fieldErrors.college_email} />
                   </div>
                 </div>
@@ -325,7 +325,7 @@ function App() {
                     <span className="text-[8px] sm:text-[9px] px-1.5 sm:px-2 py-0.5 rounded-md" style={{ background: 'rgba(59,130,246,0.1)', color: '#60a5fa' }}>Player 1</span>
                   </div>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-                    <InputField label="Full Name" name="p1_name" value={formData.p1_name} onChange={handleChange} placeholder="e.g. Alice Smith" required error={fieldErrors.p1_name} />
+                    <InputField label="Full Name" name="p1_name" value={formData.p1_name} onChange={handleChange} placeholder="Name" required error={fieldErrors.p1_name} />
                     <InputField label="USN / Student ID" name="p1_usn" value={formData.p1_usn} onChange={handleChange} placeholder="e.g. 1RV24IS001" required uppercase error={fieldErrors.p1_usn} />
                   </div>
                 </div>
@@ -341,7 +341,7 @@ function App() {
                     <span className="text-[8px] sm:text-[9px] px-1.5 sm:px-2 py-0.5 rounded-md" style={{ background: 'rgba(255,255,255,0.05)', color: '#6a7488' }}>Optional</span>
                   </div>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-                    <InputField label="Full Name" name="p2_name" value={formData.p2_name} onChange={handleChange} placeholder="e.g. Bob Jones" error={fieldErrors.p2_name} />
+                    <InputField label="Full Name" name="p2_name" value={formData.p2_name} onChange={handleChange} placeholder="Name" error={fieldErrors.p2_name} />
                     <InputField label="USN / Student ID" name="p2_usn" value={formData.p2_usn} onChange={handleChange} placeholder="e.g. 1RV24IS002" uppercase error={fieldErrors.p2_usn} />
                   </div>
                 </div>
