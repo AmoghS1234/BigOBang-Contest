@@ -19,10 +19,20 @@
 }
 
 body {
-  @apply text-text-2 font-sans antialiased overflow-hidden;
-  margin: 0; padding: 0; background: #000;
+  @apply text-text-2 font-sans antialiased;
+  margin: 0; padding: 0; background: #050810;
   font-weight: 400;
   letter-spacing: -0.01em;
+  min-height: 100vh;
+}
+
+input::placeholder {
+  color: #4a5468;
+}
+
+input:focus {
+  border-color: rgba(90, 173, 255, 0.4) !important;
+  box-shadow: 0 0 0 3px rgba(90, 173, 255, 0.1);
 }
 
 ::-webkit-scrollbar { width: 5px; }
