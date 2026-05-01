@@ -15,6 +15,9 @@ import HintBroadcastPanel from './components/HintBroadcastPanel';
 import Login from './components/Login';
 import LockdownOverlay from './components/LockdownOverlay';
 import ToastContainer from './components/ToastContainer';
+import ErrorBoundary from './components/ErrorBoundary';
+import OfflineIndicator from './components/OfflineIndicator';
+import ProjectorPage from './components/ProjectorPage';
 
 import PreLaunchPage from './components/PreLaunchPage';
 import AccountWidget from './components/AccountWidget';
@@ -89,20 +92,24 @@ const ProtectedAdmin = () => {
 
 function App() {
   return (
-    <ToastProvider>
-      <BrowserRouter>
-        <AuthProvider>
-          <GameProvider>
-            <Routes>
-               <Route path="/login" element={<Login />} />
-               <Route path="/aezakmi/*" element={<ProtectedAdmin />} />
-               <Route path="/*" element={<ProtectedContest />} />
-            </Routes>
-            <ToastContainer />
-          </GameProvider>
-        </AuthProvider>
-      </BrowserRouter>
-    </ToastProvider>
+    <ErrorBoundary>
+      <ToastProvider>
+        <BrowserRouter>
+          <AuthProvider>
+            <GameProvider>
+              <Routes>
+                 <Route path="/login" element={<Login />} />
+                 <Route path="/projector" element={<ProjectorPage />} />
+                 <Route path="/aezakmi/*" element={<ProtectedAdmin />} />
+                 <Route path="/*" element={<ProtectedContest />} />
+              </Routes>
+              <ToastContainer />
+              <OfflineIndicator />
+            </GameProvider>
+          </AuthProvider>
+        </BrowserRouter>
+      </ToastProvider>
+    </ErrorBoundary>
   );
 }
 

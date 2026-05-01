@@ -12,6 +12,14 @@ dist
 dist-ssr
 *.local
 
+# Environment
+.env
+.env.local
+
+# Data files
+teams.csv
+setup.sql
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

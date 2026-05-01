@@ -155,6 +155,21 @@ const ProblemView = () => {
   const answer = hasTemplate ? (codePerLang[selectedLang] ?? problem.answerTemplate[selectedLang] ?? '') : '';
   const setAnswer = (val) => setCodePerLang(prev => ({ ...prev, [selectedLang]: val }));
 
+  // Save code to localStorage on every change
+  useEffect(() => {
+    if (problemId && userEdited.current) {
+      if (isCodeProblem && Object.keys(codePerLang).length > 0) {
+        try {
+          localStorage.setItem(`code_${problemId}`, JSON.stringify({ codePerLang, selectedLang }));
+        } catch (e) { /* localStorage full or unavailable */ }
+      } else if (!isCodeProblem && Object.keys(fieldValues).length > 0) {
+        try {
+          localStorage.setItem(`fields_${problemId}`, JSON.stringify(fieldValues));
+        } catch (e) { /* localStorage full or unavailable */ }
+      }
+    }
+  }, [codePerLang, fieldValues, problemId, isCodeProblem, selectedLang]);
+
   useEffect(() => {
     if (problem) {
       userEdited.current = false;
@@ -173,8 +188,34 @@ const ProblemView = () => {
           setSelectedLang(dbCode.language);
         }
       } else {
-        setCodePerLang({});
-        setFieldValues({});
+        // Try to restore from localStorage as fallback
+        try {
+          if (isCodeProblem) {
+            const stored = localStorage.getItem(`code_${problemId}`);
+            if (stored) {
+              const { codePerLang: storedCode, selectedLang: storedLang } = JSON.parse(stored);
+              if (storedCode && Object.keys(storedCode).length > 0) {
+                setCodePerLang(storedCode);
+                if (storedLang) setSelectedLang(storedLang);
+              }
+            } else {
+              setCodePerLang({});
+            }
+          } else {
+            const stored = localStorage.getItem(`fields_${problemId}`);
+            if (stored) {
+              const storedFields = JSON.parse(stored);
+              if (storedFields && Object.keys(storedFields).length > 0) {
+                setFieldValues(storedFields);
+              }
+            } else {
+              setFieldValues({});
+            }
+          }
+        } catch (e) {
+          setCodePerLang({});
+          setFieldValues({});
+        }
       }
 
       // Restore result from DB
