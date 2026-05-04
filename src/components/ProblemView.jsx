@@ -2,7 +2,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useGame } from '../contexts/GameContext';
 import { STAGES } from '../data/problems';
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, Lightbulb, Loader2, AlertTriangle, RotateCcw } from 'lucide-react';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Editor from '@monaco-editor/react';
 import { verifySubmission, executeCode, verifyDebugCase } from '../services/ExecutionManager';
 
@@ -115,6 +115,7 @@ const ProblemView = () => {
   const [debugResult, setDebugResult] = useState(null);
   const [debugCompiling, setDebugCompiling] = useState(false);
   const [currentTime, setCurrentTime] = useState(Date.now());
+  const submittingRef = useRef(false); // Prevent race condition on rapid clicks
 
   // Timer for hint broadcast expiration
   useEffect(() => {
@@ -245,7 +246,9 @@ const ProblemView = () => {
   const CODE_SIZE_LIMIT = 51200; // 50KB
 
   const submit = async () => {
-    if (!canSubmit) return;
+    // Double-check with ref to prevent race condition on rapid clicks
+    if (!canSubmit || submittingRef.current) return;
+    submittingRef.current = true;
     setCompiling(true);
     setResult(null);
 
@@ -285,9 +288,10 @@ const ProblemView = () => {
         }
 
         const response = await verifySubmission(teamId || 'anonymous', problemId, submission);
-        setResult(response);
-        const status = response.status === 'success' ? 'solved' : 'unsolved';
-        await recordSubmission(sid, problemId, JSON.stringify(submission), status, selectedLang, response);
+        // Stage 1: Always mark as 'solved' (points only if correct - handled in GameContext)
+        await recordSubmission(sid, problemId, JSON.stringify(submission), 'solved', selectedLang, response);
+        // Stage 1: Hide pass/fail - show generic confirmation (results revealed at end)
+        setResult({ status: 'submitted', message: 'Submission recorded. Results will be revealed at the end of the contest.' });
 
       } else if (verification && verification.mode === 'judge0') {
         if (answer.length > CODE_SIZE_LIMIT) {
@@ -313,6 +317,7 @@ const ProblemView = () => {
       setResult(errResult);
     } finally {
       setCompiling(false);
+      submittingRef.current = false;
     }
   };
 
@@ -928,14 +933,15 @@ const ProblemView = () => {
           <div className="flex items-center justify-between mb-6">
             <div />
             <div className="flex gap-2">
-              {solved && isCodeProblem && !problemId?.startsWith('hint-') && (
+              {solved && !problemId?.startsWith('hint-') && (
                 <button onClick={async () => {
                   if (attemptsLeft <= 0) {
                     if (!window.confirm("You have 0 attempts left. If you retract this submission, you will NOT be able to submit again and this problem will remain unsolved! Are you sure?")) return;
                   } else {
-                    if (!window.confirm("Are you sure you want to retract your submission? You will need to submit again to solve this problem.")) return;
+                    if (!window.confirm("Are you sure you want to retract your submission? You will need to submit again.")) return;
                   }
                   await retractSubmission(sid, problemId);
+                  setResult(null);
                 }}
                 className="flex items-center gap-2 text-sm font-medium px-4 py-2.5 rounded-lg transition-all duration-200"
                 style={{
@@ -960,7 +966,9 @@ const ProblemView = () => {
                   <Loader2 size={14} className="animate-spin" />
                   Verifying...
                 </>
-              ) : solved ? '✓ Solved' : isDebugProblem && !debugCaseVerified ? 'Find Failing Case First' : `Submit (${attemptsLeft} left)`}
+              ) : solved ? (isCodeProblem ? '✓ Solved' : '✓ Submitted')
+                : isDebugProblem && !debugCaseVerified ? 'Find Failing Case First'
+                : `Submit (${attemptsLeft} left)`}
               </button>
             </div>
           </div>
@@ -971,19 +979,31 @@ const ProblemView = () => {
           <div
             className="mb-4 px-4 py-3 rounded-lg text-sm leading-relaxed flex items-start gap-3"
             style={{
-              background: result.status === 'success' ? 'rgba(74,222,128,0.08)' : 'rgba(248,113,113,0.08)',
-              border: `1px solid ${result.status === 'success' ? 'rgba(74,222,128,0.2)' : 'rgba(248,113,113,0.2)'}`,
-              color: result.status === 'success' ? '#4ade80' : '#f87171',
+              background: result.status === 'success' ? 'rgba(74,222,128,0.08)'
+                : result.status === 'submitted' ? 'rgba(90,173,255,0.08)'
+                : 'rgba(248,113,113,0.08)',
+              border: `1px solid ${result.status === 'success' ? 'rgba(74,222,128,0.2)'
+                : result.status === 'submitted' ? 'rgba(90,173,255,0.2)'
+                : 'rgba(248,113,113,0.2)'}`,
+              color: result.status === 'success' ? '#4ade80'
+                : result.status === 'submitted' ? '#5aadff'
+                : '#f87171',
             }}
           >
             <div className="shrink-0 mt-0.5">
-              {result.status === 'success' ? <Check size={16} /> : <AlertTriangle size={16} />}
+              {result.status === 'success' ? <Check size={16} />
+                : result.status === 'submitted' ? <Check size={16} />
+                : <AlertTriangle size={16} />}
             </div>
             <div>
               <span className="font-medium">
-                {result.status === 'success' ? 'VERIFIED' : 'REJECTED'}
+                {result.status === 'success' ? 'VERIFIED'
+                  : result.status === 'submitted' ? 'RECORDED'
+                  : 'REJECTED'}
               </span>
-              <span style={{ color: result.status === 'success' ? '#86efac' : '#fca5a5' }}>
+              <span style={{ color: result.status === 'success' ? '#86efac'
+                : result.status === 'submitted' ? '#93c5fd'
+                : '#fca5a5' }}>
                 {' — '}{result.message}
               </span>
             </div>

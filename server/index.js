@@ -160,7 +160,10 @@ app.post('/api/admin/action', async (req, res) => {
             const duration = (timer.frozenRemaining || 0) * 1000;
             timer.endTime = Date.now() + duration;
             timer.startedAt = Date.now();
-            timer.totalDuration = duration; // Store for progress bar
+            // Only set totalDuration on first start, not when resuming from pause
+            if (!timer.totalDuration) {
+              timer.totalDuration = duration;
+            }
           }
         } else if (actionType === 'stop') {
           if (timer?.endTime) {
@@ -692,6 +695,24 @@ app.post('/api/verify', verifyLimiter, async (req, res) => {
     }
   }
 
+  // ─── Server-side attempt limit enforcement ───
+  const MAX_ATTEMPTS = 3;
+  const { data: progressData } = await supabaseAdmin
+    .from('problem_progress')
+    .select('attempts, status')
+    .eq('team_id', teamId)
+    .eq('problem_id', problemId)
+    .single();
+
+  if (progressData) {
+    if (progressData.status === 'solved') {
+      return res.status(400).json({ status: 'error', message: 'Problem already solved. Retract first to resubmit.' });
+    }
+    if (progressData.attempts >= MAX_ATTEMPTS) {
+      return res.status(400).json({ status: 'error', message: `Maximum attempts (${MAX_ATTEMPTS}) reached for this problem.` });
+    }
+  }
+
   const verifier = VERIFIERS[problemId];
 
   try {
@@ -779,6 +800,24 @@ app.post('/api/execute', executeLimiter, async (req, res) => {
       status: 'error',
       message: `Unsupported language: "${language}". Supported: ${Object.keys(problemCases.langIds).join(', ')}`,
     });
+  }
+
+  // ─── Server-side attempt limit enforcement ───
+  const MAX_ATTEMPTS = 3;
+  const { data: progressData } = await supabaseAdmin
+    .from('problem_progress')
+    .select('attempts, status')
+    .eq('team_id', teamId)
+    .eq('problem_id', problemId)
+    .single();
+
+  if (progressData) {
+    if (progressData.status === 'solved') {
+      return res.status(400).json({ status: 'error', message: 'Problem already solved. Retract first to resubmit.' });
+    }
+    if (progressData.attempts >= MAX_ATTEMPTS) {
+      return res.status(400).json({ status: 'error', message: `Maximum attempts (${MAX_ATTEMPTS}) reached for this problem.` });
+    }
   }
 
   // ─── Wrap the user's code ───

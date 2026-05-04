@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { supabase } from '../services/supabaseClient';
-import { Users, Clock, Globe, Megaphone, Trophy, Activity, Zap, Rocket, Pause, Lock, Flag } from 'lucide-react';
+import { Users, Clock, Globe, Megaphone, Activity, Zap, Rocket, Pause, Lock, Flag } from 'lucide-react';
 import SpaceBackground from './SpaceBackground';
 import LeaderboardPage from './LeaderboardPage';
 
@@ -8,7 +8,6 @@ const ProjectorPage = () => {
   const [stats, setStats] = useState({
     activeTeams: 0,
     totalTeams: 0,
-    totalSolved: 0,
     totalSubmissions: 0,
     teamsLoggedIn: 0,
   });
@@ -41,15 +40,13 @@ const ProjectorPage = () => {
 
         const { data: progress } = await supabase
           .from('problem_progress')
-          .select('status, attempts');
+          .select('attempts');
 
-        const totalSolved = progress?.filter(p => p.status === 'solved').length || 0;
         const totalSubmissions = progress?.reduce((sum, p) => sum + (p.attempts || 0), 0) || 0;
 
         setStats({
           activeTeams,
           totalTeams,
-          totalSolved,
           totalSubmissions,
           teamsLoggedIn: loggedInCount || 0,
         });
@@ -284,8 +281,8 @@ const ProjectorPage = () => {
             </div>
             <div className="p-4 rounded-xl text-center min-w-[140px]"
               style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
-              <div className="text-3xl font-bold" style={{ color: '#eef0f4' }}>{stats.totalSolved}</div>
-              <p className="text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>Solved</p>
+              <div className="text-3xl font-bold" style={{ color: '#eef0f4' }}>{stats.totalSubmissions}</div>
+              <p className="text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>Submissions</p>
             </div>
           </div>
 
@@ -361,12 +358,6 @@ const ProjectorPage = () => {
               <p className="text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>Teams Competed</p>
             </div>
             <div className="p-6 rounded-2xl text-center min-w-[160px]"
-              style={{ background: 'rgba(90,173,255,0.08)', border: '1px solid rgba(90,173,255,0.2)' }}>
-              <Trophy size={24} className="mx-auto mb-2" style={{ color: '#5aadff' }} />
-              <div className="text-4xl font-bold mb-1" style={{ color: '#eef0f4' }}>{stats.totalSolved}</div>
-              <p className="text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>Problems Solved</p>
-            </div>
-            <div className="p-6 rounded-2xl text-center min-w-[160px]"
               style={{ background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.2)' }}>
               <Activity size={24} className="mx-auto mb-2" style={{ color: '#fbbf24' }} />
               <div className="text-4xl font-bold mb-1" style={{ color: '#eef0f4' }}>{stats.totalSubmissions}</div>
@@ -435,12 +426,12 @@ const ProjectorPage = () => {
           </div>
 
           {/* Stats Grid */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 w-full">
+          <div className="grid grid-cols-3 gap-6 w-full max-w-3xl">
             {/* Active Teams */}
-            <div className="p-5 rounded-2xl flex flex-col items-center justify-center"
+            <div className="p-6 rounded-2xl flex flex-col items-center justify-center"
               style={{ background: 'rgba(74,222,128,0.05)', border: '1px solid rgba(74,222,128,0.15)' }}>
-              <Users size={24} className="mb-2" style={{ color: '#4ade80' }} />
-              <div className="text-4xl font-bold mb-1" style={{ color: '#eef0f4' }}>
+              <Users size={28} className="mb-3" style={{ color: '#4ade80' }} />
+              <div className="text-5xl font-bold mb-1" style={{ color: '#eef0f4' }}>
                 {stats.activeTeams}
               </div>
               <p className="text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>
@@ -448,23 +439,11 @@ const ProjectorPage = () => {
               </p>
             </div>
 
-            {/* Total Solved */}
-            <div className="p-5 rounded-2xl flex flex-col items-center justify-center"
-              style={{ background: 'rgba(90,173,255,0.05)', border: '1px solid rgba(90,173,255,0.15)' }}>
-              <Trophy size={24} className="mb-2" style={{ color: '#5aadff' }} />
-              <div className="text-4xl font-bold mb-1" style={{ color: '#eef0f4' }}>
-                {stats.totalSolved}
-              </div>
-              <p className="text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>
-                Problems Solved
-              </p>
-            </div>
-
             {/* Total Submissions */}
-            <div className="p-5 rounded-2xl flex flex-col items-center justify-center"
+            <div className="p-6 rounded-2xl flex flex-col items-center justify-center"
               style={{ background: 'rgba(251,191,36,0.05)', border: '1px solid rgba(251,191,36,0.15)' }}>
-              <Activity size={24} className="mb-2" style={{ color: '#fbbf24' }} />
-              <div className="text-4xl font-bold mb-1" style={{ color: '#eef0f4' }}>
+              <Activity size={28} className="mb-3" style={{ color: '#fbbf24' }} />
+              <div className="text-5xl font-bold mb-1" style={{ color: '#eef0f4' }}>
                 {stats.totalSubmissions}
               </div>
               <p className="text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>
@@ -474,10 +453,10 @@ const ProjectorPage = () => {
 
             {/* Hint Broadcast Status or URL */}
             {globalMessage?.type === 'HINT' && globalMessage.expiresAt > Date.now() ? (
-              <div className="p-5 rounded-2xl flex flex-col items-center justify-center"
+              <div className="p-6 rounded-2xl flex flex-col items-center justify-center"
                 style={{ background: 'rgba(139,92,246,0.08)', border: '1px solid rgba(139,92,246,0.2)' }}>
-                <Zap size={24} className="mb-2 animate-pulse" style={{ color: '#8b5cf6' }} />
-                <div className="text-lg font-bold mb-1" style={{ color: '#8b5cf6' }}>
+                <Zap size={28} className="mb-3 animate-pulse" style={{ color: '#8b5cf6' }} />
+                <div className="text-xl font-bold mb-1" style={{ color: '#8b5cf6' }}>
                   HINT ACTIVE
                 </div>
                 <p className="text-xs uppercase tracking-wider text-center" style={{ color: '#6a7488' }}>
@@ -485,14 +464,14 @@ const ProjectorPage = () => {
                 </p>
               </div>
             ) : (
-              <div className="p-5 rounded-2xl flex flex-col items-center justify-center"
-                style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                <Globe size={24} className="mb-2" style={{ color: '#8a94a8' }} />
+              <div className="p-6 rounded-2xl flex flex-col items-center justify-center"
+                style={{ background: 'rgba(90,173,255,0.05)', border: '1px solid rgba(90,173,255,0.15)' }}>
+                <Globe size={28} className="mb-3" style={{ color: '#5aadff' }} />
                 <div className="text-sm font-mono font-medium mb-1 text-center" style={{ color: '#eef0f4' }}>
                   {websiteUrl.replace('https://', '').replace('http://', '')}
                 </div>
                 <p className="text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>
-                  Contest URL
+                  Join Now
                 </p>
               </div>
             )}

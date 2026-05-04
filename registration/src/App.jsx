@@ -90,14 +90,18 @@ function App() {
       errors.p1_name = 'Name must be at least 2 characters';
     }
 
+    const usnRegex = /^1RV\d{2}[A-Z]{2}\d{3}$/i;
+
     if (!formData.p1_usn.trim()) {
       errors.p1_usn = 'Captain USN is required';
-    } else if (formData.p1_usn.trim().length < 5) {
-      errors.p1_usn = 'Please enter a valid USN';
+    } else if (!usnRegex.test(formData.p1_usn.trim())) {
+      errors.p1_usn = 'Invalid USN format. Expected: 1RVXXYYZZZ (e.g., 1RV24IS013)';
     }
 
     if (formData.p2_name.trim() && !formData.p2_usn.trim()) {
       errors.p2_usn = 'USN required if name is provided';
+    } else if (formData.p2_usn.trim() && !usnRegex.test(formData.p2_usn.trim())) {
+      errors.p2_usn = 'Invalid USN format. Expected: 1RVXXYYZZZ (e.g., 1RV24IS013)';
     }
     if (formData.p2_usn.trim() && !formData.p2_name.trim()) {
       errors.p2_name = 'Name required if USN is provided';

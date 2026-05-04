@@ -60,6 +60,12 @@ const ManualPage = () => {
                 <p>• Select the correct <strong style={{ color: '#eef0f4' }}>time complexity</strong> and <strong style={{ color: '#eef0f4' }}>space complexity</strong> from the dropdown menus.</p>
                 <p>• <strong style={{ color: '#4ade80' }}>20 points</strong> per problem — full points for correct analysis.</p>
               </div>
+              <div className="p-3 rounded-lg flex items-start gap-3" style={{ background: 'rgba(90,173,255,0.05)', border: '1px solid rgba(90,173,255,0.1)' }}>
+                <AlertTriangle size={16} className="mt-0.5 shrink-0" style={{ color: '#5aadff' }} />
+                <p className="text-xs leading-relaxed" style={{ color: '#a8b0c0' }}>
+                  <strong style={{ color: '#eef0f4' }}>Blind Submission:</strong> Results for Stage 1 are <strong style={{ color: '#5aadff' }}>not revealed immediately</strong> — you will only see "Submission recorded." Final results are revealed at the end of the contest. You can retract and resubmit if attempts remain.
+                </p>
+              </div>
             </div>
           </section>
 

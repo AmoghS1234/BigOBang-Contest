@@ -182,8 +182,10 @@ export const GameProvider = ({ children }) => {
           // Stage 2/3: Points split by hidden test cases (16 parts)
           calculatedPoints = Math.round((resultObj.hiddenPassed / resultObj.totalHidden) * config.base);
         } else {
-          // Stage 1: Full points (no split)
-          calculatedPoints = config.base;
+          // Stage 1: Full points only if answer was actually correct
+          // (Stage 1 always marks as 'solved' but points depend on verification result)
+          const isActuallyCorrect = resultObj && resultObj.status === 'success';
+          calculatedPoints = isActuallyCorrect ? config.base : 0;
         }
       } else {
         // Fallback for unknown problems
@@ -208,21 +210,14 @@ export const GameProvider = ({ children }) => {
       return;
     }
 
-    console.log('[record_submission] RPC result:', result, 'for problem:', problemId);
-
     // result is { attempts: N, status: 'solved'|'unsolved' }
     if (result) {
-      const newAttempts = result.attempts;
-      console.log('[record_submission] Updating submissionCounts for', problemId, 'to', newAttempts);
-      setSubmissionCounts(prev => {
-        const updated = { ...prev, [problemId]: newAttempts };
-        console.log('[record_submission] New submissionCounts:', updated);
-        return updated;
-      });
+      setSubmissionCounts(prev => ({
+        ...prev,
+        [problemId]: result.attempts
+      }));
       // Use the DB-authoritative status (handles case where it was already solved)
       status = result.status;
-    } else {
-      console.warn('[record_submission] No result returned from RPC');
     }
 
     // Update local saved result
