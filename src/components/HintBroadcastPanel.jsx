@@ -7,6 +7,7 @@ import { useAuth } from '../contexts/AuthContext';
 const HINT_PROBLEMS = [
   { id: 'hint-1', name: "Pascal's Triangle", stage: 1, difficulty: 'Easy', desc: 'Generate the first N rows of Pascal\'s Triangle.' },
   { id: 'hint-2', name: 'Happy Number', stage: 2, difficulty: 'Medium', desc: 'Check if a number reaches 1 via digit-square sums.' },
+  { id: 'hint-3', name: 'Sector Coordinate Decoder', stage: 3, difficulty: 'Medium', desc: 'Convert alphabetic sector codes to numeric coordinates.' },
 ];
 
 const HintBroadcastPanel = () => {

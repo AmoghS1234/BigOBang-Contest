@@ -1,10 +1,11 @@
-require('dotenv').config();
-const fs = require('fs');
-const { createClient } = require('@supabase/supabase-js');
+import 'dotenv/config';
+import fs from 'fs';
+import { createClient } from '@supabase/supabase-js';
+import { config } from 'dotenv';
 
 // Fallback to parent directory's .env if local doesn't exist
 if (!process.env.SUPABASE_URL) {
-  require('dotenv').config({ path: '../server/.env' });
+  config({ path: '../server/.env' });
 }
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
@@ -32,6 +33,7 @@ const ALL_PROBLEMS = [
   { stage_id: 2, problem_id: 'hint-2' },
   { stage_id: 3, problem_id: '3-1' },
   { stage_id: 3, problem_id: '3-2' },
+  { stage_id: 3, problem_id: 'hint-3' },
 ];
 
 const generateCode = () => Math.floor(100000 + Math.random() * 900000).toString();
