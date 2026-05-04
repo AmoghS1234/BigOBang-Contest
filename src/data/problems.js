@@ -843,14 +843,14 @@ public class Main {
           { input: '2 1 1\n1 2 10', expectedOutput: '0 10' },
         ],
         debugVerification: {
-          fields: ['n_nodes', 'source', 'edge_from', 'edge_to', 'edge_weight'],
-          submitKeys: { n_nodes: 'n_nodes', source: 'source', edge_from: 'edge_from', edge_to: 'edge_to', edge_weight: 'edge_weight' },
+          description: 'Define a graph with exactly 4 directed edges. Node count is auto-detected from the edges.',
+          fields: ['source', 'edge_from', 'edge_to', 'edge_weight'],
+          submitKeys: { source: 'source', edge_from: 'edge_from', edge_to: 'edge_to', edge_weight: 'edge_weight' },
           fieldConfig: {
-            n_nodes: { type: 'text', label: 'Number of Nodes', placeholder: 'e.g. 4' },
-            source: { type: 'text', label: 'Source Node', placeholder: 'e.g. 1' },
-            edge_from: { type: 'array', size: 4, label: 'Edge From Nodes', placeholder: 'From' },
-            edge_to: { type: 'array', size: 4, label: 'Edge To Nodes', placeholder: 'To' },
-            edge_weight: { type: 'array', size: 4, label: 'Edge Weights', placeholder: 'W' },
+            source: { type: 'text', label: 'Source Node', placeholder: '1' },
+            edge_from: { type: 'array', size: 4, label: 'From → (4 edges)', placeholder: 'u' },
+            edge_to: { type: 'array', size: 4, label: '→ To (4 edges)', placeholder: 'v' },
+            edge_weight: { type: 'array', size: 4, label: 'Weights (4 edges)', placeholder: 'w' },
           },
         },
         verification: {

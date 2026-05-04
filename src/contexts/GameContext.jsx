@@ -208,14 +208,21 @@ export const GameProvider = ({ children }) => {
       return;
     }
 
+    console.log('[record_submission] RPC result:', result, 'for problem:', problemId);
+
     // result is { attempts: N, status: 'solved'|'unsolved' }
     if (result) {
-      setSubmissionCounts(prev => ({
-        ...prev,
-        [problemId]: result.attempts
-      }));
+      const newAttempts = result.attempts;
+      console.log('[record_submission] Updating submissionCounts for', problemId, 'to', newAttempts);
+      setSubmissionCounts(prev => {
+        const updated = { ...prev, [problemId]: newAttempts };
+        console.log('[record_submission] New submissionCounts:', updated);
+        return updated;
+      });
       // Use the DB-authoritative status (handles case where it was already solved)
       status = result.status;
+    } else {
+      console.warn('[record_submission] No result returned from RPC');
     }
 
     // Update local saved result

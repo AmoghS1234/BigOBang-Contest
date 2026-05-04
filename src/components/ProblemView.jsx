@@ -768,6 +768,9 @@ const ProblemView = () => {
                     Find a Failing Test Case
                   </h3>
                   <p className="text-xs mt-1" style={{ color: '#8a94a8' }}>Provide an input that makes the buggy algorithm produce a <strong style={{ color: '#eef0f4' }}>wrong answer</strong>.</p>
+                  {dvConfig.description && (
+                    <p className="text-[11px] mt-2 px-2 py-1.5 rounded" style={{ color: '#a0a8b8', background: 'rgba(90,173,255,0.08)', border: '1px solid rgba(90,173,255,0.15)' }}>{dvConfig.description}</p>
+                  )}
                 </div>
                 {!solved && (
                   <button

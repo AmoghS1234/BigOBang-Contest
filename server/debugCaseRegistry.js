@@ -60,10 +60,12 @@ const DEBUG_PROBLEMS = {
     langIds: LANG_IDS,
 
     formatInput(fields) {
-      // fields = { n_nodes: "4", source: "1", edge_from: [1,1,3,2], edge_to: [2,3,2,4], edge_weight: [10,1,1,1] }
-      const n = parseInt(fields.n_nodes);
+      // fields = { source: "1", edge_from: [1,1,3,2], edge_to: [2,3,2,4], edge_weight: [10,1,1,1] }
+      // Infer n from the max node number in edges
       const src = parseInt(fields.source);
       const m = fields.edge_from.length;
+      const allNodes = [...fields.edge_from, ...fields.edge_to, src];
+      const n = Math.max(...allNodes);
       let lines = [`${n} ${m} ${src}`];
       for (let i = 0; i < m; i++) {
         lines.push(`${fields.edge_from[i]} ${fields.edge_to[i]} ${fields.edge_weight[i]}`);
