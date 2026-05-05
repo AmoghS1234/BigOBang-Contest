@@ -1,5 +1,5 @@
 import fs from 'fs';
-import { Resend } from 'resend';
+import nodemailer from 'nodemailer';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { config } from 'dotenv';
@@ -9,46 +9,104 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 // Load .env from project root
 config({ path: join(__dirname, '../.env') });
 
-// Load team data
-const teamData = JSON.parse(fs.readFileSync(join(__dirname, 'team_data_for_mail.json'), 'utf-8'));
+// TEST MODE: Set to true to send test email instead of real team data
+const TEST_MODE = false;
+const TEST_EMAIL = '';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Load team data (skipped in test mode)
+const teamData = TEST_MODE
+  ? [{ email: TEST_EMAIL, teamName: 'Test Team', participant1: 'Test User', participant2: null, teamCode: 'TEST123' }]
+  : JSON.parse(fs.readFileSync(join(__dirname, 'team_data_for_mail.json'), 'utf-8'));
+
+// Create transporter with Gmail
+const transporter = nodemailer.createTransport({
+  service: 'gmail',
+  auth: {
+    user: process.env.GMAIL_USER,
+    pass: process.env.GMAIL_APP_PASSWORD
+  }
+});
 
 // Email template
 function createEmailContent(team) {
-  const participant2Line = team.participant2
+  const participant2Text = team.participant2
     ? `\nParticipant 2: ${team.participant2}`
     : '';
 
+  const participant2Html = team.participant2
+    ? `<tr><td style="padding:8px 16px;color:#666;">Participant 2</td><td style="padding:8px 16px;font-weight:500;">${team.participant2}</td></tr>`
+    : '';
+
   return {
-    subject: 'Your Odyssey Contest Team Code',
-    text: `Hello ${team.participant1}!
+    subject: 'BigOBang - Your Team Credentials',
+    text: `Dear ${team.participant1},
 
-Your team "${team.teamName}" has been registered for the Odyssey Contest.
+Thank you for registering for BigOBang!
 
-Team Details:
+Your team "${team.teamName}" has been successfully registered. Please find your login credentials below:
+
 Team Name: ${team.teamName}
-Participant 1: ${team.participant1}${participant2Line}
+Participant 1: ${team.participant1}${participant2Text}
 Team Code: ${team.teamCode}
 
-Use this team code to log in on the contest day.
+Please keep this code secure. You will need it to log in on the day of the contest.
 
-Good luck!
+We look forward to seeing you compete!
+
+Best regards,
+The BigOBang Team
 `,
     html: `
-      <h2>Hello ${team.participant1}!</h2>
-      <p>Your team <strong>"${team.teamName}"</strong> has been registered for the Odyssey Contest.</p>
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"></head>
+<body style="margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif;background:#f4f4f4;">
+  <div style="max-width:600px;margin:40px auto;background:#ffffff;border-radius:8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.1);">
 
-      <h3>Team Details:</h3>
-      <ul>
-        <li><strong>Team Name:</strong> ${team.teamName}</li>
-        <li><strong>Participant 1:</strong> ${team.participant1}</li>
-        ${team.participant2 ? `<li><strong>Participant 2:</strong> ${team.participant2}</li>` : ''}
-        <li><strong>Team Code:</strong> <code style="background:#f0f0f0;padding:2px 8px;font-size:1.2em;">${team.teamCode}</code></li>
-      </ul>
+    <div style="background:linear-gradient(135deg,#1a1a2e 0%,#16213e 100%);padding:32px;text-align:center;">
+      <h1 style="margin:0;color:#ffffff;font-size:28px;letter-spacing:1px;">BigOBang</h1>
+      <p style="margin:8px 0 0;color:#a0a0a0;font-size:14px;">Algorithmic Programming Contest</p>
+    </div>
 
-      <p>Use this team code to log in on the contest day.</p>
-      <p><strong>Good luck!</strong></p>
+    <div style="padding:32px;">
+      <p style="margin:0 0 24px;color:#333;font-size:16px;">Dear <strong>${team.participant1}</strong>,</p>
+
+      <p style="margin:0 0 24px;color:#555;line-height:1.6;">
+        Thank you for registering for <strong>BigOBang</strong>! Your team has been successfully registered.
+        Please find your login credentials below.
+      </p>
+
+      <div style="background:#f8f9fa;border-radius:8px;padding:4px;margin:0 0 24px;">
+        <table style="width:100%;border-collapse:collapse;">
+          <tr><td style="padding:8px 16px;color:#666;">Team Name</td><td style="padding:8px 16px;font-weight:500;">${team.teamName}</td></tr>
+          <tr><td style="padding:8px 16px;color:#666;">Participant 1</td><td style="padding:8px 16px;font-weight:500;">${team.participant1}</td></tr>
+          ${participant2Html}
+        </table>
+      </div>
+
+      <div style="background:#1a1a2e;border-radius:8px;padding:20px;text-align:center;margin:0 0 24px;">
+        <p style="margin:0 0 8px;color:#a0a0a0;font-size:12px;text-transform:uppercase;letter-spacing:1px;">Your Team Code</p>
+        <p style="margin:0;color:#ffffff;font-size:28px;font-family:monospace;letter-spacing:2px;">${team.teamCode}</p>
+      </div>
+
+      <p style="margin:0 0 24px;color:#555;line-height:1.6;font-size:14px;">
+        Please keep this code secure. You will need it to log in on the day of the contest.
+      </p>
+
+      <p style="margin:0;color:#555;line-height:1.6;">
+        We look forward to seeing you compete!<br><br>
+        Best regards,<br>
+        <strong>The BigOBang Team</strong>
+      </p>
+    </div>
+
+    <div style="background:#f8f9fa;padding:16px;text-align:center;border-top:1px solid #eee;">
+      <p style="margin:0;color:#999;font-size:12px;">This is an automated message. Please do not reply to this email.</p>
+    </div>
+
+  </div>
+</body>
+</html>
     `
   };
 }
@@ -63,17 +121,13 @@ async function sendEmails() {
     const emailContent = createEmailContent(team);
 
     try {
-      const { error } = await resend.emails.send({
-        from: process.env.EMAIL_FROM,
+      await transporter.sendMail({
+        from: process.env.GMAIL_USER,
         to: team.email,
         subject: emailContent.subject,
         text: emailContent.text,
         html: emailContent.html
       });
-
-      if (error) {
-        throw new Error(error.message);
-      }
 
       console.log(`Sent to: ${team.email} (${team.teamName})`);
       successCount++;
@@ -89,16 +143,15 @@ async function sendEmails() {
   console.log(`\nDone! Sent: ${successCount}, Failed: ${errorCount}`);
 }
 
-// Verify API key exists before sending
-if (!process.env.RESEND_API_KEY) {
-  console.error('Error: RESEND_API_KEY is not set in .env');
-  console.log('Get your API key from: https://resend.com/api-keys');
+// Verify credentials exist before sending
+if (!process.env.GMAIL_USER) {
+  console.error('Error: GMAIL_USER is not set in .env');
   process.exit(1);
 }
 
-if (!process.env.EMAIL_FROM) {
-  console.error('Error: EMAIL_FROM is not set in .env');
-  console.log('Use "onboarding@resend.dev" for testing, or your verified domain');
+if (!process.env.GMAIL_APP_PASSWORD) {
+  console.error('Error: GMAIL_APP_PASSWORD is not set in .env');
+  console.log('Generate an app password at: https://myaccount.google.com/apppasswords');
   process.exit(1);
 }
 

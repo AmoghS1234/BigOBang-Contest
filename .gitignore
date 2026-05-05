@@ -32,3 +32,10 @@ server/schema.sql
 server/test-*.js
 server/load-test*.js
 server/single-test.js
+
+# Registration generated files
+registration/setup.sql
+registration/teams.csv
+registration/generated_team_codes.csv
+registration/team_data_for_mail.csv
+registration/team_data_for_mail.json
