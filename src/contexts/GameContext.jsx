@@ -195,9 +195,11 @@ export const GameProvider = ({ children }) => {
           // Hint problems: 0 points via points_earned
           // If team already had 2 hints, server adds 20 to bonus_score instead
           calculatedPoints = 0;
-        } else if (config.split && resultObj && resultObj.totalHidden > 0) {
-          // Stage 2/3: Points split by hidden test cases (16 parts)
-          calculatedPoints = Math.round((resultObj.hiddenPassed / resultObj.totalHidden) * config.base);
+        } else if (config.split && resultObj) {
+          // Stage 2/3: Points proportional to total test cases passed (visible + hidden)
+          const totalPassed = (resultObj.visiblePassed || 0) + (resultObj.hiddenPassed || 0);
+          const totalCases = (resultObj.totalVisible || 0) + (resultObj.totalHidden || 0);
+          calculatedPoints = totalCases > 0 ? Math.round((totalPassed / totalCases) * config.base) : 0;
         } else {
           // Stage 1: Full points only if answer was actually correct
           // (Stage 1 always marks as 'solved' but points depend on verification result)

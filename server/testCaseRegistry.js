@@ -530,6 +530,7 @@ if __name__ == "__main__":
       cpp: `#include <iostream>
 #include <vector>
 #include <tuple>
+#include <algorithm>
 using namespace std;
 
 %%USER_CODE%%
