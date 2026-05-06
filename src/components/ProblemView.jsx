@@ -316,7 +316,8 @@ const ProblemView = () => {
         }
         const response = await executeCode(teamId || 'anonymous', problemId, answer, selectedLang);
         setResult(response);
-        const passed = response.status === 'success';
+        // 'success' = all tests pass, 'partial' = some tests pass (award partial points)
+        const passed = response.status === 'success' || response.status === 'partial';
         await recordSubmission(sid, problemId, answer, passed ? 'solved' : 'unsolved', selectedLang, response);
 
       } else {
