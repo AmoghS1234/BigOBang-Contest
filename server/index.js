@@ -1272,7 +1272,7 @@ app.post('/api/record-submission', async (req, res) => {
     // Check if progress record exists
     const { data: existing } = await supabaseAdmin
       .from('problem_progress')
-      .select('id, attempts, status')
+      .select('id, attempts, status, solved_at')
       .eq('team_id', teamId)
       .eq('problem_id', problemId)
       .single();
