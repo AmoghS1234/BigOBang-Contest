@@ -15,7 +15,7 @@ const ProjectorPage = () => {
   const [globalPhase, setGlobalPhase] = useState('pre_launch');
   const [isPaused, setIsPaused] = useState(false);
   const [timer, setTimer] = useState(null);
-  const [displayTime, setDisplayTime] = useState('T-00:00:00');
+  const [displayTime, setDisplayTime] = useState('00:00:00');
   const [timerProgress, setTimerProgress] = useState(0);
   const [isOvertime, setIsOvertime] = useState(false);
   const [announcement, setAnnouncement] = useState(null);
@@ -89,7 +89,7 @@ const ProjectorPage = () => {
   useEffect(() => {
     const tick = () => {
       if (!timer) {
-        setDisplayTime('T-00:00:00');
+        setDisplayTime('00:00:00');
         setTimerProgress(0);
         setIsOvertime(false);
         return;
@@ -123,7 +123,7 @@ const ProjectorPage = () => {
       const s = String(abs % 60).padStart(2, '0');
 
       const isPausedTimer = timer && !timer.endTime && timer.frozenRemaining > 0;
-      setDisplayTime(`T${overtime ? '+' : '-'}${h}:${m}:${s}${isPausedTimer ? ' ⏸' : ''}`);
+      setDisplayTime(`${overtime ? '+' : ''}${h}:${m}:${s}${isPausedTimer ? ' ⏸' : ''}`);
     };
 
     tick();
