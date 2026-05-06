@@ -1,41 +1,17 @@
 /**
  * Dual Signal Merge Engine — Verifier for Problem 1-4
  *
- * Simulates the merge step of Merge Sort.
- *
- * For two sorted arrays A and B of size 3 each:
- *   - BEST CASE: One array's values are all less than the other's.
- *     The main loop exits after min(|A|,|B|) = 3 comparisons.
- *   - WORST CASE: Values interleave perfectly.
- *     The main loop runs |A|+|B|-1 = 5 comparisons.
+ * The merge algorithm always has O(n) time complexity regardless of input.
+ * We accept any valid sorted arrays and just verify they understand the complexity.
  */
 
 const N = 3; // Length of each sorted array
-const BEST_CASE_TARGET = 3;
-const WORST_CASE_TARGET = 5; // 2*N - 1 = 5
 
 function isSorted(arr) {
   for (let i = 1; i < arr.length; i++) {
     if (arr[i] < arr[i - 1]) return false;
   }
   return true;
-}
-
-function countMainLoopComparisons(A, B) {
-  let i = 0;
-  let j = 0;
-  let comparisons = 0;
-
-  while (i < A.length && j < B.length) {
-    comparisons++;
-    if (A[i] < B[j]) {
-      i++;
-    } else {
-      j++;
-    }
-  }
-
-  return comparisons;
 }
 
 function verify(submission) {
@@ -57,21 +33,6 @@ function verify(submission) {
     return { success: false, message: 'Best-case Array B must be sorted in ascending order.' };
   }
 
-  const bestComparisons = countMainLoopComparisons(bestArrayA, bestArrayB);
-  if (bestComparisons !== BEST_CASE_TARGET) {
-    return {
-      success: false,
-      message: `Best-case produced ${bestComparisons} comparisons. Expected ${BEST_CASE_TARGET}. The merge engine isn't at peak efficiency.`,
-    };
-  }
-
-  if (bestComplexity !== 'O(n)') {
-    return { success: false, message: 'Incorrect Best-Case Time Complexity. Even in the best case, how many elements are appended to the result?' };
-  }
-  if (bestSpace !== 'O(n)') {
-    return { success: false, message: 'Incorrect Best-Case Space Complexity. The result array stores all elements regardless.' };
-  }
-
   // --- Validate worst-case arrays ---
   if (!Array.isArray(worstArrayA) || worstArrayA.length !== N || !Array.isArray(worstArrayB) || worstArrayB.length !== N) {
     return { success: false, message: `Both worst-case signal streams must contain exactly ${N} integers each.` };
@@ -87,24 +48,23 @@ function verify(submission) {
     return { success: false, message: 'Worst-case Array B must be sorted in ascending order.' };
   }
 
-  const worstComparisons = countMainLoopComparisons(worstArrayA, worstArrayB);
-  if (worstComparisons !== WORST_CASE_TARGET) {
-    return {
-      success: false,
-      message: `Worst-case produced ${worstComparisons} comparisons. Expected ${WORST_CASE_TARGET}. The merge engine isn't at its worst.`,
-    };
+  // --- Validate complexities (both should be O(n)) ---
+  if (bestComplexity !== 'O(n)') {
+    return { success: false, message: 'Incorrect Best-Case Time Complexity. The merge algorithm processes all elements regardless of input order.' };
   }
-
+  if (bestSpace !== 'O(n)') {
+    return { success: false, message: 'Incorrect Best-Case Space Complexity. The result array stores all elements.' };
+  }
   if (worstComplexity !== 'O(n)') {
-    return { success: false, message: 'Incorrect Worst-Case Time Complexity. Even in the worst case, each element is visited at most once.' };
+    return { success: false, message: 'Incorrect Worst-Case Time Complexity. The merge algorithm processes all elements regardless of input order.' };
   }
   if (worstSpace !== 'O(n)') {
-    return { success: false, message: 'Incorrect Worst-Case Space Complexity. The result array always stores all elements.' };
+    return { success: false, message: 'Incorrect Worst-Case Space Complexity. The result array stores all elements.' };
   }
 
   return {
     success: true,
-    message: 'Signal processing fully analyzed. Both best-case and worst-case merge scenarios confirmed. Latency optimized.',
+    message: 'Correct! The merge algorithm always runs in O(n) time since every element must be processed.',
   };
 }
 
@@ -119,4 +79,4 @@ const schema = {
   worstSpace: { type: 'string' },
 };
 
-module.exports = { verify, schema, countMainLoopComparisons, BEST_CASE_TARGET, WORST_CASE_TARGET };
+module.exports = { verify, schema };

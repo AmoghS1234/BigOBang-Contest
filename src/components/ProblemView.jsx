@@ -260,25 +260,28 @@ const ProblemView = () => {
         const config = problem.verification.fieldConfig || {};
         for (const field of verification.fields) {
           if (!fieldValues[field] || fieldValues[field].trim() === '') {
-            setResult({ status: 'error', message: 'Please fill in all analytic fields.' });
+            setResult({ status: 'format-error', message: 'Please fill in all fields.' });
             setCompiling(false);
+            submittingRef.current = false;
             return;
           }
-          
+
           const submitKey = verification.submitKeys[field];
           const cfg = config[field] || {};
-          
+
           if (cfg.type === 'array') {
             const nums = fieldValues[field].split(',').map(v => parseInt(v.trim(), 10));
             if (nums.some(isNaN)) {
-              setResult({ status: 'error', message: `Invalid input for "${cfg.label || field}". All values must be integers.` });
+              setResult({ status: 'format-error', message: `Invalid input: "${cfg.label || field}" must contain only integers.` });
               setCompiling(false);
+              submittingRef.current = false;
               return;
             }
             const MAX_VALUE = 1000000;
             if (nums.some(n => Math.abs(n) > MAX_VALUE)) {
-              setResult({ status: 'error', message: `Values in "${cfg.label || field}" must be between -${MAX_VALUE.toLocaleString()} and ${MAX_VALUE.toLocaleString()}.` });
+              setResult({ status: 'format-error', message: `Values must be between -${MAX_VALUE.toLocaleString()} and ${MAX_VALUE.toLocaleString()}.` });
               setCompiling(false);
+              submittingRef.current = false;
               return;
             }
             submission[submitKey] = nums;
@@ -297,8 +300,8 @@ const ProblemView = () => {
         }
         // Save fieldValues (not submission) so restoration works correctly
         await recordSubmission(sid, problemId, JSON.stringify(fieldValues), 'solved', selectedLang, response);
-        // Stage 1: Blind submission - show "Solution accepted" in green regardless of actual correctness
-        setResult({ status: 'accepted', message: 'Solution accepted' });
+        // Stage 1: Blind submission - always show "Submission accepted"
+        setResult({ status: 'accepted', message: 'Submission accepted' });
 
       } else if (verification && verification.mode === 'judge0') {
         if (answer.length > CODE_SIZE_LIMIT) {
@@ -1011,12 +1014,15 @@ const ProblemView = () => {
             style={{
               background: result.status === 'success' || result.status === 'accepted' ? 'rgba(74,222,128,0.08)'
                 : result.status === 'submitted' ? 'rgba(90,173,255,0.08)'
+                : result.status === 'format-error' ? 'rgba(251,191,36,0.08)'
                 : 'rgba(248,113,113,0.08)',
               border: `1px solid ${result.status === 'success' || result.status === 'accepted' ? 'rgba(74,222,128,0.2)'
                 : result.status === 'submitted' ? 'rgba(90,173,255,0.2)'
+                : result.status === 'format-error' ? 'rgba(251,191,36,0.2)'
                 : 'rgba(248,113,113,0.2)'}`,
               color: result.status === 'success' || result.status === 'accepted' ? '#4ade80'
                 : result.status === 'submitted' ? '#5aadff'
+                : result.status === 'format-error' ? '#fbbf24'
                 : '#f87171',
             }}
           >
@@ -1026,8 +1032,8 @@ const ProblemView = () => {
                 : <AlertTriangle size={16} />}
             </div>
             <div>
-              {result.status === 'accepted' ? (
-                <span className="font-medium">{result.message}</span>
+              {(result.status === 'accepted' || result.status === 'format-error') ? (
+                <span className={result.status === 'accepted' ? 'font-medium' : ''}>{result.message}</span>
               ) : (
                 <>
                   <span className="font-medium">
