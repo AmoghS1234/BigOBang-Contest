@@ -179,6 +179,15 @@ const Sidebar = () => {
 
       {/* Bottom Footer Section (Pinned to absolute bottom) */}
       <div className="px-4 pb-6 mt-auto">
+        {/* Coding Club Logo */}
+        <div className={`flex justify-center ${collapsed ? 'mb-4' : 'mb-2'}`}>
+          <img
+            src="/coding_club.jpg"
+            alt="Coding Club"
+            className={`object-contain opacity-70 hover:opacity-100 transition-opacity ${collapsed ? 'w-10 h-10 rounded' : 'w-24 h-auto'}`}
+          />
+        </div>
+
         {/* Circular Progress Bar */}
         {!collapsed && totalTasks > 0 && (
           <div className="mt-4 pt-6 border-t flex flex-col items-center" style={{ borderColor: 'rgba(255,255,255,0.05)' }}>
@@ -207,15 +216,6 @@ const Sidebar = () => {
             <LogOut size={12} /> Logout
           </button>
         )}
-
-        {/* Coding Club Logo */}
-        <div className={`mt-4 flex justify-center ${collapsed ? 'px-1' : ''}`}>
-          <img
-            src="/coding_club.jpg"
-            alt="Coding Club"
-            className={`object-contain opacity-70 hover:opacity-100 transition-opacity ${collapsed ? 'w-10 h-10 rounded' : 'w-28 h-auto'}`}
-          />
-        </div>
       </div>
     </aside>
   );
