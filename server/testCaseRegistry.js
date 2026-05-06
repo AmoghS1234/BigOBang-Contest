@@ -214,6 +214,8 @@ if __name__ == "__main__":
         print("---CASE_END---")`,
       cpp: `#include <iostream>
 #include <vector>
+#include <algorithm>
+#include <climits>
 using namespace std;
 
 %%USER_CODE%%
@@ -370,6 +372,8 @@ if __name__ == "__main__":
         print("---CASE_END---")`,
       cpp: `#include <iostream>
 #include <vector>
+#include <algorithm>
+#include <climits>
 using namespace std;
 
 %%USER_CODE%%
@@ -694,6 +698,7 @@ if __name__ == "__main__":
         print("true" if ans else "false")
         print("---CASE_END---")`,
       cpp: `#include <iostream>
+#include <unordered_set>
 using namespace std;
 
 %%USER_CODE%%
@@ -1154,6 +1159,7 @@ public class Main {
     wrappers: {
       python: `
 import sys
+import heapq
 from collections import defaultdict
 if __name__ == "__main__":
     data = sys.stdin.read().split()
@@ -1180,6 +1186,8 @@ if __name__ == "__main__":
 #include <vector>
 #include <queue>
 #include <map>
+#include <climits>
+#include <functional>
 using namespace std;
 typedef pair<int,int> pii;
 
