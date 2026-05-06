@@ -20,6 +20,10 @@ const TEST_CASES = {
     wrappers: {
       python: `
 import sys
+import heapq
+import math
+from collections import defaultdict, deque, Counter
+
 if __name__ == "__main__":
     data = sys.stdin.read().split()
     idx = 0
@@ -31,6 +35,13 @@ if __name__ == "__main__":
         print("---CASE_END---")`,
       cpp: `#include <iostream>
 #include <vector>
+#include <algorithm>
+#include <set>
+#include <map>
+#include <queue>
+#include <string>
+#include <cmath>
+#include <climits>
 using namespace std;
 
 %%USER_CODE%%
@@ -57,6 +68,10 @@ int main() {
 }`,
       c: `#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <stdbool.h>
+#include <limits.h>
+#include <math.h>
 
 %%USER_CODE%%
 
@@ -203,6 +218,10 @@ public class Main {
     wrappers: {
       python: `
 import sys
+import heapq
+import math
+from collections import defaultdict, deque, Counter
+
 if __name__ == "__main__":
     data = sys.stdin.read().split()
     idx = 0
@@ -215,6 +234,11 @@ if __name__ == "__main__":
       cpp: `#include <iostream>
 #include <vector>
 #include <algorithm>
+#include <set>
+#include <map>
+#include <queue>
+#include <string>
+#include <cmath>
 #include <climits>
 using namespace std;
 
@@ -233,6 +257,10 @@ int main() {
 }`,
       c: `#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <stdbool.h>
+#include <limits.h>
+#include <math.h>
 
 %%USER_CODE%%
 
@@ -248,7 +276,7 @@ int main() {
     }
     return 0;
 }`,
-      java: `import java.util.Scanner;
+      java: `import java.util.*;
 
 public class Main {
     %%USER_CODE%%
@@ -360,6 +388,10 @@ public class Main {
     wrappers: {
       python: `
 import sys
+import heapq
+import math
+from collections import defaultdict, deque, Counter
+
 if __name__ == "__main__":
     data = sys.stdin.read().split()
     idx = 0
@@ -373,6 +405,11 @@ if __name__ == "__main__":
       cpp: `#include <iostream>
 #include <vector>
 #include <algorithm>
+#include <set>
+#include <map>
+#include <queue>
+#include <string>
+#include <cmath>
 #include <climits>
 using namespace std;
 
@@ -391,6 +428,10 @@ int main() {
 }`,
       c: `#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <stdbool.h>
+#include <limits.h>
+#include <math.h>
 
 %%USER_CODE%%
 
@@ -406,7 +447,7 @@ int main() {
     }
     return 0;
 }`,
-      java: `import java.util.Scanner;
+      java: `import java.util.*;
 
 public class Main {
     %%USER_CODE%%
@@ -518,6 +559,10 @@ public class Main {
     wrappers: {
       python: `
 import sys
+import heapq
+import math
+from collections import defaultdict, deque, Counter
+
 if __name__ == "__main__":
     data = sys.stdin.read().split()
     idx = 0
@@ -535,6 +580,12 @@ if __name__ == "__main__":
 #include <vector>
 #include <tuple>
 #include <algorithm>
+#include <set>
+#include <map>
+#include <queue>
+#include <string>
+#include <cmath>
+#include <climits>
 using namespace std;
 
 %%USER_CODE%%
@@ -555,6 +606,10 @@ int main() {
 }`,
       c: `#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <stdbool.h>
+#include <limits.h>
+#include <math.h>
 
 %%USER_CODE%%
 
@@ -688,6 +743,10 @@ public class Main {
     wrappers: {
       python: `
 import sys
+import heapq
+import math
+from collections import defaultdict, deque, Counter
+
 if __name__ == "__main__":
     data = sys.stdin.read().split()
     idx = 0
@@ -698,7 +757,15 @@ if __name__ == "__main__":
         print("true" if ans else "false")
         print("---CASE_END---")`,
       cpp: `#include <iostream>
+#include <vector>
+#include <algorithm>
+#include <set>
 #include <unordered_set>
+#include <map>
+#include <queue>
+#include <string>
+#include <cmath>
+#include <climits>
 using namespace std;
 
 %%USER_CODE%%
@@ -713,7 +780,11 @@ int main() {
     return 0;
 }`,
       c: `#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include <stdbool.h>
+#include <limits.h>
+#include <math.h>
 
 %%USER_CODE%%
 
@@ -836,6 +907,10 @@ public class Main {
     wrappers: {
       python: `
 import sys
+import heapq
+import math
+from collections import defaultdict, deque, Counter
+
 if __name__ == "__main__":
     data = sys.stdin.read().split()
     idx = 0
@@ -846,7 +921,14 @@ if __name__ == "__main__":
         print(ans)
         print("---CASE_END---")`,
       cpp: `#include <iostream>
+#include <vector>
+#include <algorithm>
+#include <set>
+#include <map>
+#include <queue>
 #include <string>
+#include <cmath>
+#include <climits>
 using namespace std;
 
 %%USER_CODE%%
@@ -861,7 +943,11 @@ int main() {
     return 0;
 }`,
       c: `#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <stdbool.h>
+#include <limits.h>
+#include <math.h>
 
 %%USER_CODE%%
 
@@ -984,6 +1070,10 @@ public class Main {
     wrappers: {
       python: `
 import sys
+import heapq
+import math
+from collections import defaultdict, deque, Counter
+
 if __name__ == "__main__":
     data = sys.stdin.read().split()
     idx = 0
@@ -1002,6 +1092,12 @@ if __name__ == "__main__":
       cpp: `#include <iostream>
 #include <vector>
 #include <algorithm>
+#include <set>
+#include <map>
+#include <queue>
+#include <string>
+#include <cmath>
+#include <climits>
 #include <cstdio>
 using namespace std;
 
@@ -1024,6 +1120,10 @@ int main() {
 }`,
       c: `#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <stdbool.h>
+#include <limits.h>
+#include <math.h>
 
 %%USER_CODE%%
 
@@ -1160,7 +1260,9 @@ public class Main {
       python: `
 import sys
 import heapq
-from collections import defaultdict
+import math
+from collections import defaultdict, deque, Counter
+
 if __name__ == "__main__":
     data = sys.stdin.read().split()
     idx = 0
@@ -1184,9 +1286,14 @@ if __name__ == "__main__":
         print("---CASE_END---")`,
       cpp: `#include <iostream>
 #include <vector>
-#include <queue>
-#include <map>
+#include <algorithm>
 #include <set>
+#include <unordered_set>
+#include <map>
+#include <unordered_map>
+#include <queue>
+#include <string>
+#include <cmath>
 #include <climits>
 #include <functional>
 using namespace std;
@@ -1216,6 +1323,10 @@ int main() {
 }`,
       c: `#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <stdbool.h>
+#include <limits.h>
+#include <math.h>
 
 %%USER_CODE%%
 
