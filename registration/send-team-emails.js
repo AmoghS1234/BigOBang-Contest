@@ -49,6 +49,8 @@ Team Name: ${team.teamName}
 Participant 1: ${team.participant1}${participant2Text}
 Team Code: ${team.teamCode}
 
+Contest Website: https://bigobang.vercel.app
+
 Please keep this code secure. You will need it to log in on the day of the contest.
 
 We look forward to seeing you compete!
@@ -87,6 +89,10 @@ The BigOBang Team
       <div style="background:#1a1a2e;border-radius:8px;padding:20px;text-align:center;margin:0 0 24px;">
         <p style="margin:0 0 8px;color:#a0a0a0;font-size:12px;text-transform:uppercase;letter-spacing:1px;">Your Team Code</p>
         <p style="margin:0;color:#ffffff;font-size:28px;font-family:monospace;letter-spacing:2px;">${team.teamCode}</p>
+      </div>
+
+      <div style="text-align:center;margin:0 0 24px;">
+        <a href="https://bigobang.vercel.app" style="display:inline-block;background:#4f46e5;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:6px;font-weight:500;">Go to Contest Website</a>
       </div>
 
       <p style="margin:0 0 24px;color:#555;line-height:1.6;font-size:14px;">

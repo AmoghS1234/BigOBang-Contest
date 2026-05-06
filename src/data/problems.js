@@ -72,7 +72,7 @@ void calibrate_thermal_grid(vector<int>& signatures) {
         id: '1-2',
         title: 'Frequency Array Partitioning',
 
-        hint: "This is a quicksort-style partition. The pivot is always the first element. Think about what input ordering causes balanced vs. maximally unbalanced partitions.",
+        hint: "This is a quicksort-style partition. The pivot is always the first element. Think about what input ordering causes balanced vs. maximally unbalanced partitions. For space complexity, consider the recursion stack height.",
         story: "[COMM LINK DEGRADED] The signal alignment algorithm is hanging on certain inputs. It always picks the first element as the pivot. Find which input orderings trigger best and worst performance.",
         task: `Analyze the \`align_comms_array\` algorithm (a recursive partitioning routine) and provide:
 

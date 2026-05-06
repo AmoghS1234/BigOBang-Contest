@@ -289,9 +289,10 @@ const ProblemView = () => {
 
         const response = await verifySubmission(teamId || 'anonymous', problemId, submission);
         // Stage 1: Always mark as 'solved' (points only if correct - handled in GameContext)
-        await recordSubmission(sid, problemId, JSON.stringify(submission), 'solved', selectedLang, response);
-        // Stage 1: Hide pass/fail - show generic confirmation (results revealed at end)
-        setResult({ status: 'submitted', message: 'Submission recorded. Results will be revealed at the end of the contest.' });
+        // Save fieldValues (not submission) so restoration works correctly
+        await recordSubmission(sid, problemId, JSON.stringify(fieldValues), 'solved', selectedLang, response);
+        // Stage 1: Blind submission - show only neutral confirmation, no pass/fail
+        setResult({ status: 'blind', message: 'Submission recorded. Results will be revealed at the end of the contest.' });
 
       } else if (verification && verification.mode === 'judge0') {
         if (answer.length > CODE_SIZE_LIMIT) {
@@ -862,11 +863,34 @@ const ProblemView = () => {
                 )}
                 {hasDebug ? 'Fix the Algorithm' : 'Your Solution'}
               </span>
-              {!solved && (
-                <span className="text-[10px] uppercase tracking-widest font-bold" style={{ color: attemptsLeft <= 1 ? '#f87171' : '#6a7488' }}>
-                  {attemptsLeft} attempt{attemptsLeft !== 1 ? 's' : ''} left
-                </span>
-              )}
+              <div className="flex items-center gap-3">
+                {!solved && (
+                  <button
+                    onClick={() => {
+                      if (window.confirm('Reset code to the original template?')) {
+                        setCodePerLang(prev => ({ ...prev, [selectedLang]: problem.answerTemplate[selectedLang] || '' }));
+                        userEdited.current = true;
+                      }
+                    }}
+                    className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-md transition-all"
+                    style={{
+                      background: 'rgba(255,255,255,0.04)',
+                      border: '1px solid rgba(255,255,255,0.08)',
+                      color: '#6a7488',
+                      cursor: 'pointer',
+                    }}
+                    onMouseEnter={e => { e.currentTarget.style.background = 'rgba(248,113,113,0.1)'; e.currentTarget.style.borderColor = 'rgba(248,113,113,0.2)'; e.currentTarget.style.color = '#f87171'; }}
+                    onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.04)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)'; e.currentTarget.style.color = '#6a7488'; }}
+                  >
+                    <RotateCcw size={11} /> Reset
+                  </button>
+                )}
+                {!solved && (
+                  <span className="text-[10px] uppercase tracking-widest font-bold" style={{ color: attemptsLeft <= 1 ? '#f87171' : '#6a7488' }}>
+                    {attemptsLeft} attempt{attemptsLeft !== 1 ? 's' : ''} left
+                  </span>
+                )}
+              </div>
             </div>
             <div style={{ height: '300px', background: 'rgba(0,0,0,0.4)' }}>
               <Editor
@@ -980,32 +1004,42 @@ const ProblemView = () => {
             className="mb-4 px-4 py-3 rounded-lg text-sm leading-relaxed flex items-start gap-3"
             style={{
               background: result.status === 'success' ? 'rgba(74,222,128,0.08)'
+                : result.status === 'blind' ? 'rgba(90,173,255,0.08)'
                 : result.status === 'submitted' ? 'rgba(90,173,255,0.08)'
                 : 'rgba(248,113,113,0.08)',
               border: `1px solid ${result.status === 'success' ? 'rgba(74,222,128,0.2)'
+                : result.status === 'blind' ? 'rgba(90,173,255,0.2)'
                 : result.status === 'submitted' ? 'rgba(90,173,255,0.2)'
                 : 'rgba(248,113,113,0.2)'}`,
               color: result.status === 'success' ? '#4ade80'
+                : result.status === 'blind' ? '#5aadff'
                 : result.status === 'submitted' ? '#5aadff'
                 : '#f87171',
             }}
           >
             <div className="shrink-0 mt-0.5">
               {result.status === 'success' ? <Check size={16} />
+                : result.status === 'blind' ? <Check size={16} />
                 : result.status === 'submitted' ? <Check size={16} />
                 : <AlertTriangle size={16} />}
             </div>
             <div>
-              <span className="font-medium">
-                {result.status === 'success' ? 'VERIFIED'
-                  : result.status === 'submitted' ? 'RECORDED'
-                  : 'REJECTED'}
-              </span>
-              <span style={{ color: result.status === 'success' ? '#86efac'
-                : result.status === 'submitted' ? '#93c5fd'
-                : '#fca5a5' }}>
-                {' — '}{result.message}
-              </span>
+              {result.status === 'blind' ? (
+                <span>{result.message}</span>
+              ) : (
+                <>
+                  <span className="font-medium">
+                    {result.status === 'success' ? 'VERIFIED'
+                      : result.status === 'submitted' ? 'RECORDED'
+                      : 'REJECTED'}
+                  </span>
+                  <span style={{ color: result.status === 'success' ? '#86efac'
+                    : result.status === 'submitted' ? '#93c5fd'
+                    : '#fca5a5' }}>
+                    {' — '}{result.message}
+                  </span>
+                </>
+              )}
             </div>
           </div>
         )}
