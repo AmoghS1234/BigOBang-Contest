@@ -256,7 +256,7 @@ const ProjectorPage = () => {
           <div className="mb-8 p-8 rounded-3xl text-center max-w-lg w-full"
             style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.2)' }}>
             <Clock size={40} className="mx-auto mb-4" style={{ color: '#f87171' }} />
-            <div className="text-6xl font-mono font-bold mb-3" style={{ color: '#eef0f4' }}>
+            <div className="text-6xl font-mono font-bold mb-3 whitespace-nowrap" style={{ color: '#eef0f4' }}>
               {displayTime}
             </div>
             <TimerProgressBar large />
@@ -418,7 +418,7 @@ const ProjectorPage = () => {
           {/* Large Timer with Progress */}
           <div className="w-full max-w-2xl mb-8 p-8 rounded-3xl text-center"
             style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
-            <div className="text-7xl sm:text-8xl font-mono font-bold tracking-wider mb-4"
+            <div className="text-7xl sm:text-8xl font-mono font-bold tracking-wider mb-4 whitespace-nowrap"
               style={{ color: isOvertime ? '#f87171' : '#fbbf24' }}>
               {displayTime}
             </div>
