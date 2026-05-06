@@ -28,7 +28,7 @@ const AdminDashboard = () => {
   const [scoresTabulated, setScoresTabulated] = useState(false);
 
   // Timer state - managed directly for faster admin updates
-  const [timerDisplay, setTimerDisplay] = useState('T-00:00:00');
+  const [timerDisplay, setTimerDisplay] = useState('00:00:00');
   const [timerRunning, setTimerRunning] = useState(false);
   const [timerSet, setTimerSet] = useState(false);
   const [timerOvertime, setTimerOvertime] = useState(false);
@@ -50,7 +50,7 @@ const AdminDashboard = () => {
     const tick = () => {
       const t = timerDataRef.current;
       if (!t) {
-        setTimerDisplay('T-00:00:00');
+        setTimerDisplay('00:00:00');
         setTimerRunning(false);
         setTimerSet(false);
         setTimerOvertime(false);
@@ -67,14 +67,13 @@ const AdminDashboard = () => {
         setTimerRunning(false);
       }
 
-      // Space mission format: T- for time remaining, T+ for overtime
       const isOvertime = rem <= 0;
       setTimerOvertime(isOvertime);
       const abs = Math.abs(rem);
       const h = String(Math.floor(abs / 3600)).padStart(2, '0');
       const m = String(Math.floor((abs % 3600) / 60)).padStart(2, '0');
       const s = String(abs % 60).padStart(2, '0');
-      setTimerDisplay(`T${isOvertime ? '+' : '-'}${h}:${m}:${s}`);
+      setTimerDisplay(`${isOvertime ? '+' : ''}${h}:${m}:${s}`);
     };
 
     tick();

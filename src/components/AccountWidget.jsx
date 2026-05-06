@@ -1,13 +1,52 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
+import { useGame } from '../contexts/GameContext';
 import { supabase } from '../services/supabaseClient';
-import { User, Users } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { User, Users, Clock, BookOpen } from 'lucide-react';
 
 const AccountWidget = () => {
     const { userProfile, session } = useAuth();
+    const { globalMessage, globalPhase } = useGame();
+    const navigate = useNavigate();
     const [teamMembers, setTeamMembers] = useState([]);
     const [expanded, setExpanded] = useState(false);
     const [teamData, setTeamData] = useState(null);
+    const [displayTime, setDisplayTime] = useState('00:00:00');
+    const [isOvertime, setIsOvertime] = useState(false);
+    const timerRef = useRef(null);
+
+    // Timer effect
+    useEffect(() => {
+        const tick = () => {
+            const timer = globalMessage?.timer;
+            if (!timer) {
+                setDisplayTime('00:00:00');
+                setIsOvertime(false);
+                return;
+            }
+
+            let remaining;
+            if (timer.endTime) {
+                remaining = Math.floor((timer.endTime - Date.now()) / 1000);
+            } else {
+                remaining = timer.frozenRemaining ?? 0;
+            }
+
+            const overtime = remaining <= 0;
+            setIsOvertime(overtime);
+            const abs = Math.abs(remaining);
+            const h = String(Math.floor(abs / 3600)).padStart(2, '0');
+            const m = String(Math.floor((abs % 3600) / 60)).padStart(2, '0');
+            const s = String(abs % 60).padStart(2, '0');
+            const isPausedTimer = timer && !timer.endTime && timer.frozenRemaining > 0;
+            setDisplayTime(`${overtime ? '+' : ''}${h}:${m}:${s}${isPausedTimer ? ' ⏸' : ''}`);
+        };
+
+        tick();
+        timerRef.current = setInterval(tick, 1000);
+        return () => clearInterval(timerRef.current);
+    }, [globalMessage]);
 
     useEffect(() => {
         if (expanded && userProfile?.team_id) {
@@ -25,9 +64,31 @@ const AccountWidget = () => {
 
     if (!userProfile) return null;
 
+    const showTimer = globalPhase === 'active' || globalPhase === 'paused';
+
     return (
-        <div className="absolute top-6 right-8" style={{ zIndex: 100 }}>
-            <button onClick={() => setExpanded(!expanded)} 
+        <div className="absolute top-6 right-8 flex items-center gap-3" style={{ zIndex: 100 }}>
+            {/* Timer */}
+            {showTimer && (
+                <div className="flex items-center gap-2 px-4 py-2 rounded-full backdrop-blur-md shadow-lg"
+                    style={{ background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.1)' }}>
+                    <Clock size={14} style={{ color: isOvertime ? '#f87171' : '#fbbf24' }} />
+                    <span className="text-sm font-mono font-medium whitespace-nowrap" style={{ color: isOvertime ? '#f87171' : '#fbbf24' }}>
+                        {displayTime}
+                    </span>
+                </div>
+            )}
+
+            {/* Manual Link */}
+            <button onClick={() => navigate('/manual')}
+                className="flex items-center gap-2 px-3 py-2 rounded-full transition-colors backdrop-blur-md shadow-lg hover:bg-opacity-70"
+                style={{ background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.1)', cursor: 'pointer' }}
+                title="Operations Manual">
+                <BookOpen size={16} style={{ color: '#8b5cf6' }} />
+            </button>
+
+            {/* USN Button */}
+            <button onClick={() => setExpanded(!expanded)}
                 className="flex items-center gap-2 px-4 py-2 rounded-full transition-colors backdrop-blur-md shadow-lg"
                 style={{ background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.1)', cursor: 'pointer' }}>
                 <User size={16} style={{ color: '#5aadff' }} />

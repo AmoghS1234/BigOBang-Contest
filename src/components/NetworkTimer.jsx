@@ -3,7 +3,7 @@ import { useGame } from '../contexts/GameContext';
 
 const NetworkTimer = ({ showProgress = false, size = 'normal' }) => {
   const { globalMessage } = useGame();
-  const [display, setDisplay] = useState('T-00:00:00');
+  const [display, setDisplay] = useState('00:00:00');
   const [progress, setProgress] = useState(0);
   const timerRef = useRef(null);
   const dataRef = useRef(null);
@@ -16,7 +16,7 @@ const NetworkTimer = ({ showProgress = false, size = 'normal' }) => {
     const tick = () => {
       const t = dataRef.current;
       if (!t) {
-        setDisplay('T-00:00:00');
+        setDisplay('00:00:00');
         setProgress(0);
         return;
       }
@@ -43,9 +43,6 @@ const NetworkTimer = ({ showProgress = false, size = 'normal' }) => {
         setProgress(remaining > 0 ? 100 : 0);
       }
 
-      // Space mission format: negative = time remaining, positive = overtime
-      // T-01:30:00 means 1h30m until end
-      // T+00:05:00 means 5 minutes overtime
       const isOvertime = remaining <= 0;
       const abs = Math.abs(remaining);
       const h = String(Math.floor(abs / 3600)).padStart(2, '0');
@@ -53,7 +50,7 @@ const NetworkTimer = ({ showProgress = false, size = 'normal' }) => {
       const s = String(abs % 60).padStart(2, '0');
 
       const isPaused = t && !t.endTime && t.frozenRemaining > 0;
-      setDisplay(`T${isOvertime ? '+' : '-'}${h}:${m}:${s}${isPaused ? ' ⏸' : ''}`);
+      setDisplay(`${isOvertime ? '+' : ''}${h}:${m}:${s}${isPaused ? ' ⏸' : ''}`);
     };
 
     tick();
@@ -66,7 +63,7 @@ const NetworkTimer = ({ showProgress = false, size = 'normal' }) => {
   }
 
   // With progress bar
-  const isOvertime = display.includes('T+');
+  const isOvertime = display.startsWith('+');
 
   return (
     <div className="w-full">
