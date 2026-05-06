@@ -83,7 +83,7 @@ const Sidebar = () => {
             const mins = Math.floor(timeLeft / 60);
             const secs = timeLeft % 60;
             const totalDuration = globalMessage.totalDuration || (5 * 60 * 1000);
-            const progressPct = Math.max(0, (globalMessage.expiresAt - time) / totalDuration) * 100;
+            const progressPct = Math.min(100, Math.max(0, (globalMessage.expiresAt - time) / totalDuration) * 100);
 
             return (
               <div className="mt-4 mb-2">
@@ -180,15 +180,6 @@ const Sidebar = () => {
 
       {/* Bottom Footer Section (Pinned to absolute bottom) */}
       <div className="px-4 pb-6 mt-auto">
-        {/* Coding Club Logo */}
-        <div className={`flex justify-center ${collapsed ? 'mb-4' : 'mb-2'}`}>
-          <img
-            src="/coding_club.png"
-            alt="Coding Club"
-            className={`object-contain opacity-70 hover:opacity-100 transition-opacity ${collapsed ? 'w-10 h-10 rounded' : 'w-24 h-auto'}`}
-          />
-        </div>
-
         {/* Circular Progress Bar */}
         {!collapsed && totalTasks > 0 && (
           <div className="mt-4 pt-6 border-t flex flex-col items-center" style={{ borderColor: 'rgba(255,255,255,0.05)' }}>

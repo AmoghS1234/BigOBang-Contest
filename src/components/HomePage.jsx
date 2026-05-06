@@ -11,7 +11,16 @@ const HomePage = () => {
 
   return (
     <div className="flex-1 overflow-y-auto" style={{ background: 'rgba(0,0,0,0.3)' }}>
-      <div className="w-[90%] max-w-[1500px] mx-auto pt-16 pb-16">
+      <div className="w-[90%] max-w-[1500px] mx-auto pt-8 pb-16">
+
+        {/* Coding Club Logo */}
+        <div className="mb-8">
+          <img
+            src="/coding_club.png"
+            alt="Coding Club"
+            className="w-28 h-auto object-contain opacity-80 hover:opacity-100 transition-opacity"
+          />
+        </div>
 
         {/* Pre-Launch Banner */}
         {isPreLaunch && (
