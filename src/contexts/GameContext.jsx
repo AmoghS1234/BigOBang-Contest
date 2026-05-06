@@ -200,6 +200,18 @@ export const GameProvider = ({ children }) => {
           const totalPassed = (resultObj.visiblePassed || 0) + (resultObj.hiddenPassed || 0);
           const totalCases = (resultObj.totalVisible || 0) + (resultObj.totalHidden || 0);
           calculatedPoints = totalCases > 0 ? Math.round((totalPassed / totalCases) * config.base) : 0;
+          console.log('[POINTS DEBUG]', {
+            problemId,
+            visiblePassed: resultObj.visiblePassed,
+            hiddenPassed: resultObj.hiddenPassed,
+            totalVisible: resultObj.totalVisible,
+            totalHidden: resultObj.totalHidden,
+            totalPassed,
+            totalCases,
+            base: config.base,
+            calculatedPoints,
+            resultObj
+          });
         } else {
           // Stage 1: Full points only if answer was actually correct
           // (Stage 1 always marks as 'solved' but points depend on verification result)
