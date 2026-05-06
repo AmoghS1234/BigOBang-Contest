@@ -280,6 +280,12 @@ export const GameProvider = ({ children }) => {
             }
           };
         });
+        // Clear saved result so UI doesn't show old submission status
+        setSavedResults(prev => {
+          const updated = { ...prev };
+          delete updated[problemId];
+          return updated;
+        });
         return true;
       }
     } catch (err) {
