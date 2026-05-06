@@ -182,7 +182,7 @@ const Sidebar = () => {
         {/* Coding Club Logo */}
         <div className={`flex justify-center ${collapsed ? 'mb-4' : 'mb-2'}`}>
           <img
-            src="/coding_club.jpg"
+            src="/coding_club.png"
             alt="Coding Club"
             className={`object-contain opacity-70 hover:opacity-100 transition-opacity ${collapsed ? 'w-10 h-10 rounded' : 'w-24 h-auto'}`}
           />

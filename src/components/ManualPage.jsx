@@ -39,7 +39,7 @@ const ManualPage = () => {
                 <p>• All stages are <strong style={{ color: '#eef0f4' }}>unlocked from the start</strong> — tackle them in any order.</p>
                 <p>• Supported languages: <strong style={{ color: '#eef0f4' }}>Python, C++, C, Java</strong>.</p>
                 <p>• Each problem allows <strong style={{ color: '#fbbf24' }}>3 submission attempts</strong>. You can retract a solved submission to improve it if attempts remain.</p>
-                <p>• External resources (documentation, notes) are allowed. <strong style={{ color: '#f87171' }}>AI tools are not permitted</strong>.</p>
+                <p>• <strong style={{ color: '#f87171' }}>External resources are not allowed</strong> — no documentation, notes, or AI tools.</p>
               </div>
             </div>
           </section>
