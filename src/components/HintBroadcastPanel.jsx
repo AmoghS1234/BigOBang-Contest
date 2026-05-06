@@ -54,13 +54,15 @@ const HintBroadcastPanel = () => {
 
   const startBroadcast = async () => {
     if (!selectedHint) return alert("Select a hint problem first");
-    const expiresAt = Date.now() + (duration * 60 * 1000);
+    const totalDuration = duration * 60 * 1000;
+    const expiresAt = Date.now() + totalDuration;
     const hintObj = HINT_PROBLEMS.find(h => h.id === selectedHint);
 
     await performAdminAction('START_BROADCAST', {
       id: selectedHint,
       stage: hintObj.stage,
       expiresAt,
+      totalDuration,
     });
     fetchGlobalMessage();
   };

@@ -1182,12 +1182,12 @@ const ProblemView = () => {
                   );
                 })}
 
-                {/* Revealed Hidden Case (for hint problems when hidden tests fail) */}
+                {/* Revealed Failing Case (for hint problems when extra tests fail) */}
                 {result?.revealedHiddenCase && (
                   <div className="px-4 py-3" style={{ background: 'rgba(248,113,113,0.05)', borderLeft: '2px solid rgba(248,113,113,0.4)' }}>
                     <div className="flex items-center gap-2 mb-2">
                       <span className="text-xs font-bold" style={{ color: '#f87171' }}>
-                        ✗ Hidden Test (Failed)
+                        ✗ Failed Test Case
                       </span>
                     </div>
                     <div className="grid grid-cols-1 gap-2 text-xs font-mono sm:grid-cols-3">

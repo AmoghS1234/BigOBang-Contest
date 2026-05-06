@@ -82,7 +82,8 @@ const Sidebar = () => {
             const timeLeft = Math.max(0, Math.floor((globalMessage.expiresAt - time) / 1000));
             const mins = Math.floor(timeLeft / 60);
             const secs = timeLeft % 60;
-            const progressPct = Math.max(0, (globalMessage.expiresAt - time) / (5 * 60 * 1000)) * 100;
+            const totalDuration = globalMessage.totalDuration || (5 * 60 * 1000);
+            const progressPct = Math.max(0, (globalMessage.expiresAt - time) / totalDuration) * 100;
 
             return (
               <div className="mt-4 mb-2">

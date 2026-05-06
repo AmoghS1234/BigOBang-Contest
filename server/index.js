@@ -204,6 +204,7 @@ app.post('/api/admin/action', async (req, res) => {
         bMsg.id = payload.id;
         bMsg.stage = payload.stage;
         bMsg.expiresAt = payload.expiresAt;
+        bMsg.totalDuration = payload.totalDuration || (5 * 60 * 1000);
 
         await supabaseAdmin.from('global_settings').update({ global_message: JSON.stringify(bMsg) }).eq('id', 1);
         break;
@@ -964,9 +965,9 @@ app.post('/api/execute', executeLimiter, async (req, res) => {
             actualOutput: hiddenResult.passed ? null : (caseOutputs[firstFailingHiddenIdx] || null),
             error: hiddenResult.error || 'Wrong Answer',
           };
-          message = `Sample tests passed, but ${problemCases.hiddenCases.length - hiddenPassed} hidden test(s) failed. See the failing case below.`;
+          message = `Some tests failed. See the failing case below.`;
         } else {
-          message = 'Some hidden tests failed. Check your logic.';
+          message = 'Some tests failed. Check your logic.';
         }
       }
     } else {
