@@ -125,6 +125,23 @@ export const GameProvider = ({ children }) => {
               setIsDisqualified(teamData.is_disqualified);
               setHints(prev => ({ ...prev, available: teamData.hints_available }));
             }
+
+            // Sync problem progress with teammates
+            const { data: prog } = await supabase.from('problem_progress').select('problem_id, stage_id, status, attempts').eq('team_id', teamId);
+            if (prog) {
+              const newProg = buildInitialProgress();
+              const counts = {};
+              prog.forEach(p => {
+                counts[p.problem_id] = p.attempts || 0;
+                if (p.status === 'solved' && newProg[p.stage_id]) {
+                  if (!newProg[p.stage_id].solved.includes(p.problem_id)) {
+                    newProg[p.stage_id].solved.push(p.problem_id);
+                  }
+                }
+              });
+              setLevelProgress(newProg);
+              setSubmissionCounts(counts);
+            }
         }
         setIsGlobalLoaded(true);
       } catch (err) {
