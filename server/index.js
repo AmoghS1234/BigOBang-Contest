@@ -1346,14 +1346,14 @@ app.post('/api/retract', async (req, res) => {
     return res.status(400).json({ status: 'error', message: 'Missing teamId or problemId.' });
   }
   try {
-    // Clear status, solved_at (will be updated on next solve), but keep points_earned
-    // so that on re-solve, the points are recalculated
+    // Clear status, solved_at, points, and last_result on retract
     const { error } = await supabaseAdmin
       .from('problem_progress')
       .update({
         status: 'unsolved',
         solved_at: null,
-        points: 0
+        points: 0,
+        last_result: null
       })
       .eq('team_id', teamId)
       .eq('problem_id', problemId);
