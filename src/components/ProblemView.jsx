@@ -219,9 +219,14 @@ const ProblemView = () => {
         }
       }
 
-      // Restore result from DB
+      // Restore result from DB (but for Stage 1, show neutral message - no pass/fail)
       const dbResult = savedResults[problemId];
-      setResult(dbResult || null);
+      if (dbResult && problem.verification?.mode === 'server') {
+        // Stage 1: Don't show actual pass/fail, just show it was submitted
+        setResult({ status: 'accepted', message: 'Submission accepted' });
+      } else {
+        setResult(dbResult || null);
+      }
 
       setDebugResult(null);
       setDebugFieldValues({});
