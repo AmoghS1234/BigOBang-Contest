@@ -1086,15 +1086,15 @@ public class Main {
     hiddenCases: [
           {
                 "input": "3 30\n10 20 30\n60 100 120",
-                "expectedOutput": "180"
+                "expectedOutput": "160"
           },
           {
                 "input": "4 50\n10 20 30 40\n60 100 120 150",
-                "expectedOutput": "230"
+                "expectedOutput": "240"
           },
           {
                 "input": "2 15\n10 10\n50 60",
-                "expectedOutput": "80"
+                "expectedOutput": "85"
           },
           {
                 "input": "3 25\n5 15 10\n30 90 60",
@@ -1102,7 +1102,7 @@ public class Main {
           },
           {
                 "input": "5 60\n10 20 30 40 50\n100 200 300 400 500",
-                "expectedOutput": "660"
+                "expectedOutput": "600"
           },
           {
                 "input": "3 100\n10 20 30\n60 100 120",
@@ -1110,7 +1110,7 @@ public class Main {
           },
           {
                 "input": "4 40\n15 10 25 20\n75 60 100 90",
-                "expectedOutput": "215"
+                "expectedOutput": "202.50"
           },
           {
                 "input": "2 5\n10 10\n100 200",
@@ -1118,7 +1118,7 @@ public class Main {
           },
           {
                 "input": "3 35\n10 20 30\n60 100 120",
-                "expectedOutput": "200"
+                "expectedOutput": "180"
           },
           {
                 "input": "1 10\n10\n100",
@@ -1130,23 +1130,23 @@ public class Main {
           },
           {
                 "input": "3 15\n10 20 30\n60 100 120",
-                "expectedOutput": "110"
+                "expectedOutput": "85"
           },
           {
                 "input": "5 100\n20 30 40 10 50\n100 150 200 50 250",
-                "expectedOutput": "750"
+                "expectedOutput": "500"
           },
           {
                 "input": "2 30\n20 30\n100 150",
-                "expectedOutput": "200"
+                "expectedOutput": "150"
           },
           {
                 "input": "3 45\n10 20 30\n60 100 120",
-                "expectedOutput": "232"
+                "expectedOutput": "220"
           },
           {
                 "input": "4 70\n10 20 30 40\n60 100 120 150",
-                "expectedOutput": "352.50"
+                "expectedOutput": "317.50"
           }
     ],
   },
