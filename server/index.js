@@ -196,16 +196,18 @@ app.post('/api/admin/action', async (req, res) => {
         break;
 
       case 'START_BROADCAST':
+        console.log('[BROADCAST] Received payload:', payload);
         const { data: bData } = await supabaseAdmin.from('global_settings').select('global_message').eq('id', 1).single();
         let bMsg = {};
         if (bData?.global_message) { try { bMsg = JSON.parse(bData.global_message); } catch {} }
-        
+
         bMsg.type = 'HINT';
         bMsg.id = payload.id;
         bMsg.stage = payload.stage;
         bMsg.expiresAt = payload.expiresAt;
         bMsg.totalDuration = payload.totalDuration || (5 * 60 * 1000);
 
+        console.log('[BROADCAST] Storing bMsg:', bMsg);
         await supabaseAdmin.from('global_settings').update({ global_message: JSON.stringify(bMsg) }).eq('id', 1);
         break;
 

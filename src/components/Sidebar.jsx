@@ -85,6 +85,9 @@ const Sidebar = () => {
             const totalDuration = globalMessage.totalDuration || (5 * 60 * 1000);
             const progressPct = Math.min(100, Math.max(0, (globalMessage.expiresAt - time) / totalDuration) * 100);
 
+            // Debug logging
+            console.log('[HintTimer] totalDuration:', globalMessage.totalDuration, 'fallback:', totalDuration, 'progressPct:', progressPct);
+
             return (
               <div className="mt-4 mb-2">
                  <button
