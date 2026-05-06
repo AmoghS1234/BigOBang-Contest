@@ -1143,47 +1143,77 @@ const ProblemView = () => {
                 </span>
               </div>
               <div className="divide-y max-h-[500px] overflow-y-auto" style={{ borderColor: 'rgba(255,255,255,0.04)' }}>
-                {problem.visibleTestCases.map((tc, i) => {
-                  const tcResult = visibleResults[i]; // may be undefined pre-submission
-                  const statusColor = tcResult ? (tcResult.passed ? '#4ade80' : '#f87171') : '#5aadff';
-                  const statusIcon = tcResult ? (tcResult.passed ? '✓' : '✗') : '○';
-                  const leftBorder = tcResult ? (tcResult.passed ? '2px solid rgba(74,222,128,0.4)' : '2px solid rgba(248,113,113,0.4)') : '2px solid transparent';
-
-                  return (
-                    <div key={`tc-${i}`} className="px-4 py-3" style={{ background: 'rgba(0,0,0,0.2)', borderLeft: leftBorder }}>
-                      <div className="flex items-center gap-2 mb-2">
-                        <span className="text-xs font-bold" style={{ color: statusColor }}>
-                          {statusIcon} Test {i + 1}
-                        </span>
-                        
-                        {tcResult?.time && <span className="text-[10px]" style={{ color: '#6a7488' }}>{tcResult.time}</span>}
+                {/* For hint problems: if visible passed but hidden failed, show ONLY the failing hidden case */}
+                {problemId?.startsWith('hint-') && result?.revealedHiddenCase ? (
+                  <div className="px-4 py-3" style={{ background: 'rgba(248,113,113,0.05)', borderLeft: '2px solid rgba(248,113,113,0.4)' }}>
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="text-xs font-bold" style={{ color: '#f87171' }}>
+                        ✗ Failed Test Case
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 gap-2 text-xs font-mono sm:grid-cols-3">
+                      <div>
+                        <div className="mb-0.5" style={{ color: '#6a7488', fontFamily: 'Inter, sans-serif', fontSize: '10px' }}>INPUT</div>
+                        <div className="px-2 py-1.5 rounded" style={{ background: 'rgba(0,0,0,0.3)', color: '#a0a8b8', lineHeight: '1.6' }}>
+                          {formatTestCaseInput(problemId, result.revealedHiddenCase.input)}
+                        </div>
                       </div>
-                      <div className={`grid grid-cols-1 gap-2 text-xs font-mono ${tcResult ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
-                        <div>
-                          <div className="mb-0.5" style={{ color: '#6a7488', fontFamily: 'Inter, sans-serif', fontSize: '10px' }}>INPUT</div>
-                          <div className="px-2 py-1.5 rounded" style={{ background: 'rgba(0,0,0,0.3)', color: '#a0a8b8', lineHeight: '1.6' }}>
-                            {formatTestCaseInput(problemId, tc.input)}
-                          </div>
+                      <div>
+                        <div className="mb-0.5" style={{ color: '#6a7488', fontFamily: 'Inter, sans-serif', fontSize: '10px' }}>EXPECTED</div>
+                        <div className="px-2 py-1.5 rounded" style={{ background: 'rgba(0,0,0,0.3)', color: '#a0a8b8' }}>{result.revealedHiddenCase.expectedOutput}</div>
+                      </div>
+                      <div>
+                        <div className="mb-0.5" style={{ color: '#6a7488', fontFamily: 'Inter, sans-serif', fontSize: '10px' }}>YOUR OUTPUT</div>
+                        <div className="px-2 py-1.5 rounded" style={{ background: 'rgba(0,0,0,0.3)', color: '#f87171' }}>
+                          {result.revealedHiddenCase.actualOutput || result.revealedHiddenCase.error || '(empty)'}
                         </div>
-                        <div>
-                          <div className="mb-0.5" style={{ color: '#6a7488', fontFamily: 'Inter, sans-serif', fontSize: '10px' }}>EXPECTED</div>
-                          <div className="px-2 py-1.5 rounded" style={{ background: 'rgba(0,0,0,0.3)', color: '#a0a8b8' }}>{tc.expectedOutput}</div>
-                        </div>
-                        {tcResult && (
-                          <div>
-                            <div className="mb-0.5" style={{ color: '#6a7488', fontFamily: 'Inter, sans-serif', fontSize: '10px' }}>YOUR OUTPUT</div>
-                            <div className="px-2 py-1.5 rounded" style={{ background: 'rgba(0,0,0,0.3)', color: tcResult.passed ? '#4ade80' : '#f87171' }}>
-                              {typeof tcResult.actualOutput === 'string' ? (tcResult.actualOutput || '(empty)') : (tcResult.error || '(empty)')}
-                            </div>
-                          </div>
-                        )}
                       </div>
                     </div>
-                  );
-                })}
+                  </div>
+                ) : (
+                  /* Normal display: show all visible test cases (for non-hint problems, or hint problems where visible failed/all passed) */
+                  problem.visibleTestCases.map((tc, i) => {
+                    const tcResult = visibleResults[i]; // may be undefined pre-submission
+                    const statusColor = tcResult ? (tcResult.passed ? '#4ade80' : '#f87171') : '#5aadff';
+                    const statusIcon = tcResult ? (tcResult.passed ? '✓' : '✗') : '○';
+                    const leftBorder = tcResult ? (tcResult.passed ? '2px solid rgba(74,222,128,0.4)' : '2px solid rgba(248,113,113,0.4)') : '2px solid transparent';
 
-                {/* Revealed Failing Case (for hint problems when extra tests fail) */}
-                {result?.revealedHiddenCase && (
+                    return (
+                      <div key={`tc-${i}`} className="px-4 py-3" style={{ background: 'rgba(0,0,0,0.2)', borderLeft: leftBorder }}>
+                        <div className="flex items-center gap-2 mb-2">
+                          <span className="text-xs font-bold" style={{ color: statusColor }}>
+                            {statusIcon} Test {i + 1}
+                          </span>
+
+                          {tcResult?.time && <span className="text-[10px]" style={{ color: '#6a7488' }}>{tcResult.time}</span>}
+                        </div>
+                        <div className={`grid grid-cols-1 gap-2 text-xs font-mono ${tcResult ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
+                          <div>
+                            <div className="mb-0.5" style={{ color: '#6a7488', fontFamily: 'Inter, sans-serif', fontSize: '10px' }}>INPUT</div>
+                            <div className="px-2 py-1.5 rounded" style={{ background: 'rgba(0,0,0,0.3)', color: '#a0a8b8', lineHeight: '1.6' }}>
+                              {formatTestCaseInput(problemId, tc.input)}
+                            </div>
+                          </div>
+                          <div>
+                            <div className="mb-0.5" style={{ color: '#6a7488', fontFamily: 'Inter, sans-serif', fontSize: '10px' }}>EXPECTED</div>
+                            <div className="px-2 py-1.5 rounded" style={{ background: 'rgba(0,0,0,0.3)', color: '#a0a8b8' }}>{tc.expectedOutput}</div>
+                          </div>
+                          {tcResult && (
+                            <div>
+                              <div className="mb-0.5" style={{ color: '#6a7488', fontFamily: 'Inter, sans-serif', fontSize: '10px' }}>YOUR OUTPUT</div>
+                              <div className="px-2 py-1.5 rounded" style={{ background: 'rgba(0,0,0,0.3)', color: tcResult.passed ? '#4ade80' : '#f87171' }}>
+                                {typeof tcResult.actualOutput === 'string' ? (tcResult.actualOutput || '(empty)') : (tcResult.error || '(empty)')}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+
+                {/* For non-hint problems: also show revealed hidden case if it exists */}
+                {!problemId?.startsWith('hint-') && result?.revealedHiddenCase && (
                   <div className="px-4 py-3" style={{ background: 'rgba(248,113,113,0.05)', borderLeft: '2px solid rgba(248,113,113,0.4)' }}>
                     <div className="flex items-center gap-2 mb-2">
                       <span className="text-xs font-bold" style={{ color: '#f87171' }}>
