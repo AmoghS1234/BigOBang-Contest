@@ -207,6 +207,15 @@ const Sidebar = () => {
             <LogOut size={12} /> Logout
           </button>
         )}
+
+        {/* Coding Club Logo */}
+        <div className={`mt-4 flex justify-center ${collapsed ? 'px-1' : ''}`}>
+          <img
+            src="/coding_club.jpg"
+            alt="Coding Club"
+            className={`object-contain opacity-70 hover:opacity-100 transition-opacity ${collapsed ? 'w-10 h-10 rounded' : 'w-28 h-auto'}`}
+          />
+        </div>
       </div>
     </aside>
   );
