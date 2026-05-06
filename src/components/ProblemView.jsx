@@ -287,12 +287,18 @@ const ProblemView = () => {
           }
         }
 
-        const response = await verifySubmission(teamId || 'anonymous', problemId, submission);
-        // Stage 1: Always mark as 'solved' (points only if correct - handled in GameContext)
+        // Stage 1: Verify silently (for points calculation) but don't show pass/fail to user
+        let response = null;
+        try {
+          response = await verifySubmission(teamId || 'anonymous', problemId, submission);
+        } catch (err) {
+          // Silently handle verification errors - still accept the submission
+          response = { status: 'unknown', message: 'Verification skipped' };
+        }
         // Save fieldValues (not submission) so restoration works correctly
         await recordSubmission(sid, problemId, JSON.stringify(fieldValues), 'solved', selectedLang, response);
-        // Stage 1: Blind submission - show only neutral confirmation, no pass/fail
-        setResult({ status: 'blind', message: 'Submission recorded. Results will be revealed at the end of the contest.' });
+        // Stage 1: Blind submission - show "Solution accepted" in green regardless of actual correctness
+        setResult({ status: 'accepted', message: 'Solution accepted' });
 
       } else if (verification && verification.mode === 'judge0') {
         if (answer.length > CODE_SIZE_LIMIT) {
@@ -1003,29 +1009,25 @@ const ProblemView = () => {
           <div
             className="mb-4 px-4 py-3 rounded-lg text-sm leading-relaxed flex items-start gap-3"
             style={{
-              background: result.status === 'success' ? 'rgba(74,222,128,0.08)'
-                : result.status === 'blind' ? 'rgba(90,173,255,0.08)'
+              background: result.status === 'success' || result.status === 'accepted' ? 'rgba(74,222,128,0.08)'
                 : result.status === 'submitted' ? 'rgba(90,173,255,0.08)'
                 : 'rgba(248,113,113,0.08)',
-              border: `1px solid ${result.status === 'success' ? 'rgba(74,222,128,0.2)'
-                : result.status === 'blind' ? 'rgba(90,173,255,0.2)'
+              border: `1px solid ${result.status === 'success' || result.status === 'accepted' ? 'rgba(74,222,128,0.2)'
                 : result.status === 'submitted' ? 'rgba(90,173,255,0.2)'
                 : 'rgba(248,113,113,0.2)'}`,
-              color: result.status === 'success' ? '#4ade80'
-                : result.status === 'blind' ? '#5aadff'
+              color: result.status === 'success' || result.status === 'accepted' ? '#4ade80'
                 : result.status === 'submitted' ? '#5aadff'
                 : '#f87171',
             }}
           >
             <div className="shrink-0 mt-0.5">
-              {result.status === 'success' ? <Check size={16} />
-                : result.status === 'blind' ? <Check size={16} />
+              {result.status === 'success' || result.status === 'accepted' ? <Check size={16} />
                 : result.status === 'submitted' ? <Check size={16} />
                 : <AlertTriangle size={16} />}
             </div>
             <div>
-              {result.status === 'blind' ? (
-                <span>{result.message}</span>
+              {result.status === 'accepted' ? (
+                <span className="font-medium">{result.message}</span>
               ) : (
                 <>
                   <span className="font-medium">

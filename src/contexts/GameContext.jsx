@@ -193,31 +193,40 @@ export const GameProvider = ({ children }) => {
       }
     }
 
-    const { data: result, error } = await supabase.rpc('record_submission', {
-      p_team_id: teamId,
-      p_stage_id: stageId,
-      p_problem_id: problemId,
-      p_code: code,
-      p_status: status,
-      p_language: language,
-      p_result: resultObj ? JSON.stringify(resultObj) : null,
-      p_points: calculatedPoints,
-    });
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_URL || ''}/api/record-submission`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          teamId,
+          stageId,
+          problemId,
+          code,
+          status,
+          language,
+          result: resultObj ? JSON.stringify(resultObj) : null,
+          points: calculatedPoints,
+        })
+      });
 
-    if (error) {
-      console.error('record_submission error:', error.message);
-      // Don't throw — let the UI continue even if DB write fails
+      if (!response.ok) {
+        console.error('record_submission error:', response.statusText);
+        return;
+      }
+
+      const result = await response.json();
+      // result is { attempts: N, status: 'solved'|'unsolved' }
+      if (result) {
+        setSubmissionCounts(prev => ({
+          ...prev,
+          [problemId]: result.attempts
+        }));
+        // Use the DB-authoritative status (handles case where it was already solved)
+        status = result.status;
+      }
+    } catch (err) {
+      console.error('record_submission error:', err.message);
       return;
-    }
-
-    // result is { attempts: N, status: 'solved'|'unsolved' }
-    if (result) {
-      setSubmissionCounts(prev => ({
-        ...prev,
-        [problemId]: result.attempts
-      }));
-      // Use the DB-authoritative status (handles case where it was already solved)
-      status = result.status;
     }
 
     // Update local saved result

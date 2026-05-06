@@ -1260,6 +1260,85 @@ app.post('/api/verify-debug', executeLimiter, async (req, res) => {
   }
 });
 
+// ─── Record Submission Endpoint ───────────────────────────────────────
+app.post('/api/record-submission', async (req, res) => {
+  const { teamId, stageId, problemId, code, status, language, result, points } = req.body;
+
+  if (!teamId || !problemId || !stageId) {
+    return res.status(400).json({ status: 'error', message: 'Missing required fields.' });
+  }
+
+  try {
+    // Check if progress record exists
+    const { data: existing } = await supabaseAdmin
+      .from('problem_progress')
+      .select('id, attempts, status')
+      .eq('team_id', teamId)
+      .eq('problem_id', problemId)
+      .single();
+
+    let newAttempts;
+    let newStatus;
+
+    if (!existing) {
+      // Insert new record
+      newAttempts = 1;
+      newStatus = status === 'solved' ? 'solved' : 'unsolved';
+
+      const { error } = await supabaseAdmin
+        .from('problem_progress')
+        .insert({
+          team_id: teamId,
+          stage_id: stageId,
+          problem_id: problemId,
+          status: newStatus,
+          attempts: newAttempts,
+          last_code: code,
+          last_language: language || 'python',
+          last_result: result ? JSON.parse(result) : null,
+          points: status === 'solved' ? (points || 0) : 0,
+          solved_at: status === 'solved' ? new Date().toISOString() : null
+        });
+
+      if (error) throw error;
+    } else {
+      // Update existing record
+      newAttempts = existing.attempts + 1;
+      newStatus = status === 'solved' ? 'solved' : existing.status;
+
+      const updateData = {
+        attempts: newAttempts,
+        last_code: code,
+        last_language: language || 'python',
+        last_result: result ? JSON.parse(result) : null
+      };
+
+      // Only update status, points, solved_at if solving
+      if (status === 'solved') {
+        updateData.status = 'solved';
+        updateData.points = points || 0;
+        // Only set solved_at if not already set
+        if (!existing.solved_at) {
+          updateData.solved_at = new Date().toISOString();
+        }
+      }
+
+      const { error } = await supabaseAdmin
+        .from('problem_progress')
+        .update(updateData)
+        .eq('team_id', teamId)
+        .eq('problem_id', problemId);
+
+      if (error) throw error;
+    }
+
+    return res.json({ attempts: newAttempts, status: newStatus });
+  } catch (err) {
+    console.error(`[RECORD-SUBMISSION ERROR] Team=${teamId} Problem=${problemId}`, err.message);
+    return res.status(500).json({ status: 'error', message: 'Failed to record submission.' });
+  }
+});
+
 // ─── Retract Submission Endpoint ───────────────────────────────────────
 app.post('/api/retract', async (req, res) => {
   const { teamId, problemId } = req.body;
