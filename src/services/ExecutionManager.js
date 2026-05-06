@@ -82,6 +82,8 @@ export const executeCode = async (teamId, problemId, code, language) => {
       hiddenPassed: data.hiddenPassed || 0,
       totalVisible: data.totalVisible || 0,
       totalHidden: data.totalHidden || 0,
+      revealedHiddenCase: data.revealedHiddenCase || null,
+      hintAwarded: data.hintAwarded || false,
     };
   } catch (err) {
     if (err.name === 'AbortError') {
