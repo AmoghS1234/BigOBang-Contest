@@ -24,6 +24,8 @@ import heapq
 import math
 from collections import defaultdict, deque, Counter
 
+%%USER_CODE%%
+
 if __name__ == "__main__":
     data = sys.stdin.read().split()
     idx = 0

@@ -978,22 +978,31 @@ app.post('/api/execute', executeLimiter, async (req, res) => {
     }
 
     // Award hint on server side for hint problems (client can't update teams table due to RLS)
+    // Uses atomic update to prevent race conditions - only awards if we're the first to solve
     let hintAwarded = false;
     if (isHintProblem && overallStatus === 'success') {
       try {
-        // First check if this hint problem was already solved (prevent double-awarding)
-        const { data: existingProgress } = await supabaseAdmin
+        // Atomically mark problem as solved and check if we're the first (solved_at was null)
+        // This prevents race conditions where two concurrent requests both try to award hints
+        const { data: updatedProgress, error: progressErr } = await supabaseAdmin
           .from('problem_progress')
-          .select('status')
+          .update({
+            status: 'solved',
+            solved_at: new Date().toISOString()
+          })
           .eq('team_id', teamId)
           .eq('problem_id', problemId)
-          .single();
+          .is('solved_at', null)  // Only update if not already solved
+          .select('id')
+          .maybeSingle();
 
-        if (existingProgress?.status === 'solved') {
-          // Already solved this hint problem, don't award again
+        if (progressErr) {
+          console.error(`[HINT] Failed to mark progress:`, progressErr.message);
+        } else if (!updatedProgress) {
+          // No rows updated means it was already solved - skip hint award
           console.log(`[HINT] Team ${teamId} already solved ${problemId}, skipping hint award`);
         } else {
-          // Fetch current team hints
+          // We're the first to solve - award hints atomically using increment
           const { data: teamData, error: fetchErr } = await supabaseAdmin
             .from('teams')
             .select('hints_available, bonus_score')
@@ -1004,31 +1013,37 @@ app.post('/api/execute', executeLimiter, async (req, res) => {
             console.error(`[HINT] Failed to fetch team ${teamId}:`, fetchErr.message);
           } else if (teamData) {
             const currentHints = teamData.hints_available || 0;
-            const currentBonus = teamData.bonus_score || 0;
 
             if (currentHints < 2) {
-              const { error: updateErr } = await supabaseAdmin
-                .from('teams')
-                .update({ hints_available: currentHints + 1 })
-                .eq('id', teamId);
+              // Award hint - use RPC or conditional update for atomicity
+              const { error: updateErr } = await supabaseAdmin.rpc('increment_team_hints', {
+                p_team_id: teamId,
+                p_max_hints: 2,
+                p_bonus_if_max: 20
+              }).maybeSingle();
 
               if (updateErr) {
-                console.error(`[HINT] Failed to award hint to team ${teamId}:`, updateErr.message);
+                // Fallback to direct update if RPC doesn't exist
+                const { error: fallbackErr } = await supabaseAdmin
+                  .from('teams')
+                  .update({ hints_available: currentHints + 1 })
+                  .eq('id', teamId)
+                  .eq('hints_available', currentHints);  // Optimistic lock
+
+                if (!fallbackErr) hintAwarded = true;
               } else {
                 hintAwarded = true;
               }
             } else {
-              // Already at max hints, award 20 bonus points instead
+              // Already at max hints, award 20 bonus points
+              const currentBonus = teamData.bonus_score || 0;
               const { error: updateErr } = await supabaseAdmin
                 .from('teams')
                 .update({ bonus_score: currentBonus + 20 })
-                .eq('id', teamId);
+                .eq('id', teamId)
+                .eq('bonus_score', currentBonus);  // Optimistic lock
 
-              if (updateErr) {
-                console.error(`[HINT] Failed to award bonus to team ${teamId}:`, updateErr.message);
-              } else {
-                hintAwarded = true;
-              }
+              if (!updateErr) hintAwarded = true;
             }
           }
         }

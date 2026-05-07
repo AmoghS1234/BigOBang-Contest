@@ -193,20 +193,6 @@ const ProjectorPage = () => {
             </div>
           </div>
 
-          {/* Teams in Queue */}
-          <div className="flex items-center gap-8">
-            <div className="p-6 rounded-2xl text-center min-w-[180px]"
-              style={{ background: 'rgba(74,222,128,0.08)', border: '1px solid rgba(74,222,128,0.2)' }}>
-              <Users size={24} className="mx-auto mb-2" style={{ color: '#4ade80' }} />
-              <div className="text-4xl font-bold mb-1" style={{ color: '#eef0f4' }}>
-                {stats.totalTeams}
-              </div>
-              <p className="text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>
-                Teams Registered
-              </p>
-            </div>
-          </div>
-
           {/* Announcement */}
           {announcement && (
             <div className="mt-12 max-w-2xl w-full">
@@ -461,12 +447,6 @@ const ProjectorPage = () => {
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="mt-6 text-center">
-          <p className="text-xs" style={{ color: '#4a5468' }}>
-            {stats.totalTeams} registered teams
-          </p>
-        </div>
       </div>
     </div>
   );

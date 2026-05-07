@@ -30,7 +30,14 @@ export const AuthProvider = ({ children }) => {
           // Student session
           if (parsed?.userId && parsed?.teamId) {
             setSession(parsed);
-            await fetchProfile(parsed.userId);
+            try {
+              await fetchProfile(parsed.userId);
+            } catch (e) {
+              console.error('Failed to fetch profile:', e);
+              localStorage.removeItem(SESSION_KEY);
+              setSession(null);
+              setLoading(false);
+            }
             return;
           }
         }
