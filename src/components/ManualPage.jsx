@@ -81,7 +81,7 @@ const ManualPage = () => {
               </p>
               <div className="space-y-2 text-sm pl-2" style={{ color: '#a8b0c0' }}>
                 <p>• Solutions are tested against <strong style={{ color: '#eef0f4' }}>visible</strong> (shown) and <strong style={{ color: '#eef0f4' }}>hidden</strong> (secret) test cases.</p>
-                <p>• Passing all visible cases marks the problem as <strong style={{ color: '#4ade80' }}>solved</strong>, but your <strong style={{ color: '#4ade80' }}>points</strong> depend on how many hidden tests pass.</p>
+                <p>• Passing all visible cases marks the problem as <strong style={{ color: '#4ade80' }}>solved</strong>, but your <strong style={{ color: '#4ade80' }}>points</strong> also depend on how many hidden tests pass.</p>
                 <p>• Points: Easy <span style={{ color: '#4ade80' }}>30</span>, Medium <span style={{ color: '#fbbf24' }}>50</span>, Hard <span style={{ color: '#f87171' }}>75</span> (scaled by hidden tests passed).</p>
                 <p>• <strong style={{ color: '#eef0f4' }}>Limits:</strong> 2 seconds per test case, 128 MB memory.</p>
               </div>
