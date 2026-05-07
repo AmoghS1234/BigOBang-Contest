@@ -248,11 +248,6 @@ const ProjectorPage = () => {
               <div className="text-3xl font-bold" style={{ color: '#eef0f4' }}>{stats.activeTeams}</div>
               <p className="text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>Teams</p>
             </div>
-            <div className="p-4 rounded-xl text-center min-w-[140px]"
-              style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
-              <div className="text-3xl font-bold" style={{ color: '#eef0f4' }}>{stats.totalSubmissions}</div>
-              <p className="text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>Submissions</p>
-            </div>
           </div>
 
           {/* Announcement */}
@@ -325,12 +320,6 @@ const ProjectorPage = () => {
               <Users size={24} className="mx-auto mb-2" style={{ color: '#4ade80' }} />
               <div className="text-4xl font-bold mb-1" style={{ color: '#eef0f4' }}>{stats.activeTeams}</div>
               <p className="text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>Teams Competed</p>
-            </div>
-            <div className="p-6 rounded-2xl text-center min-w-[160px]"
-              style={{ background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.2)' }}>
-              <Activity size={24} className="mx-auto mb-2" style={{ color: '#fbbf24' }} />
-              <div className="text-4xl font-bold mb-1" style={{ color: '#eef0f4' }}>{stats.totalSubmissions}</div>
-              <p className="text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>Submissions</p>
             </div>
           </div>
 
@@ -405,18 +394,6 @@ const ProjectorPage = () => {
               </div>
               <p className="text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>
                 Active Teams
-              </p>
-            </div>
-
-            {/* Total Submissions */}
-            <div className="p-6 rounded-2xl flex flex-col items-center justify-center"
-              style={{ background: 'rgba(251,191,36,0.05)', border: '1px solid rgba(251,191,36,0.15)' }}>
-              <Activity size={28} className="mb-3" style={{ color: '#fbbf24' }} />
-              <div className="text-5xl font-bold mb-1" style={{ color: '#eef0f4' }}>
-                {stats.totalSubmissions}
-              </div>
-              <p className="text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>
-                Submissions
               </p>
             </div>
 
