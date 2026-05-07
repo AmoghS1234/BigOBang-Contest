@@ -9,7 +9,6 @@ const ProjectorPage = () => {
     activeTeams: 0,
     totalTeams: 0,
     totalSubmissions: 0,
-    teamsLoggedIn: 0,
   });
   const [globalMessage, setGlobalMessage] = useState(null);
   const [globalPhase, setGlobalPhase] = useState('pre_launch');
@@ -33,11 +32,6 @@ const ProjectorPage = () => {
         const activeTeams = teams?.filter(t => !t.is_disqualified).length || 0;
         const totalTeams = teams?.length || 0;
 
-        const { count: loggedInCount } = await supabase
-          .from('profiles')
-          .select('*', { count: 'exact', head: true })
-          .not('team_id', 'is', null);
-
         const { data: progress } = await supabase
           .from('problem_progress')
           .select('attempts');
@@ -48,7 +42,6 @@ const ProjectorPage = () => {
           activeTeams,
           totalTeams,
           totalSubmissions,
-          teamsLoggedIn: loggedInCount || 0,
         });
 
         const { data: globalData } = await supabase
@@ -210,16 +203,6 @@ const ProjectorPage = () => {
               </div>
               <p className="text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>
                 Teams Registered
-              </p>
-            </div>
-            <div className="p-6 rounded-2xl text-center min-w-[180px]"
-              style={{ background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.2)' }}>
-              <Activity size={24} className="mx-auto mb-2" style={{ color: '#fbbf24' }} />
-              <div className="text-4xl font-bold mb-1" style={{ color: '#eef0f4' }}>
-                {stats.teamsLoggedIn}
-              </div>
-              <p className="text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>
-                Teams Logged In
               </p>
             </div>
           </div>
