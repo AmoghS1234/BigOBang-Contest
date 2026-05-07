@@ -261,7 +261,7 @@ const AdminDashboard = () => {
 
   return (
     <div className="flex-1 overflow-y-auto" style={{ background: 'linear-gradient(180deg, rgba(10,12,20,0.95) 0%, rgba(5,8,15,0.98) 100%)' }}>
-      <div className="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
+      <div className="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-24 sm:pb-6">
 
         {/* Header */}
         <div className="flex items-center justify-between mb-4 sm:mb-6">
