@@ -10,17 +10,17 @@ const HomePage = () => {
   const pct = totalProblems > 0 ? Math.round((totalSolved / totalProblems) * 100) : 0;
 
   return (
-    <div className="flex-1 overflow-y-auto" style={{ background: 'rgba(0,0,0,0.3)' }}>
-      <div className="w-[90%] max-w-[1500px] mx-auto pt-8 pb-16">
+    <div className="flex-1 overflow-y-auto relative" style={{ background: 'rgba(0,0,0,0.3)' }}>
+      {/* Coding Club Logo - absolute positioned */}
+      <div className="absolute top-4 left-4 z-10">
+        <img
+          src="/coding_club.png"
+          alt="Coding Club"
+          className="w-24 h-auto object-contain opacity-70 hover:opacity-100 transition-opacity"
+        />
+      </div>
 
-        {/* Coding Club Logo */}
-        <div className="mb-8">
-          <img
-            src="/coding_club.png"
-            alt="Coding Club"
-            className="w-28 h-auto object-contain opacity-80 hover:opacity-100 transition-opacity"
-          />
-        </div>
+      <div className="w-[90%] max-w-[1500px] mx-auto pt-16 pb-16">
 
         {/* Pre-Launch Banner */}
         {isPreLaunch && (
