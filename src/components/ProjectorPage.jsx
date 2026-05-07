@@ -364,33 +364,30 @@ const ProjectorPage = () => {
             <TimerProgressBar large />
           </div>
 
-          {/* Stats Grid */}
-          <div className="grid grid-cols-2 gap-6 w-full max-w-2xl">
-            {/* Hint Broadcast Status or URL */}
-            {globalMessage?.type === 'HINT' && globalMessage.expiresAt > Date.now() ? (
-              <div className="p-6 rounded-2xl flex flex-col items-center justify-center"
-                style={{ background: 'rgba(139,92,246,0.08)', border: '1px solid rgba(139,92,246,0.2)' }}>
-                <Zap size={28} className="mb-3 animate-pulse" style={{ color: '#8b5cf6' }} />
-                <div className="text-xl font-bold mb-1" style={{ color: '#8b5cf6' }}>
-                  HINT ACTIVE
-                </div>
-                <p className="text-xs uppercase tracking-wider text-center" style={{ color: '#6a7488' }}>
-                  Emergency Broadcast
-                </p>
+          {/* Hint Broadcast Status or URL */}
+          {globalMessage?.type === 'HINT' && globalMessage.expiresAt > Date.now() ? (
+            <div className="p-6 rounded-2xl flex flex-col items-center justify-center"
+              style={{ background: 'rgba(139,92,246,0.08)', border: '1px solid rgba(139,92,246,0.2)' }}>
+              <Zap size={28} className="mb-3 animate-pulse" style={{ color: '#8b5cf6' }} />
+              <div className="text-xl font-bold mb-1" style={{ color: '#8b5cf6' }}>
+                HINT ACTIVE
               </div>
-            ) : (
-              <div className="p-6 rounded-2xl flex flex-col items-center justify-center"
-                style={{ background: 'rgba(90,173,255,0.05)', border: '1px solid rgba(90,173,255,0.15)' }}>
-                <Globe size={28} className="mb-3" style={{ color: '#5aadff' }} />
-                <div className="text-sm font-mono font-medium mb-1 text-center" style={{ color: '#eef0f4' }}>
-                  {websiteUrl.replace('https://', '').replace('http://', '')}
-                </div>
-                <p className="text-xs uppercase tracking-wider" style={{ color: '#6a7488' }}>
-                  Join Now
-                </p>
+              <p className="text-xs uppercase tracking-wider text-center" style={{ color: '#6a7488' }}>
+                Emergency Broadcast
+              </p>
+            </div>
+          ) : (
+            <div className="p-8 rounded-2xl flex flex-col items-center justify-center"
+              style={{ background: 'rgba(90,173,255,0.05)', border: '1px solid rgba(90,173,255,0.15)' }}>
+              <Globe size={32} className="mb-4" style={{ color: '#5aadff' }} />
+              <p className="text-sm uppercase tracking-wider mb-2" style={{ color: '#6a7488' }}>
+                Join at
+              </p>
+              <div className="text-3xl font-mono font-bold text-center" style={{ color: '#5aadff' }}>
+                {websiteUrl.replace('https://', '').replace('http://', '')}
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
       </div>
