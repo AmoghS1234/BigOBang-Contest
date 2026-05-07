@@ -20,7 +20,7 @@ const ManualPage = () => {
           </div>
           <h1 className="text-4xl font-bold tracking-tight mb-4" style={{ color: '#eef0f4' }}>Operations Manual</h1>
           <p className="text-sm leading-relaxed" style={{ color: '#8a94a8' }}>
-            Document Reference: <span style={{ fontFamily: 'monospace', color: '#5aadff' }}>ENG-DIR-402</span>. Essential guidelines for emergency algorithmic repairs during critical ship failures.
+            Document Reference: <span style={{ fontFamily: 'monospace', color: '#5aadff' }}>ENG-DIR-402</span>. Essential guidelines for emergency repairs during critical ship failures.
           </p>
         </div>
 
