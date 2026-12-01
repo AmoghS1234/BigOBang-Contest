@@ -8,7 +8,7 @@ import { dirname, join } from 'path';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-dotenv.config({ path: join(__dirname, '..', 'server', '.env') });
+dotenv.config({ path: join(__dirname, '..', '..', 'server', '.env') });
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -40,7 +40,7 @@ const ALL_PROBLEMS = [
 // Helper to generate a friendly 6-digit code (e.g. 192837)
 const generateCode = () => Math.floor(100000 + Math.random() * 900000).toString();
 
-const CSV_FILE_PATH = 'teams.csv';
+const CSV_FILE_PATH = join(__dirname, '..', 'teams.csv');
 
 async function importTeams() {
   if (!fs.existsSync(CSV_FILE_PATH)) {

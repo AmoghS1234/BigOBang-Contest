@@ -2,9 +2,14 @@ import 'dotenv/config';
 import fs from 'fs';
 import { createClient } from '@supabase/supabase-js';
 import { config } from 'dotenv';
+import { fileURLToPath } from 'url';
+import { dirname, join } from 'path';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
 if (!process.env.SUPABASE_URL) {
-  config({ path: '../server/.env' });
+  config({ path: join(__dirname, '..', '..', 'server', '.env') });
 }
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
@@ -73,11 +78,11 @@ async function exportTeamData() {
   }
 
   // Write CSV
-  fs.writeFileSync('team_data_for_mail.csv', csvRows.join('\n'));
+  fs.writeFileSync(join(__dirname, '..', 'team_data_for_mail.csv'), csvRows.join('\n'));
   console.log('Saved: team_data_for_mail.csv');
 
   // Write JSON (useful for mail script)
-  fs.writeFileSync('team_data_for_mail.json', JSON.stringify(jsonData, null, 2));
+  fs.writeFileSync(join(__dirname, '..', 'team_data_for_mail.json'), JSON.stringify(jsonData, null, 2));
   console.log('Saved: team_data_for_mail.json');
 
   console.log(`\nExported ${jsonData.length} teams`);

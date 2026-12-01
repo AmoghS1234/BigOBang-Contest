@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { supabase } from '../services/supabaseClient';
 import { Users, Clock, Globe, Megaphone, Activity, Zap, Rocket, Pause, Lock, Flag } from 'lucide-react';
-import SpaceBackground from './SpaceBackground';
+import SpaceBackground from '../components/SpaceBackground';
 import LeaderboardPage from './LeaderboardPage';
 
 const ProjectorPage = () => {

@@ -19,8 +19,8 @@ const cors = require('cors');
 const { createClient } = require('@supabase/supabase-js');
 const rateLimit = require('express-rate-limit');
 const { ConcurrencyQueue } = require('./queue');
-const { VERIFIERS } = require('./registry');
-const { TEST_CASES } = require('./testCaseRegistry');
+const { VERIFIERS } = require('./registries/registry');
+const { TEST_CASES } = require('./registries/testCaseRegistry');
 
 const app = express();
 
@@ -1090,7 +1090,7 @@ app.post('/api/execute', executeLimiter, async (req, res) => {
 });
 
 // ─── Debug Verification Endpoint (Stage 3 failing test case) ────────
-const { DEBUG_PROBLEMS } = require('./debugCaseRegistry');
+const { DEBUG_PROBLEMS } = require('./registries/debugCaseRegistry');
 
 app.post('/api/verify-debug', executeLimiter, async (req, res) => {
   const { teamId, problemId, fields, language } = req.body;

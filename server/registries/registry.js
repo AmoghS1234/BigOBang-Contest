@@ -8,10 +8,10 @@
  * That's it. The server auto-validates submission shapes from each verifier's schema.
  */
 
-const thermalGrid = require('./verifiers/thermalGrid');
-const freqPartition = require('./verifiers/freqPartition');
-const stabilizeSystem = require('./verifiers/stabilizeSystem');
-const mergeEngine = require('./verifiers/mergeEngine');
+const thermalGrid = require('../verifiers/thermalGrid');
+const freqPartition = require('../verifiers/freqPartition');
+const stabilizeSystem = require('../verifiers/stabilizeSystem');
+const mergeEngine = require('../verifiers/mergeEngine');
 
 const VERIFIERS = {
   '1-1': thermalGrid,

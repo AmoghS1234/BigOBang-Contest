@@ -2,10 +2,15 @@ import 'dotenv/config';
 import fs from 'fs';
 import { createClient } from '@supabase/supabase-js';
 import { config } from 'dotenv';
+import { fileURLToPath } from 'url';
+import { dirname, join } from 'path';
 
-// Fallback to parent directory's .env if local doesn't exist
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+
+// Fallback to server directory's .env if local doesn't exist
 if (!process.env.SUPABASE_URL) {
-  config({ path: '../server/.env' });
+  config({ path: join(__dirname, '..', '..', 'server', '.env') });
 }
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
@@ -150,7 +155,7 @@ async function importTeamsFromDB() {
   }
 
   // Write the output CSV
-  fs.writeFileSync('generated_team_codes.csv', outputCsvData.join('\n'));
+  fs.writeFileSync(join(__dirname, '..', 'generated_team_codes.csv'), outputCsvData.join('\n'));
   console.log(`\n💾 Saved 'generated_team_codes.csv' with all team join codes!`);
 
   console.log(`\n🎉 DB Import Complete!`);

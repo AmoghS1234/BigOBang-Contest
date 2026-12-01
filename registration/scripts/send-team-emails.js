@@ -7,7 +7,7 @@ import { config } from 'dotenv';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 // Load .env from project root
-config({ path: join(__dirname, '../.env') });
+config({ path: join(__dirname, '..', '..', '.env') });
 
 // TEST MODE: Set to true to send test email instead of real team data
 const TEST_MODE = false;
@@ -16,7 +16,7 @@ const TEST_EMAIL = '';
 // Load team data (skipped in test mode)
 const teamData = TEST_MODE
   ? [{ email: TEST_EMAIL, teamName: 'Test Team', participant1: 'Test User', participant2: null, teamCode: 'TEST123' }]
-  : JSON.parse(fs.readFileSync(join(__dirname, 'team_data_for_mail.json'), 'utf-8'));
+  : JSON.parse(fs.readFileSync(join(__dirname, '..', 'team_data_for_mail.json'), 'utf-8'));
 
 // Create transporter with Gmail
 const transporter = nodemailer.createTransport({

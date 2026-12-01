@@ -5,9 +5,9 @@ import {
   Plus, Minus, RotateCcw, Send, Trophy, Zap, X,
   ChevronRight, AlertCircle, CheckCircle2, Timer, Megaphone, Calculator, Eye, EyeOff
 } from 'lucide-react';
-import { supabase } from '../services/supabaseClient';
-import { useAuth } from '../contexts/AuthContext';
-import ConfirmModal from './ConfirmModal';
+import { supabase } from '../../services/supabaseClient';
+import { useAuth } from '../../contexts/AuthContext';
+import ConfirmModal from '../../components/ConfirmModal';
 
 const AdminDashboard = () => {
   const navigate = useNavigate();

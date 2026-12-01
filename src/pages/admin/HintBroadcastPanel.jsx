@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Radio, Play, Square, Clock } from 'lucide-react';
-import { supabase } from '../services/supabaseClient';
-import { useAuth } from '../contexts/AuthContext';
+import { supabase } from '../../services/supabaseClient';
+import { useAuth } from '../../contexts/AuthContext';
 
 const HINT_PROBLEMS = [
   { id: 'hint-1', name: "Pascal's Triangle", stage: 1, difficulty: 'Easy', desc: 'Generate the first N rows of Pascal\'s Triangle.' },

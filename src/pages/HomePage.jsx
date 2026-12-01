@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { useGame } from '../contexts/GameContext';
 import { STAGES } from '../data/problems';
 import { ArrowRight, Check, Activity, Shield, Cpu, Clock } from 'lucide-react';
-import NetworkTimer from './NetworkTimer';
+import NetworkTimer from '../components/NetworkTimer';
 
 const HomePage = () => {
   const { teamName, totalSolved, totalProblems, levelProgress, hints, globalPhase } = useGame();

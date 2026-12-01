@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Trophy, Crown, Zap, Clock, Medal } from 'lucide-react';
 import { supabase } from '../services/supabaseClient';
-import SpaceBackground from './SpaceBackground';
+import SpaceBackground from '../components/SpaceBackground';
 
 const LeaderboardPage = () => {
   const [leaderboard, setLeaderboard] = useState([]);
